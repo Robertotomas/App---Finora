@@ -897,6 +897,10 @@ function isActive(path: string) {
 .main-content {
   flex: 1;
   min-width: 0;
+  /* Contém os elementos `position: absolute` do conteúdo (ex.: `.sr-only` em cabeçalhos de tabela).
+     Sem isto ficavam fora do scroll do main, esticavam a página e, ao abrir um menu/dropdown,
+     o documento inteiro rolava (barra escura no fundo, só desaparecia ao ir ao fim da página). */
+  position: relative;
   overflow-y: auto;
   overflow-x: hidden;
   /* Reserva sempre o espaço da barra de scroll: o conteúdo centrado não "salta" 5px entre

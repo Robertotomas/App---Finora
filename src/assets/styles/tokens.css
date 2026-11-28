@@ -40,6 +40,9 @@
   --color-surface-muted: #f1f5f9; /* trilhos, skeletons, botões neutros */
   --color-surface-hover: #f7f8fa; /* hover de linhas/itens */
   --color-surface-raised: #ffffff; /* elemento elevado sobre surface-muted (segmentado ativo) */
+  /* Fundo dos logos de marcas/ações: branco também no modo escuro (não redefinir em html.dark) —
+     muitos logos são pretos/transparentes (ex.: PLTR) e desapareciam sobre o fundo escuro. */
+  --color-logo-bg: #ffffff;
 
   /* ── Bordas ────────────────────────────────────────────── */
   --color-border: #e8eaed;
