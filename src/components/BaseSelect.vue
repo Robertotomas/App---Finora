@@ -22,10 +22,11 @@ const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 const menuStyle = ref<Record<string, string>>({})
 
-const selectedLabel = computed(() => {
-  const found = props.options.find((o) => o.value === props.modelValue)
-  return found ? found.label : ''
-})
+const selectedOption = computed(() => props.options.find((o) => o.value === props.modelValue) ?? null)
+const selectedLabel = computed(() => selectedOption.value?.label ?? '')
+
+// Slot opcional `#icon="{ option }"`: ícone/logo à esquerda de cada opção e do valor escolhido.
+const slots = defineSlots<{ icon?: (props: { option: SelectOption }) => unknown }>()
 
 /** Posiciona o menu com position:fixed para não ser cortado por modais com scroll;
     abre para cima se não houver espaço em baixo. */
@@ -90,6 +91,9 @@ onUnmounted(() => {
 <template>
   <div ref="root" class="base-select" :class="{ 'is-open': open, 'is-error': error, 'is-disabled': disabled }">
     <button type="button" class="base-select-trigger" :disabled="disabled" @click.stop="toggle">
+      <span v-if="slots.icon && selectedOption" class="base-select-icon">
+        <slot name="icon" :option="selectedOption" />
+      </span>
       <span class="base-select-value" :class="{ 'is-placeholder': !selectedLabel }">
         {{ selectedLabel || placeholder || 'Selecionar' }}
       </span>
@@ -106,6 +110,9 @@ onUnmounted(() => {
           :aria-selected="opt.value === modelValue"
           @click="select(opt)"
         >
+          <span v-if="slots.icon" class="base-select-icon">
+            <slot name="icon" :option="opt" />
+          </span>
           <span class="base-select-option-label">{{ opt.label }}</span>
           <svg v-if="opt.value === modelValue" class="base-select-check" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
         </li>
@@ -214,7 +221,15 @@ onUnmounted(() => {
   font-weight: var(--weight-semibold);
 }
 
+.base-select-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
 .base-select-option-label {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

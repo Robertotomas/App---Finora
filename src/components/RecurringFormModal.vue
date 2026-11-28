@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import BaseModal from './BaseModal.vue'
 import BaseSelect from './BaseSelect.vue'
+import AccountLogo from './AccountLogo.vue'
 import CategorySelect from './CategorySelect.vue'
 import BrandAutocomplete from './BrandAutocomplete.vue'
 import UiButton from './ui/UiButton.vue'
@@ -81,6 +82,11 @@ const destinationOptions = computed(() =>
 )
 
 const isTransferMode = computed(() => props.isTransfer || type.value === TransactionType.Transfer)
+
+/** Conta de uma opção dos seletores (para o logo/ícone em cada opção). */
+function accountFor(id: string | number): Account | undefined {
+  return props.accounts.find((a) => a.id === id)
+}
 
 // Opções para os dropdowns personalizados (BaseSelect)
 const accountOptions = computed(() => props.accounts.map((a) => ({ value: a.id, label: a.name })))
@@ -220,6 +226,7 @@ const modalTitle = computed(() => {
   <BaseModal
     v-if="open"
     :title="modalTitle"
+    :close-on-backdrop="false"
     @close="handleClose"
   >
     <form id="recurring-form" class="modal-form" @submit.prevent="handleSubmit">
@@ -314,7 +321,16 @@ const modalTitle = computed(() => {
             placeholder="Selecione uma conta"
             :error="!!errors.accountId"
             @update:model-value="(v) => (accountId = String(v))"
-          />
+          >
+            <template #icon="{ option }">
+              <AccountLogo
+                v-if="accountFor(option.value)"
+                :name="accountFor(option.value)!.name"
+                :logo-domain="accountFor(option.value)!.logoDomain"
+                :type="accountFor(option.value)!.type"
+              />
+            </template>
+          </BaseSelect>
           <span v-if="errors.accountId" class="error-text">{{ errors.accountId }}</span>
         </div>
 
@@ -326,7 +342,16 @@ const modalTitle = computed(() => {
             placeholder="Selecione uma conta"
             :error="!!errors.destinationAccountId"
             @update:model-value="(v) => (destinationAccountId = String(v))"
-          />
+          >
+            <template #icon="{ option }">
+              <AccountLogo
+                v-if="accountFor(option.value)"
+                :name="accountFor(option.value)!.name"
+                :logo-domain="accountFor(option.value)!.logoDomain"
+                :type="accountFor(option.value)!.type"
+              />
+            </template>
+          </BaseSelect>
           <span v-if="errors.destinationAccountId" class="error-text">{{ errors.destinationAccountId }}</span>
         </div>
 
@@ -371,7 +396,16 @@ const modalTitle = computed(() => {
             placeholder="Selecione uma conta"
             :error="!!errors.accountId"
             @update:model-value="(v) => (accountId = String(v))"
-          />
+          >
+            <template #icon="{ option }">
+              <AccountLogo
+                v-if="accountFor(option.value)"
+                :name="accountFor(option.value)!.name"
+                :logo-domain="accountFor(option.value)!.logoDomain"
+                :type="accountFor(option.value)!.type"
+              />
+            </template>
+          </BaseSelect>
           <span v-if="errors.accountId" class="error-text">{{ errors.accountId }}</span>
         </div>
 
