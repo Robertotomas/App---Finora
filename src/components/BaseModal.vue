@@ -1,34 +1,65 @@
+<script lang="ts">
+/** Pilha (partilhada por todas as instâncias) dos modais abertos: Esc fecha só o do topo
+    (ex.: uma confirmação aberta por cima de um formulário). */
+const openModalStack: string[] = []
+</script>
+
 <script setup lang="ts">
-import { useId } from 'vue'
+import { useId, onMounted, onUnmounted } from 'vue'
 
 /**
  * Modal base da app. Overlay com blur, painel centrado (bottom sheet em ecrãs ≤640px),
  * cabeçalho fixo, corpo com scroll e rodapé opcional (slot `footer`, botões alinhados à direita).
  *
  * Tamanhos: sm (420px), md (500px, defeito), lg (640px).
+ * `closeOnBackdrop` (defeito true): false = clicar fora do painel não fecha (formulários onde
+ * perder o que foi escrito seria mau). Esc e o X fecham sempre (só o modal do topo).
  *
  * Também define o "kit de formulário" partilhado pelos modais (ver <style> não-scoped):
  * `.modal-form`, `.form-group`, `.form-row`, `.input`, `.input-error`, `.error-text`, `.hint`,
  * `.amount-wrap`/`.amount-suffix`/`.amount-input`, `.type-toggle`/`.type-toggle-btn`.
  */
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title: string
     subtitle?: string
     size?: 'sm' | 'md' | 'lg'
+    closeOnBackdrop?: boolean
   }>(),
-  { size: 'md' },
+  { size: 'md', closeOnBackdrop: true },
 )
 
-defineEmits<{
+const emit = defineEmits<{
   close: []
 }>()
 
 const titleId = `bm-title-${useId()}`
+
+const stack = openModalStack
+
+function onBackdropClick() {
+  if (props.closeOnBackdrop) emit('close')
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || e.defaultPrevented) return
+  if (stack[stack.length - 1] !== titleId) return
+  emit('close')
+}
+
+onMounted(() => {
+  stack.push(titleId)
+  document.addEventListener('keydown', onKeydown)
+})
+onUnmounted(() => {
+  const i = stack.lastIndexOf(titleId)
+  if (i >= 0) stack.splice(i, 1)
+  document.removeEventListener('keydown', onKeydown)
+})
 </script>
 
 <template>
-  <div class="bm-overlay" @click.self="$emit('close')">
+  <div class="bm-overlay" @click.self="onBackdropClick">
     <div class="bm-panel" :class="`bm-panel--${size}`" role="dialog" aria-modal="true" :aria-labelledby="titleId">
       <header class="bm-header">
         <div class="bm-heading">

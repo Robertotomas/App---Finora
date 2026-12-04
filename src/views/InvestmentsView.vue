@@ -546,10 +546,10 @@ async function handleFormSubmit(payload: AddTransactionRequest) {
 }
 
 /**
- * Botão "Atualizar" escondido: o backend já atualiza as cotações todos os dias (~22:40 UTC,
- * MarketDataRefreshHostedService) e ao arrancar. Pôr a true para voltar a mostrar (lógica intacta).
+ * Botão "Atualizar" das cotações (além do refresh diário ~22:40 UTC do MarketDataRefreshHostedService).
+ * Protegido por cooldown: 10 min no cliente, 60 s por agregado e 10 min por símbolo no servidor.
  */
-const SHOW_REFRESH_BUTTON = false
+const SHOW_REFRESH_BUTTON = true
 
 /* ── Cooldown do botão "Atualizar" (10 min, persistido para não dar para contornar com F5) ── */
 const REFRESH_COOLDOWN_MS = 10 * 60 * 1000
@@ -565,6 +565,12 @@ onUnmounted(() => {
 })
 const cooldownMs = computed(() => Math.max(0, REFRESH_COOLDOWN_MS - (nowTs.value - lastRefreshAt.value)))
 const refreshDisabled = computed(() => refreshing.value || cooldownMs.value > 0)
+/** Dica ao passar o rato (sem mostrar o tempo que falta — decisão do utilizador). */
+const refreshTooltip = computed(() =>
+  cooldownMs.value > 0
+    ? 'As cotações foram atualizadas há pouco. Volte a tentar daqui a alguns minutos.'
+    : 'Atualizar as cotações agora',
+)
 
 async function handleRefresh() {
   if (refreshDisabled.value) return
@@ -689,14 +695,13 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
                 aria-label="Período do gráfico"
                 @update:model-value="selectPeriod"
               />
-              <!-- Botão "Atualizar" desativado (SHOW_REFRESH_BUTTON): as cotações já atualizam sozinhas todos os dias. -->
+              <!-- span com o title: um botão desativado não recebe o hover, por isso a dica fica no invólucro -->
+              <span v-if="SHOW_REFRESH_BUTTON" class="refresh-wrap" :title="refreshTooltip">
               <UiButton
-                v-if="SHOW_REFRESH_BUTTON"
                 variant="secondary"
                 size="sm"
                 :loading="refreshing"
                 :disabled="refreshDisabled"
-                :title="cooldownMs > 0 ? 'Aguarde uns minutos antes de atualizar de novo' : 'Atualizar cotações'"
                 @click="handleRefresh"
               >
                 <template #icon>
@@ -704,6 +709,7 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
                 </template>
                 {{ refreshing ? 'A atualizar...' : 'Atualizar' }}
               </UiButton>
+              </span>
               <ActionMenu :items="heroMenu" aria-label="Definições da carteira" />
             </template>
 
@@ -1193,6 +1199,13 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
 </template>
 
 <style scoped>
+/* O botão desativado deixa passar o rato para o invólucro, que mostra a dica (title). */
+.refresh-wrap {
+  display: inline-flex;
+}
+.refresh-wrap :deep(button:disabled) {
+  pointer-events: none;
+}
 .investments-page {
   max-width: var(--page-max);
   margin: 0 auto;

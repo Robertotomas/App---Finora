@@ -125,25 +125,6 @@ export const useHouseholdStore = defineStore('household', () => {
     }
   }
 
-  async function upgradeToCouple() {
-    if (!household.value) return
-    loading.value = true
-    error.value = null
-    try {
-      const { data } = await householdApi.update(household.value.id, {
-        type: 1,
-        name: household.value.name
-      })
-      household.value = data
-      return data
-    } catch (e: unknown) {
-      error.value = 'Erro ao atualizar plano.'
-      throw e
-    } finally {
-      loading.value = false
-    }
-  }
-
   async function updateHousehold(type: HouseholdType, name: string) {
     if (!household.value) return
     loading.value = true
@@ -180,7 +161,6 @@ export const useHouseholdStore = defineStore('household', () => {
     dismissPartnerLeftNotice,
     resetFinancialData,
     leaveCoupleHousehold,
-    upgradeToCouple,
     updateHousehold,
     clearHousehold,
   }

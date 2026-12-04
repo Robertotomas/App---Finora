@@ -639,6 +639,8 @@ async function fetchSummaryTransactions() {
               category: r.category,
               amount: amt,
               description: r.description ?? '',
+              entityType: r.entityType,
+              entityName: r.entityName,
               date: `${y}-${String(m).padStart(2, '0')}-${String(recurringDayInMonth(r, y, m)).padStart(2, '0')}`,
               splits: r.responsibleUserId ? [{ userId: r.responsibleUserId, percentage: 100 }] : []
             })
@@ -1530,6 +1532,9 @@ async function handleEdit(payload: CreateTransactionRequest) {
         err.response?.data?.message ??
         'No plano Free só pode alterar movimentos na conta principal.'
       limitModalOpen.value = true
+    } else {
+      // Sem isto a falha ficava invisível (o aviso da página fica atrás do modal).
+      toast.error('Não foi possível guardar as alterações. Tente novamente.')
     }
   } finally {
     actionLoading.value = false
@@ -2002,7 +2007,7 @@ function amountClass(type: TransactionType): string {
                     <td>
                       <span class="name-cell">
                         <TxAvatar :name="tx.entityName || tx.description" :category="tx.category" />
-                        <span class="name-text">{{ tx.description || TRANSACTION_CATEGORY_LABELS[tx.category] || '—' }}</span>
+                        <span class="name-text">{{ tx.description || TRANSACTION_CATEGORY_LABELS[tx.category] }}</span>
                         <span v-if="tx.id.startsWith('recurring-')" class="ui-badge" title="Recorrente contada neste mês">Recorrente</span>
                       </span>
                     </td>
@@ -2131,6 +2136,7 @@ function amountClass(type: TransactionType): string {
                 <tr>
                   <th>Data</th>
                   <th>Nome</th>
+                  <th>Conta</th>
                   <th>Categoria</th>
                   <th>Tipo</th>
                   <th v-if="householdStore.isCouple">Responsável</th>
@@ -2152,10 +2158,11 @@ function amountClass(type: TransactionType): string {
                     </td>
                     <td>
                       <span class="cell-stack">
-                        <span>Investimentos</span>
-                        <span class="cell-hint">{{ getAccountName(row.dep.accountId ?? '') }} → Investimentos</span>
+                        <span>{{ getAccountName(row.dep.accountId ?? '') }}</span>
+                        <span class="cell-hint">→ Investimentos</span>
                       </span>
                     </td>
+                    <td>Investimentos</td>
                     <td><span class="ui-badge ui-badge--warning">Investimento</span></td>
                     <td v-if="householdStore.isCouple" class="td-muted">-</td>
                     <td class="num"><span class="ui-amount">{{ formatAmount(row.dep.amount, TransactionType.Transfer) }}</span></td>
@@ -2168,18 +2175,16 @@ function amountClass(type: TransactionType): string {
                     <td>
                       <span class="name-cell">
                         <TxAvatar :name="row.tx.entityName || row.tx.description" :category="row.tx.category" />
-                        <span class="name-text">{{ row.tx.description || '—' }}</span>
+                        <span class="name-text">{{ row.tx.description }}</span>
                       </span>
                     </td>
                     <td>
-                      <CategoryCell
-                        :category="row.tx.category"
-                        iconless
-                        :hint="row.tx.type === TransactionType.Transfer
-                          ? `${getAccountName(row.tx.accountId)} → ${getAccountName(row.tx.destinationAccountId ?? '')}`
-                          : undefined"
-                      />
+                      <span class="cell-stack">
+                        <span>{{ getAccountName(row.tx.accountId) }}</span>
+                        <span v-if="row.tx.type === TransactionType.Transfer" class="cell-hint">→ {{ getAccountName(row.tx.destinationAccountId ?? '') }}</span>
+                      </span>
                     </td>
+                    <td><CategoryCell :category="row.tx.category" iconless /></td>
                     <td><span class="ui-badge" :class="typeBadgeClass(row.tx.type)">{{ TRANSACTION_TYPE_LABELS[row.tx.type] }}</span></td>
                     <td v-if="householdStore.isCouple" class="td-muted">{{ getResponsibleDisplay(row.tx) }}</td>
                     <td class="num">
@@ -2322,7 +2327,7 @@ function amountClass(type: TransactionType): string {
                     <td>
                       <span class="name-cell">
                         <TxAvatar :name="r.entityName || r.description" :category="r.category" />
-                        <span class="name-text">{{ r.description || '—' }}</span>
+                        <span class="name-text">{{ r.description }}</span>
                       </span>
                     </td>
                     <td>

@@ -179,7 +179,7 @@ const shouldRender = computed(() => !!currentUrl.value || useSlotFallback.value 
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: #ffffff;
+  background: var(--color-logo-bg);
 }
 
 .brand-logo-generic {

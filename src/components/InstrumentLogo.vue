@@ -46,6 +46,40 @@ function onError() {
   idx.value += 1
 }
 
+/*
+ * Logos de dois tipos: "mosaico" (fundo opaco até à borda — AMD, NVDA, TSLA) e "símbolo" (fundo
+ * transparente com o desenho a tocar na borda — Google, Apple, Mastercard, PLTR). Os cantos
+ * arredondados cortavam os do 2.º tipo, por isso estes levam margem interior. Deteta-se pelos cantos
+ * transparentes (canvas; o Logo.dev responde com CORS). Resultado memorizado por URL.
+ */
+const transparentBySrc = new Map<string, boolean>()
+const padded = ref(false)
+
+function onLoad(e: Event) {
+  const img = e.target as HTMLImageElement
+  const src = currentSrc.value
+  const known = transparentBySrc.get(src)
+  if (known !== undefined) { padded.value = known; return }
+  let transparent = false
+  try {
+    const n = 32
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = n
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    if (ctx) {
+      ctx.drawImage(img, 0, 0, n, n)
+      const { data } = ctx.getImageData(0, 0, n, n)
+      // cantos (1 px para dentro) — basta um transparente para ser "símbolo"
+      const corners = [[1, 1], [n - 2, 1], [1, n - 2], [n - 2, n - 2]]
+      transparent = corners.some(([x, y]) => data[(y * n + x) * 4 + 3] < 200)
+    }
+  } catch {
+    transparent = false // canvas bloqueado (sem CORS): fica como está
+  }
+  transparentBySrc.set(src, transparent)
+  padded.value = transparent
+}
+
 const initials = computed(() => (props.symbol || '?').slice(0, 2).toUpperCase())
 const bg = computed(() => {
   const palette = ['#075E46', '#2563eb', '#db2777', '#ca8a04', '#0891b2', '#7c3aed', '#dc2626', '#0d9488']
@@ -58,10 +92,20 @@ watch(
   () => [props.symbol, props.name, props.type, props.domain],
   () => (idx.value = 0),
 )
+watch(currentSrc, (s) => { padded.value = transparentBySrc.get(s) ?? false })
 </script>
 
 <template>
-  <span class="inst-logo" :style="{ width: size + 'px', height: size + 'px', borderRadius: Math.round(size * 0.26) + 'px' }">
+  <span
+    class="inst-logo"
+    :class="{ 'inst-logo--padded': showImg && padded }"
+    :style="{
+      width: size + 'px',
+      height: size + 'px',
+      borderRadius: Math.round(size * 0.26) + 'px',
+      '--logo-pad': Math.round(size * 0.14) + 'px',
+    }"
+  >
     <img
       v-if="showImg"
       :key="currentSrc"
@@ -70,7 +114,9 @@ watch(
       :height="size"
       alt=""
       loading="lazy"
+      crossorigin="anonymous"
       @error="onError"
+      @load="onLoad"
     />
     <span v-else class="inst-logo-fallback" :style="{ background: bg, fontSize: Math.round(size * 0.36) + 'px' }">
       {{ initials }}
@@ -103,6 +149,17 @@ watch(
   width: 100%;
   height: 100%;
   object-fit: contain;
+  /* fundo claro fixo: logos pretos/transparentes (ex.: PLTR) ficam visíveis no modo escuro */
+  background: var(--color-logo-bg);
+}
+
+/* Logo "símbolo" (fundo transparente): margem interior para os cantos arredondados não o cortarem. */
+.inst-logo--padded {
+  background: var(--color-logo-bg);
+}
+.inst-logo--padded img {
+  box-sizing: border-box;
+  padding: var(--logo-pad);
 }
 
 .inst-logo-fallback {
