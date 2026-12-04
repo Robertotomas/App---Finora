@@ -84,6 +84,11 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function logout() {
+    // Revoga a sessão no servidor (best-effort, sem esperar: o logout local é imediato).
+    // O localStorage é a fonte de verdade: a renovação automática do client.ts atualiza-o sem
+    // tocar no ref, por isso o ref pode ter um token antigo (já rodado/revogado).
+    const rt = localStorage.getItem(REFRESH_TOKEN_KEY) ?? refreshTokenValue.value
+    if (rt) authApi.logout(rt).catch(() => {})
     clearAuth()
   }
 

@@ -17,6 +17,10 @@ export const authApi = {
   refresh: (refreshToken: string) =>
     api.post<AuthResponse>('/api/auth/refresh', { refreshToken }),
 
+  // Revoga o refresh token no servidor (terminar sessão).
+  logout: (refreshToken: string) =>
+    api.post<void>('/api/auth/logout', { refreshToken }),
+
   forgotPassword: (email: string) =>
     api.post<{ message: string }>('/api/auth/forgot-password', { email }),
 

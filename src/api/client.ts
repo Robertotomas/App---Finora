@@ -32,7 +32,7 @@ api.interceptors.response.use(
     if (error.response?.status === 429) {
       const data = error.response.data
       error.rateLimited = true
-      error.rateLimitMessage = data?.message || 'Demasiados pedidos. Tenta novamente dentro de 1 minuto.'
+      error.rateLimitMessage = data?.message || 'Demasiados pedidos. Tente novamente dentro de 1 minuto.'
       error.retryAfterSeconds = data?.retryAfterSeconds || 60
       return Promise.reject(error)
     }
@@ -78,6 +78,11 @@ api.interceptors.response.use(
         return api(originalRequest)
       } catch (refreshError) {
         processQueue(refreshError, null)
+        // Limite de pedidos (429) na renovação: é temporário — NÃO terminar a sessão; o utilizador
+        // pode tentar de novo daqui a pouco com o mesmo refresh token.
+        if ((refreshError as { rateLimited?: boolean })?.rateLimited) {
+          return Promise.reject(refreshError)
+        }
         localStorage.removeItem('token')
         localStorage.removeItem('refreshToken')
         localStorage.removeItem('user')

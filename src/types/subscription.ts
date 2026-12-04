@@ -30,9 +30,6 @@ export interface SubscriptionMe {
   limits: SubscriptionLimits
 }
 
-export interface UpgradeSubscriptionRequest {
-  plan: SubscriptionPlan
-}
 
 export interface CheckoutRequest {
   plan: PaidPlan

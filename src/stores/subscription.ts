@@ -84,23 +84,6 @@ export const useSubscriptionStore = defineStore('subscription', () => {
     return inFlight
   }
 
-  async function upgrade(plan: SubscriptionPlan) {
-    loading.value = true
-    error.value = null
-    try {
-      const { data } = await subscriptionApi.upgrade(plan)
-      subscription.value = data
-      useNotificationStore().fetchUnreadCount()
-      return data
-    } catch (e: unknown) {
-      const err = e as { response?: { data?: { message?: string } } }
-      error.value = err.response?.data?.message ?? 'Erro ao atualizar plano.'
-      throw e
-    } finally {
-      loading.value = false
-    }
-  }
-
   async function fetchPlans() {
     if (plans.value) return plans.value
     try {
@@ -227,7 +210,6 @@ export const useSubscriptionStore = defineStore('subscription', () => {
     canAccessInvestments,
     canInvite,
     fetchSubscription,
-    upgrade,
     fetchPlans,
     startCheckout,
     openPortal,

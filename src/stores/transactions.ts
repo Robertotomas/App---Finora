@@ -16,7 +16,7 @@ function extractError(e: unknown): string {
     return Array.isArray(first) ? first[0] : String(first)
   }
   if (err.response?.status === 404) return 'Household não encontrado. Cria primeiro um household.'
-  return 'Ocorreu um erro. Tenta novamente.'
+  return 'Ocorreu um erro. Tente novamente.'
 }
 
 /** 403 com estes códigos é tratado na UI (modal); não mostrar barra de erro genérica */
