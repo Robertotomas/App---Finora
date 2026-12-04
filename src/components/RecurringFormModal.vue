@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import BaseModal from './BaseModal.vue'
 import BaseSelect from './BaseSelect.vue'
 import AccountLogo from './AccountLogo.vue'
@@ -12,7 +12,11 @@ import {
   MONTH_LABELS,
   recurringOccurrencesPerYear,
   recurringPaymentMonths,
-  shortMonthLabel
+  shortMonthLabel,
+  addMonths,
+  recurringCanSplitAt,
+  recurringHasFinancialChanges,
+  type UpdateRecurringTransactionRequest
 } from '@/types/recurringTransaction'
 import {
   TransactionType,
@@ -36,7 +40,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: []
-  submit: [payload: CreateRecurringTransactionRequest]
+  submit: [payload: CreateRecurringTransactionRequest & Pick<UpdateRecurringTransactionRequest, 'applyFromYear' | 'applyFromMonth'>]
 }>()
 
 const accountId = ref('')
@@ -158,10 +162,89 @@ function validate(): boolean {
   return Object.keys(e).length === 0
 }
 
+/* ── Editar: "Aplicar a alteração a partir de…" ─────────────────────────────────────────────
+ * Só aparece quando mudam valores (montante, tipo, categoria, conta, frequência, dia, responsável).
+ * Mudar só o nome/entidade aplica-se a todos os meses sem perguntar. */
+type ApplyChoice = 'this' | 'next' | 'all'
+
+const today = new Date()
+const thisMonth = { year: today.getFullYear(), month: today.getMonth() + 1 }
+const nextMonth = addMonths(thisMonth, 1)
+const applyChoice = ref<ApplyChoice>('this')
+
+const formFinancial = computed(() => {
+  const transfer = isTransferMode.value
+  return {
+    accountId: accountId.value,
+    type: transfer ? TransactionType.Transfer : type.value,
+    category: transfer ? TransactionCategory.Transfer : category.value,
+    amount: Number(amount.value ?? 0),
+    destinationAccountId: transfer ? destinationAccountId.value : null,
+    responsibleUserId: showResponsible.value ? responsibleUserId.value : (props.recurring?.responsibleUserId ?? null),
+    frequency: frequency.value,
+    annualMonth: isPeriodic.value && !spread.value ? referenceMonth.value : null,
+    dayOfMonth: dayOfMonth.value
+  }
+})
+
+const financialChanged = computed(() => {
+  const r = props.recurring
+  if (!r) return false
+  return recurringHasFinancialChanges(
+    {
+      accountId: r.accountId,
+      type: r.type,
+      category: r.category,
+      amount: r.amount,
+      destinationAccountId: r.type === TransactionType.Transfer ? r.destinationAccountId : null,
+      responsibleUserId: r.responsibleUserId ?? null,
+      frequency: r.frequency,
+      annualMonth: r.annualMonth ?? null,
+      dayOfMonth: r.dayOfMonth ?? 1
+    },
+    formFinancial.value
+  )
+})
+
+// "Este mês" aparece SEMPRE (pedido do utilizador): se a recorrente começou este mês não há passado
+// a proteger e o servidor simplesmente altera a linha (CanSplitAt falso → atualização normal).
+const canApplyThis = computed(() => !!props.recurring)
+const canApplyNext = computed(() => !!props.recurring && recurringCanSplitAt(props.recurring, nextMonth.year, nextMonth.month))
+/** Mostrar a escolha: em edição, quando mudam valores. */
+const showApplyFrom = computed(() => isEdit.value && financialChanged.value)
+
+const monthName = (m: number) => MONTH_LABELS[m as keyof typeof MONTH_LABELS]?.toLowerCase() ?? ''
+
+// Pré-escolha ao aparecer: SEMPRE "Este mês" (decisão do utilizador, dez/2026 — antes passava para
+// "Próximo mês" quando o pagamento deste mês já tinha acontecido).
+const applyFromEl = ref<HTMLElement | null>(null)
+
+watch(showApplyFrom, async (show) => {
+  if (!show || !props.recurring) return
+  applyChoice.value = 'this'
+  // A escolha aparece no fundo do modal (que tem scroll): desce até ela logo que aparece, para se ver
+  // sem ter de rolar. O foco fica no campo onde se está a escrever.
+  await nextTick()
+  // Desce o corpo do modal até ao FIM (não só "até a escolha ficar visível"): em ecrãs mais baixos
+  // o scrollIntoView parava a meio e só se viam as primeiras opções. Um frame depois, para o
+  // fieldset já ter a altura final.
+  requestAnimationFrame(() => {
+    const body = applyFromEl.value?.closest('.bm-body') as HTMLElement | null
+    body?.scrollTo({ top: body.scrollHeight, behavior: 'smooth' })
+  })
+})
+
+function applyFromPayload(): Pick<UpdateRecurringTransactionRequest, 'applyFromYear' | 'applyFromMonth'> {
+  if (!showApplyFrom.value || applyChoice.value === 'all') return {}
+  const ym = applyChoice.value === 'next' ? nextMonth : thisMonth
+  return { applyFromYear: ym.year, applyFromMonth: ym.month }
+}
+
 function handleSubmit() {
   if (!validate()) return
   const transfer = isTransferMode.value
   emit('submit', {
+    ...applyFromPayload(),
     accountId: accountId.value,
     type: transfer ? TransactionType.Transfer : type.value,
     category: transfer ? TransactionCategory.Transfer : category.value,
@@ -515,6 +598,27 @@ const modalTitle = computed(() => {
         />
         <span v-if="errors.responsible" class="error-text">{{ errors.responsible }}</span>
       </div>
+
+      <fieldset v-if="showApplyFrom" ref="applyFromEl" class="apply-from">
+        <legend>Aplicar a alteração a partir de</legend>
+        <label v-if="canApplyThis" class="apply-option">
+          <input v-model="applyChoice" type="radio" value="this" name="apply-from" />
+          <span>Este mês ({{ monthName(thisMonth.month) }})</span>
+        </label>
+        <label v-if="canApplyNext" class="apply-option">
+          <input v-model="applyChoice" type="radio" value="next" name="apply-from" />
+          <span>Próximo mês ({{ monthName(nextMonth.month) }})</span>
+        </label>
+        <label class="apply-option">
+          <input v-model="applyChoice" type="radio" value="all" name="apply-from" />
+          <span>Todos os meses <span class="apply-sub">— corrigir um erro</span></span>
+        </label>
+        <p class="hint">
+          {{ applyChoice === 'all'
+            ? 'Os meses que já passaram também mudam.'
+            : 'Os meses anteriores ficam com os valores antigos.' }}
+        </p>
+      </fieldset>
     </form>
 
     <template #footer>
@@ -527,6 +631,40 @@ const modalTitle = computed(() => {
 </template>
 
 <style scoped>
+.apply-from {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.apply-from legend {
+  padding: 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-strong);
+}
+.apply-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.apply-option input {
+  accent-color: var(--color-primary);
+  margin: 0;
+}
+.apply-sub {
+  color: var(--color-text-muted);
+}
+.apply-from .hint {
+  margin: 0;
+}
+
 .bm-body .form-row--entity {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
 }

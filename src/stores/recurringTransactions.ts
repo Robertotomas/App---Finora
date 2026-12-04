@@ -47,6 +47,7 @@ function mapRecurring(d: {
   startYear: number
   endMonth?: number
   endYear?: number
+  seriesId?: string
 }): RecurringTransaction {
   return {
     id: d.id,
@@ -66,7 +67,8 @@ function mapRecurring(d: {
     startMonth: d.startMonth,
     startYear: d.startYear,
     endMonth: d.endMonth,
-    endYear: d.endYear
+    endYear: d.endYear,
+    seriesId: d.seriesId ?? d.id
   }
 }
 
@@ -120,6 +122,12 @@ export const useRecurringTransactionsStore = defineStore('recurringTransactions'
     try {
       const { data } = await recurringTransactionsApi.update(id, request)
       const r = mapRecurring(data)
+      // "A partir de um mês": o servidor dividiu a recorrente (a antiga ganhou fim e há uma versão
+      // nova com outro id). Recarrega a lista para ficar com as duas.
+      if (r.id !== id) {
+        await fetchRecurring()
+        return r
+      }
       const idx = recurring.value.findIndex((x) => x.id === id)
       if (idx >= 0) {
         recurring.value = [...recurring.value]

@@ -18,6 +18,10 @@ export const recurringTransactionsApi = {
   update: (id: string, data: UpdateRecurringTransactionRequest) =>
     api.put<RecurringTransaction>(`/api/recurringtransactions/${id}`, data),
 
+  /** Histórico de valores: versões da série (mais antiga primeiro). */
+  history: (id: string) =>
+    api.get<RecurringTransaction[]>(`/api/recurringtransactions/${id}/history`),
+
   remove: (id: string, year: number, month: number) =>
     api.delete(`/api/recurringtransactions/${id}`, { params: { year, month } })
 }

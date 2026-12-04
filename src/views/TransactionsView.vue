@@ -15,6 +15,7 @@ import { householdApi } from '@/api/household'
 import { transactionsApi } from '@/api/transactions'
 import TransactionFormModal from '@/components/TransactionFormModal.vue'
 import RecurringFormModal from '@/components/RecurringFormModal.vue'
+import RecurringHistoryModal from '@/components/RecurringHistoryModal.vue'
 import TransactionTypeSelectionModal from '@/components/TransactionTypeSelectionModal.vue'
 import RemoveRecurringModal from '@/components/RemoveRecurringModal.vue'
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue'
@@ -1799,11 +1800,24 @@ function txMenuItems(tx: Transaction): ActionMenuItem[] {
   ]
 }
 
+/** Recorrente cujo "Histórico de valores" está aberto (null = fechado). */
+const recurringHistoryFor = ref<RecurringTransaction | null>(null)
+
+/** Tem mais de uma versão (foi alterada "a partir de um mês")? */
+function hasRecurringHistory(r: RecurringTransaction): boolean {
+  const series = r.seriesId ?? r.id
+  return recurringStore.recurring.filter((v) => (v.seriesId ?? v.id) === series).length > 1
+}
+
 function recurringMenuItems(r: RecurringTransaction): ActionMenuItem[] {
-  return [
+  const items: ActionMenuItem[] = [
     { label: 'Editar', disabled: isRecurringAccountLocked(r), onSelect: () => openRecurringEditModal(r) },
-    { label: 'Retirar…', danger: true, onSelect: () => openRecurringRemoveModal(r) },
   ]
+  if (hasRecurringHistory(r)) {
+    items.push({ label: 'Histórico de valores', onSelect: () => { recurringHistoryFor.value = r } })
+  }
+  items.push({ label: 'Retirar…', danger: true, onSelect: () => openRecurringRemoveModal(r) })
+  return items
 }
 
 /** Badge do tipo (classes partilhadas de ui.css). */
@@ -2438,6 +2452,13 @@ function amountClass(type: TransactionType): string {
       :is-transfer="isRecTransferMode"
       @close="closeRecurringEditModal"
       @submit="handleRecurringEdit"
+    />
+
+    <RecurringHistoryModal
+      :open="!!recurringHistoryFor"
+      :recurring="recurringHistoryFor"
+      :all="recurringStore.recurring"
+      @close="recurringHistoryFor = null"
     />
 
     <RemoveRecurringModal
