@@ -6,7 +6,6 @@ import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { RouterLink } from 'vue-router'
 import AppLogo from '@/components/AppLogo.vue'
-import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import AuthShowcase from '@/components/AuthShowcase.vue'
 import ForgotPasswordModal from '@/components/ForgotPasswordModal.vue'
 import { authApi } from '@/api/auth'
@@ -77,7 +76,6 @@ async function resendConfirmation() {
     <div class="auth-left">
       <div class="auth-brand">
         <AppLogo :size="36" class="auth-brand-img" />
-        <LanguageSwitch class="auth-lang" />
       </div>
       <div class="auth-left-inner">
         <div class="auth-intro">

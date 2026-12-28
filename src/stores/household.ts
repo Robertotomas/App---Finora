@@ -5,6 +5,7 @@ import { householdApi } from '@/api/household'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
 import { userFromProfileResponse } from '@/types/auth'
+import { householdDisplayName } from '@/utils/householdName'
 import type { Household, HouseholdMember, HouseholdType } from '@/types/household'
 
 export const useHouseholdStore = defineStore('household', () => {
@@ -16,6 +17,7 @@ export const useHouseholdStore = defineStore('household', () => {
 
   const isIndividual = computed(() => household.value?.type === 0)
   const isCouple = computed(() => household.value?.type === 1)
+  const displayName = computed(() => householdDisplayName(household.value?.name, members.value))
   const hasPartnerLeftNotice = computed(
     () => !!household.value?.partnerLeftNoticeAtUtc,
   )
@@ -156,6 +158,7 @@ export const useHouseholdStore = defineStore('household', () => {
     error,
     isIndividual,
     isCouple,
+    displayName,
     hasPartnerLeftNotice,
     fetchHousehold,
     fetchMembers,

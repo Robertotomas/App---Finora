@@ -44,7 +44,7 @@ function isCurrentUser(m: HouseholdMember) {
 }
 
 function startEditName() {
-  editName.value = householdStore.household?.name ?? ''
+  editName.value = householdStore.displayName
   nameError.value = ''
   editingName.value = true
 }
@@ -61,6 +61,8 @@ async function saveHouseholdName() {
     return
   }
   if (!householdStore.household) return
+  // Sem alterações: não fixar o nome por defeito (deixaria de acompanhar os membros).
+  if (trimmed === householdStore.displayName) return cancelEditName()
   savingName.value = true
   nameError.value = ''
   try {
@@ -173,7 +175,7 @@ async function handleLeave() {
               </UiButton>
             </div>
             <div v-else class="name-display-row">
-              <span class="plan-name">{{ householdStore.household.name }}</span>
+              <span class="plan-name">{{ householdStore.displayName }}</span>
               <UiButton icon-only size="sm" variant="ghost" :aria-label="tr('Editar nome')" :title="tr('Editar nome')" @click="startEditName">
                 <template #icon>
                   <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>

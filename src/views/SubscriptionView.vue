@@ -169,8 +169,22 @@ function buttonDisabled(plan: SubscriptionPlan): boolean {
   return isCurrent(plan) && plan === 'Free'
 }
 
-async function selectPlan(plan: SubscriptionPlan) {
+/** Plano escolhido por quem partilha o agregado: pede confirmação, porque o parceiro perde o acesso. */
+const leavingCoupleFor = ref<SubscriptionPlan | null>(null)
+const partnerName = computed(() => householdStore.members.find((m) => m.id !== authStore.user?.id)?.firstName ?? tr('A outra pessoa'))
+
+function confirmLeaveCouple() {
+  const plan = leavingCoupleFor.value
+  leavingCoupleFor.value = null
+  if (plan) selectPlan(plan, true)
+}
+
+async function selectPlan(plan: SubscriptionPlan, confirmed = false) {
   if (buttonDisabled(plan)) return
+  if (householdStore.isCouple && plan !== 'Couple' && !confirmed) {
+    leavingCoupleFor.value = plan
+    return
+  }
 
   // Current paid plan, or downgrading to Free → manage/cancel in the Stripe portal.
   if (isCurrent(plan) || plan === 'Free') {
@@ -226,6 +240,7 @@ async function confirmWithdrawal() {
     checkoutNoticeKind.value = 'info'
     checkoutNotice.value = tr('Desistência confirmada. Vamos devolver {0} e enviámos-lhe um email com o comprovativo.', [formatEuro(data.amountCents)])
     await subscriptionStore.fetchSubscription()
+    householdStore.fetchHousehold().catch(() => { /* idem */ })
   } catch (e: unknown) {
     const err = e as { rateLimitMessage?: string; response?: { data?: { message?: string } } }
     withdrawError.value = err.response?.data?.message ?? err.rateLimitMessage ?? tr('Não foi possível concluir a desistência. Tente novamente.')
@@ -313,6 +328,7 @@ onBeforeRouteLeave(() => {
 
 onMounted(async () => {
   subscriptionStore.fetchPlans()
+  if (!householdStore.household) householdStore.fetchHousehold().catch(() => { /* só afeta avisos do casal */ })
 
   if (!subscriptionStore.subscription) {
     try { await subscriptionStore.fetchSubscription() } catch { /* */ }
@@ -387,7 +403,7 @@ onMounted(async () => {
       </div>
 
       <!-- Invite partner (only when already on a paid Couple plan) -->
-      <section v-if="subscriptionStore.canInvite" class="invite-cta">
+      <section v-if="subscriptionStore.canInvite && !householdStore.isCouple" class="invite-cta">
         <div>
           <h2 class="invite-cta-title">{{ tr('Tem o plano Couple') }}</h2>
           <p class="invite-cta-text">{{ tr('Convide o seu parceiro para partilharem contas, movimentos e orçamento.') }}</p>
@@ -458,6 +474,7 @@ onMounted(async () => {
         <ul class="withdraw-list">
           <li>{{ tr('Devolvemos {0} para o meio de pagamento que usou.', [withdrawalAmount]) }}</li>
           <li>{{ tr('O plano {0} termina já e passa ao plano Free.', [subscriptionStore.plan]) }}</li>
+          <li v-if="householdStore.isCouple">{{ tr('{0} deixa de ter acesso ao agregado e passa a ter um só seu, vazio.', [partnerName]) }}</li>
           <li>{{ tr('Os seus dados não são apagados.') }}</li>
         </ul>
         <p v-if="withdrawError" class="otp-msg otp-msg--error" role="alert">{{ withdrawError }}</p>
@@ -467,6 +484,18 @@ onMounted(async () => {
         </template>
       </BaseModal>
     </div>
+
+    <BaseModal v-if="leavingCoupleFor" :title="tr('Terminar o plano Couple?')" size="sm" @close="leavingCoupleFor = null">
+      <ul class="withdraw-list">
+        <li>{{ tr('{0} deixa de ter acesso ao agregado e passa a ter um só seu, vazio.', [partnerName]) }}</li>
+        <li>{{ tr('O histórico partilhado fica consigo.') }}</li>
+        <li>{{ leavingCoupleFor === 'Free' ? tr('Se cancelar, isto só acontece no fim do período já pago.') : tr('Acontece assim que confirmar a mudança no Stripe.') }}</li>
+      </ul>
+      <template #footer>
+        <UiButton variant="secondary" @click="leavingCoupleFor = null">{{ tr('Manter o Couple') }}</UiButton>
+        <UiButton variant="danger" @click="confirmLeaveCouple">{{ tr('Continuar') }}</UiButton>
+      </template>
+    </BaseModal>
 
     <!-- Aceitar convite (faixa por cima dos planos) -->
     <BaseModal

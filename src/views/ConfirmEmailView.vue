@@ -3,7 +3,6 @@ import { tr } from '@/i18n'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import AppLogo from '@/components/AppLogo.vue'
-import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import AuthShowcase from '@/components/AuthShowcase.vue'
 import { authApi } from '@/api/auth'
 
@@ -47,7 +46,6 @@ function goToLogin() {
     <div class="auth-left">
       <div class="auth-brand">
         <AppLogo :size="36" class="auth-brand-img" />
-        <LanguageSwitch class="auth-lang" />
       </div>
       <div class="auth-left-inner">
         <div class="auth-intro">

@@ -12,7 +12,7 @@
 export type Lang = 'pt' | 'en'
 
 const LANG_KEY = 'finora_lang'
-/** Escolhido sem sessão iniciada: ao entrar passa para a conta, em vez de ser substituído pelo dela. */
+/** Escolha que ainda não chegou à conta (servidor indisponível): entrega-se mais tarde. */
 const PENDING_KEY = 'finora_lang_pending'
 
 function read(key: string): string | null {
@@ -63,7 +63,7 @@ export function tr(key: string, params?: readonly unknown[]): string {
   return params ? text.replace(/\{(\d+)\}/g, (_, i) => String(params[Number(i)] ?? '')) : text
 }
 
-/** Guarda o idioma neste browser. `pending`: a conta ainda não sabe (sem sessão ou servidor indisponível). */
+/** Guarda o idioma neste browser. `pending`: a conta ainda não sabe (servidor indisponível). */
 export function rememberLanguage(next: Lang, pending: boolean): void {
   localStorage.setItem(LANG_KEY, next)
   if (pending) localStorage.setItem(PENDING_KEY, '1')

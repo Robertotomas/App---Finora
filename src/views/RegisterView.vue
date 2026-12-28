@@ -6,7 +6,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { RouterLink } from 'vue-router'
 import AppLogo from '@/components/AppLogo.vue'
-import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import AuthShowcase from '@/components/AuthShowcase.vue'
 import TermsModal from '@/components/TermsModal.vue'
 import PrivacyModal from '@/components/PrivacyModal.vue'
@@ -153,7 +152,6 @@ async function resendConfirmation() {
     <div class="auth-left">
       <div class="auth-brand">
         <AppLogo :size="36" class="auth-brand-img" />
-        <LanguageSwitch class="auth-lang" />
       </div>
       <!-- Conta criada: falta confirmar o email -->
       <div v-if="pendingEmail" class="auth-left-inner">

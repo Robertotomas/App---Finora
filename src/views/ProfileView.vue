@@ -6,7 +6,6 @@ import { authApi } from '@/api/auth'
 import type { User } from '@/types/auth'
 import { userFromProfileResponse } from '@/types/auth'
 import BaseSelect from '@/components/BaseSelect.vue'
-import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -196,11 +195,6 @@ async function handleSubmit() {
               @update:model-value="(v) => (timeZoneId = String(v))"
             />
           </div>
-          <div class="field">
-            <span class="field-label">{{ tr('Idioma') }}</span>
-            <LanguageSwitch size="md" class="language-field" />
-            <span class="field-hint">{{ tr('Usado na aplicação, nos emails e nos relatórios.') }}</span>
-          </div>
         </div>
         <div class="form-actions">
           <UiButton type="submit" :loading="saving">
@@ -213,10 +207,6 @@ async function handleSubmit() {
 </template>
 
 <style scoped>
-.language-field {
-  align-self: flex-start;
-}
-
 /* Mesma largura/alinhamento das outras páginas (título no mesmo sítio); o conteúdo, por ser
    formulário, fica com largura confortável e alinhado à esquerda. */
 .profile-page {

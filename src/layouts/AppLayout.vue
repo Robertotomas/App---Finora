@@ -403,10 +403,10 @@ function isActive(path: string) {
           <!-- Plano ainda por saber (1.º login neste browser): marcador neutro em vez de "Free" -->
           <span v-else class="sidebar-plan-badge sidebar-plan-badge--loading" aria-hidden="true"></span>
           <span
-            v-if="!collapsed && subscriptionStore.plan === 'Couple' && householdStore.household?.name"
+            v-if="!collapsed && subscriptionStore.plan === 'Couple' && householdStore.displayName"
             class="sidebar-household-name"
           >
-            {{ householdStore.household.name }}
+            {{ householdStore.displayName }}
           </span>
         </div>
 
