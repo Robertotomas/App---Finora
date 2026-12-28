@@ -2,6 +2,7 @@ import { InstrumentType, InvestmentOperation } from '@/types/investment'
 import type { BrokerTrade, BrokerDeposit, BrokerDividend, BrokerCashMovement } from '@/types/investment'
 import type { BrokerFxSample, NormalizedImport, StatementContext } from './types'
 import type { CustomAdapter } from './tableAdapter'
+import { normalize } from './shared'
 
 /**
  * Adaptador da XTB (Excel/CSV): lê a folha "CASH OPERATION HISTORY" — o ledger completo de
@@ -36,7 +37,7 @@ function toDateStr(v: unknown): string {
   const s = String(v ?? '')
   const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/)
   if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`
-  const dmy = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/)
+  const dmy = s.match(/^(\d{2})[/.](\d{2})[/.](\d{4})/)
   if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`
   return s.slice(0, 10)
 }
@@ -136,7 +137,10 @@ export function extractXtbDividends(data: unknown[][]): BrokerDividend[] {
  * não for encontrado. ExternalIds = `xtb:{ID}` — NÃO alterar (dedup de reimportações).
  */
 /** Tipos XTB tratados à parte (depósitos, negócios, dividendos e retenções); o resto é "outro movimento de caixa". */
-const XTB_HANDLED_TYPE = /^(deposit|.*withdrawal.*|stock (purchase|sale|sell)|divident|dividends?|withholding\s*tax|dividend\s*tax)$/i
+const XTB_HANDLED_TYPE = /^(deposit|deposito|.*withdrawal.*|levantamento|divident|dividends?|withholding\s*tax|dividend\s*tax)$/i
+/** "Stock purchase", "Stocks/ETF purchase", "Ações/ETF compra" (texto já sem acentos). */
+const XTB_BUY_TYPE = /^(stocks?|acoes)(\/etf)? (purchase|compra)$/
+const XTB_SELL_TYPE = /^(stocks?|acoes)(\/etf)? (sale|sell|vende|venda)$/
 
 function xtbCashKind(type: string): BrokerCashMovement['kind'] {
   if (/interest/i.test(type)) return 'interest' // "Free funds interest" e "Free funds interest tax"
@@ -158,10 +162,13 @@ export function parseXtbRows(rows: unknown[][]): NormalizedImport {
 
   for (const r of data) {
     const type = String(r[1] ?? '').trim()
+    const plainType = normalize(type)
+    const isBuy = XTB_BUY_TYPE.test(plainType)
+    const isTrade = isBuy || XTB_SELL_TYPE.test(plainType)
 
     // Outros movimentos de caixa (juros sobre fundos livres e imposto, taxas SEC, spinoffs, …): não são
     // depósitos, negócios nem dividendos, mas mexem nos fundos livres — sem eles o saldo não batia com a XTB.
-    if (type && !XTB_HANDLED_TYPE.test(type)) {
+    if (type && !isTrade && !XTB_HANDLED_TYPE.test(plainType)) {
       const amtRaw = r[5]
       const amt = typeof amtRaw === 'number' ? amtRaw : parseFloat(String(amtRaw))
       if (Number.isFinite(amt) && amt !== 0) {
@@ -178,7 +185,7 @@ export function parseXtbRows(rows: unknown[][]): NormalizedImport {
     }
 
     // Depósitos/levantamentos (dinheiro para/da corretora) → métrica "Depósitos".
-    if (/^deposit$/i.test(type) || /withdrawal/i.test(type)) {
+    if (/^deposit(o)?$|withdrawal|^levantamento$/.test(plainType)) {
       const amtRaw = r[5]
       const amt = typeof amtRaw === 'number' ? amtRaw : parseFloat(String(amtRaw))
       if (Number.isFinite(amt) && amt !== 0) {
@@ -192,8 +199,7 @@ export function parseXtbRows(rows: unknown[][]): NormalizedImport {
       continue
     }
 
-    // "Stock sale" (formato antigo) / "Stock sell" (formato novo)
-    if (!/^Stock (purchase|sale|sell)$/i.test(type)) continue // compras/vendas (dividendos tratados em extractXtbDividends)
+    if (!isTrade) continue // compras/vendas (dividendos tratados em extractXtbDividends)
 
     const m = String(r[3] ?? '').match(COMMENT)
     const sym = String(r[4] ?? '').toUpperCase()
@@ -215,7 +221,7 @@ export function parseXtbRows(rows: unknown[][]): NormalizedImport {
 
     const amountRaw = r[5]
     const amount = typeof amountRaw === 'number' ? amountRaw : parseFloat(String(amountRaw))
-    const operation = /purchase/i.test(type) ? InvestmentOperation.Buy : InvestmentOperation.Sell
+    const operation = isBuy ? InvestmentOperation.Buy : InvestmentOperation.Sell
     const fxRateToEur =
       currency === 'EUR' ? 1 : amount && quantity && unitPrice ? Math.abs(amount) / (quantity * unitPrice) : null
     const date = toDateStr(r[2])

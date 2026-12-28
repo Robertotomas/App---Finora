@@ -1,4 +1,4 @@
-import type { BrokerDeposit, BrokerDividend } from '@/types/investment'
+import type { BrokerCashMovement, BrokerDeposit, BrokerDividend } from '@/types/investment'
 import { compositeKeyer, exactCol, headerScore, normalize, parseDate, parseNumber, round6 } from './shared'
 import type { TableAdapter, TableExtras } from './tableAdapter'
 import type { StatementContext, TableData } from './types'
@@ -71,4 +71,65 @@ export const tradeRepublicAdapter: TableAdapter = {
     return s >= 0.85 ? 0.85 : s >= 0.7 ? 0.5 : 0
   },
   extras: tradeRepublicExtras,
+}
+
+/* ── Exportação oficial da app (2025+): "datetime","date","account_type","category","type",…,"transaction_id" ── */
+
+const EXPORT_GROUPS = [['account type'], ['category'], ['type'], ['asset class'], ['shares'], ['amount'], ['transaction id']]
+
+/** Cripto vem só com o código ("BTC"), que no Yahoo é outro título → "BTC-EUR". */
+function prepareExport(table: TableData): TableData {
+  const asset = exactCol(table.headers, ['asset class'])
+  const symbol = exactCol(table.headers, ['symbol'])
+  const rows = table.rows.map((r) =>
+    normalize(r[asset] ?? '') === 'crypto' && /^[A-Z0-9]{2,6}$/i.test((r[symbol] ?? '').trim())
+      ? r.map((c, i) => (i === symbol ? `${c.trim().toUpperCase()}-EUR` : c))
+      : r)
+  return { headers: table.headers, rows }
+}
+
+export function tradeRepublicExportExtras(table: TableData): TableExtras {
+  const c = (name: string) => exactCol(table.headers, [name])
+  const col = { date: c('date'), category: c('category'), type: c('type'), name: c('name'), symbol: c('symbol'), amount: c('amount'), fee: c('fee'), tax: c('tax'), ccy: c('currency'), desc: c('description'), id: c('transaction id') }
+  const cell = (r: string[], i: number) => (i >= 0 ? String(r[i] ?? '').trim() : '')
+  const deposits: BrokerDeposit[] = []
+  const dividends: BrokerDividend[] = []
+  const cashMovements: BrokerCashMovement[] = []
+  for (const r of table.rows) {
+    const type = normalize(cell(r, col.type))
+    const id = cell(r, col.id)
+    if (!type || !id) continue
+    const date = parseDate(cell(r, col.date))
+    const currency = (cell(r, col.ccy) || 'EUR').toUpperCase()
+    const amount = parseNumber(cell(r, col.amount)) ?? 0
+    // Comissão e imposto vêm à parte do montante, já com sinal (negativo = pago).
+    const charges = (parseNumber(cell(r, col.fee)) ?? 0) + (parseNumber(cell(r, col.tax)) ?? 0)
+    const cash = (value: number, kind: BrokerCashMovement['kind'], description: string) => {
+      if (value) cashMovements.push({ date, amount: round6(value), currency, kind, description, externalId: `tr:cash:${id}` })
+    }
+
+    if (normalize(cell(r, col.category)) === 'trading') {
+      cash(charges, 'fee', `Comissão e impostos · ${cell(r, col.name)}`)
+    } else if (/inbound|inpayment|outbound|outpayment/.test(type)) {
+      if (amount) deposits.push({ date, amount: round6(amount), currency, externalId: `tr:dep:${id}` })
+      cash(charges, 'fee', cell(r, col.desc))
+    } else if (/^(dividend|distribution)$/.test(type) && amount > 0 && cell(r, col.symbol)) {
+      dividends.push({
+        providerSymbol: cell(r, col.symbol).toUpperCase(), date, amountGross: amount,
+        withholdingTax: round6(Math.max(0, -charges)), currency, externalId: `tr:div:${id}`,
+      })
+    } else {
+      cash(amount + charges, type.includes('interest') ? 'interest' : type.includes('fee') ? 'fee' : 'other', cell(r, col.desc) || cell(r, col.type))
+    }
+  }
+  return { deposits, dividends, cashMovements }
+}
+
+export const tradeRepublicExportAdapter: TableAdapter = {
+  id: 'tradeRepublic',
+  label: 'Trade Republic',
+  kind: 'table',
+  detect: (ctx) => (headerScore(ctx.table?.headers ?? [], EXPORT_GROUPS) >= 0.85 ? 0.9 : 0),
+  prepare: prepareExport,
+  extras: tradeRepublicExportExtras,
 }

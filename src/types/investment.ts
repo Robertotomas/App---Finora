@@ -196,6 +196,8 @@ export interface InvestmentHolding {
   /** Custo médio ponderado por unidade (incl. comissões), na moeda do instrumento. */
   averageCost: number
   currentPrice: number | null
+  /** Moeda da cotação; pode diferir de `currency` (a do extrato). */
+  priceCurrency?: string
   priceAsOf: string | null
   investedEur: number
   currentValueEur: number | null
