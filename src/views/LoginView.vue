@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { lang, tr } from '@/i18n'
 import PasswordInput from '@/components/PasswordInput.vue'
 import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { RouterLink } from 'vue-router'
 import AppLogo from '@/components/AppLogo.vue'
+import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import AuthShowcase from '@/components/AuthShowcase.vue'
 import ForgotPasswordModal from '@/components/ForgotPasswordModal.vue'
 import { authApi } from '@/api/auth'
@@ -33,16 +35,19 @@ async function handleSubmit() {
     const timeZoneId = Intl.DateTimeFormat().resolvedOptions().timeZone
     await authStore.login({ email: email.value, password: password.value, timeZoneId })
     const redirect = (route.query.redirect as string) || '/overview'
-    router.push(redirect)
+    await authStore.syncPendingLanguage()
+    await router.push(redirect)
+    // A conta pode ter outro idioma: recarregar aplica-o.
+    if (authStore.user?.language && authStore.user.language !== lang) window.location.reload()
   } catch (e: unknown) {
     const err = e as { rateLimited?: boolean; rateLimitMessage?: string; response?: { data?: { message?: string; code?: string } } }
     if (err.rateLimited) {
-      error.value = err.rateLimitMessage || 'Demasiados pedidos. Tente novamente dentro de 1 minuto.'
+      error.value = err.rateLimitMessage || tr('Demasiados pedidos. Tente novamente dentro de 1 minuto.')
     } else if (err.response?.data?.code === 'EMAIL_NOT_CONFIRMED') {
       needsConfirmation.value = true
-      error.value = err.response.data.message || 'Confirme o seu email antes de iniciar sessão.'
+      error.value = err.response.data.message || tr('Confirme o seu email antes de iniciar sessão.')
     } else {
-      error.value = err.response?.data?.message || 'Email ou palavra-passe incorretos.'
+      error.value = err.response?.data?.message || tr('Email ou palavra-passe incorretos.')
     }
   } finally {
     loading.value = false
@@ -55,12 +60,12 @@ async function resendConfirmation() {
   resendNotice.value = ''
   try {
     await authApi.resendEmailConfirmation(email.value)
-    resendNotice.value = 'Enviámos um novo email de confirmação.'
+    resendNotice.value = tr('Enviámos um novo email de confirmação.')
   } catch (e: unknown) {
     const err = e as { rateLimited?: boolean; rateLimitMessage?: string }
     resendNotice.value = err.rateLimited
-      ? (err.rateLimitMessage || 'Demasiados pedidos. Tente novamente dentro de 1 minuto.')
-      : 'Não foi possível reenviar agora. Tente novamente daqui a pouco.'
+      ? (err.rateLimitMessage || tr('Demasiados pedidos. Tente novamente dentro de 1 minuto.'))
+      : tr('Não foi possível reenviar agora. Tente novamente daqui a pouco.')
   } finally {
     resending.value = false
   }
@@ -72,39 +77,40 @@ async function resendConfirmation() {
     <div class="auth-left">
       <div class="auth-brand">
         <AppLogo :size="36" class="auth-brand-img" />
+        <LanguageSwitch class="auth-lang" />
       </div>
       <div class="auth-left-inner">
         <div class="auth-intro">
-          <h1 class="auth-intro-title">Iniciar sessão</h1>
-          <p class="auth-intro-welcome">Entre na sua conta para continuar.</p>
+          <h1 class="auth-intro-title">{{ tr('Iniciar sessão') }}</h1>
+          <p class="auth-intro-welcome">{{ tr('Entre na sua conta para continuar.') }}</p>
         </div>
         <form @submit.prevent="handleSubmit">
           <div v-if="error" class="auth-error" role="alert">{{ error }}</div>
           <div v-if="needsConfirmation" class="auth-confirm-hint">
             <button type="button" class="auth-link-btn" :disabled="resending" @click="resendConfirmation">
-              {{ resending ? 'A reenviar...' : 'Reenviar email de confirmação' }}
+              {{ resending ? tr('A reenviar...') : tr('Reenviar email de confirmação') }}
             </button>
             <span v-if="resendNotice" class="auth-notice" role="status">{{ resendNotice }}</span>
           </div>
           <div class="auth-field">
-            <label for="email">Email</label>
-            <input id="email" v-model="email" type="email" required autocomplete="email" placeholder="Introduza o e-mail" />
+            <label for="email">{{ tr('Email') }}</label>
+            <input id="email" v-model="email" type="email" required autocomplete="email" :placeholder="tr('Introduza o e-mail')" />
           </div>
           <div class="auth-field">
-            <label for="password">Palavra-passe</label>
-            <PasswordInput id="password" v-model="password" autocomplete="current-password" placeholder="Introduza a palavra-passe" />
+            <label for="password">{{ tr('Palavra-passe') }}</label>
+            <PasswordInput id="password" v-model="password" autocomplete="current-password" :placeholder="tr('Introduza a palavra-passe')" />
           </div>
           <div class="auth-forgot">
             <button type="button" class="auth-link-btn" @click="forgotPasswordOpen = true">
-              Esqueceu-se da palavra-passe?
+              {{ tr('Esqueceu-se da palavra-passe?') }}
             </button>
           </div>
           <button type="submit" class="auth-btn" :disabled="loading">
-            {{ loading ? 'A entrar...' : 'Entrar' }}
+            {{ loading ? tr('A entrar...') : tr('Entrar') }}
           </button>
         </form>
         <p class="auth-footer">
-          Não tem conta? <RouterLink to="/register">Criar conta</RouterLink>
+          {{ tr('Não tem conta?') }} <RouterLink to="/register">{{ tr('Criar conta') }}</RouterLink>
         </p>
       </div>
     </div>

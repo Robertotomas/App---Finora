@@ -5,6 +5,7 @@ const openModalStack: string[] = []
 </script>
 
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { useId, onMounted, onUnmounted } from 'vue'
 
 /**
@@ -66,7 +67,7 @@ onUnmounted(() => {
           <h2 :id="titleId" class="bm-title">{{ title }}</h2>
           <p v-if="subtitle" class="bm-subtitle">{{ subtitle }}</p>
         </div>
-        <button type="button" class="bm-close" aria-label="Fechar" @click="$emit('close')">
+        <button type="button" class="bm-close" :aria-label="tr('Fechar')" @click="$emit('close')">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
         </button>
       </header>

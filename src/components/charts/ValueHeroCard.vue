@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LOCALE, tr } from '@/i18n'
 /**
  * Cartão hero com gráfico (Investimentos, Bens e valores — lista e detalhe).
  *  - Topo esquerdo: seletor de modo "Valor de mercado" / "Desempenho" + número grande + variação + data.
@@ -37,13 +38,13 @@ const props = withDefaults(
     /** Mascara valores (número grande, variação e mín./máx. do gráfico) com "••••••". */
     hideValues?: boolean
   }>(),
-  { costLabel: '', yearTicks: false, loading: false, idleDateLabel: 'Hoje', currency: 'EUR', title: '', hideValues: false },
+  { costLabel: '', yearTicks: false, loading: false, idleDateLabel: tr('Hoje'), currency: 'EUR', title: '', hideValues: false },
 )
 
 type Mode = 'value' | 'performance'
 const MODE_OPTIONS: { value: Mode; label: string }[] = [
-  { value: 'value', label: 'Valor de mercado' },
-  { value: 'performance', label: 'Desempenho' },
+  { value: 'value', label: tr('Valor de mercado') },
+  { value: 'performance', label: tr('Desempenho') },
 ]
 /** O modo escolhido é memorizado (preferência do utilizador, partilhada por todas as páginas com este cartão). */
 const MODE_KEY = 'finora-hero-mode'
@@ -109,8 +110,8 @@ function todayStr(): string {
 const dateLabel = computed(() => {
   const h = hovered.value
   if (!h) return props.idleDateLabel
-  if (h.date === todayStr()) return 'Hoje'
-  return new Date(h.date + 'T00:00:00').toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })
+  if (h.date === todayStr()) return tr('Hoje')
+  return new Date(h.date + 'T00:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })
 })
 
 function signed(v: number, fmt: (x: number) => string): string {
@@ -154,7 +155,7 @@ const change = computed<{ abs: number; pct: number | null; suffix: string } | nu
     return {
       abs: c.value - c.cost,
       pct: mode.value === 'performance' ? null : returnPct(c),
-      suffix: `vs. ${props.costLabel.toLowerCase()}`,
+      suffix: tr('vs. {0}', [props.costLabel.toLowerCase()]),
     }
   }
   // No desempenho a % já é o número grande: aqui fica só o ganho em €.
@@ -166,7 +167,7 @@ const totalNote = computed(() => {
   if (props.hideValues || mode.value !== 'performance' || !periodResult.value || totalReturn.value === null || isFullRange.value) return ''
   const p = periodResult.value.pct
   if (p !== null && Math.abs(p - totalReturn.value) < 0.005) return ''
-  return `Total: ${signed(totalReturn.value, pct)}`
+  return tr('Total: {0}', [signed(totalReturn.value, pct)])
 })
 </script>
 
@@ -194,7 +195,7 @@ const totalNote = computed(() => {
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <Transition name="vh-menu">
-              <div v-if="menuOpen" class="vh-menu" role="listbox" aria-label="Modo do gráfico">
+              <div v-if="menuOpen" class="vh-menu" role="listbox" :aria-label="tr('Modo do gráfico')">
                 <button
                   v-for="opt in MODE_OPTIONS"
                   :key="opt.value"
@@ -230,7 +231,7 @@ const totalNote = computed(() => {
     </div>
 
     <div class="vh-chart">
-      <div v-if="loading" class="vh-chart-state"><div class="vh-spinner" aria-label="A carregar"></div></div>
+      <div v-if="loading" class="vh-chart-state"><div class="vh-spinner" :aria-label="tr('A carregar')"></div></div>
       <AssetsChart
         v-else-if="hasChart"
         variant="hero"

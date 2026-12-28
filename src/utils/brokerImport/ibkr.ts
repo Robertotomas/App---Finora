@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { InvestmentOperation } from '@/types/investment'
 import type { BrokerCashMovement, BrokerDeposit, BrokerDividend, BrokerTrade } from '@/types/investment'
 import { applyExchangeSuffix, attachWithholding, compositeKeyer, exactCol, guessType, headerScore, normalize, parseDate, round6 } from './shared'
@@ -224,7 +225,7 @@ export function parseIbkrActivity(raw: string[][]): NormalizedImport {
   attachWithholding(dividends, taxes)
 
   const warnings: string[] = []
-  if (failed > 0) warnings.push(`${failed} ${failed === 1 ? 'negócio não foi reconhecido' : 'negócios não foram reconhecidos'}.`)
+  if (failed > 0) warnings.push(`${failed} ${failed === 1 ? tr('negócio não foi reconhecido') : tr('negócios não foram reconhecidos')}.`)
   return {
     broker: 'ibkr',
     brokerLabel: 'Interactive Brokers',

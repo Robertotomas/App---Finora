@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ref, computed, shallowRef } from 'vue'
 import { dashboardApi } from '@/api/dashboard'
 import type { Dashboard, ExpenseByCategory, IncomeByCategory, MonthlyTrend, AccountBalanceAtPeriod } from '@/types/dashboard'
@@ -38,11 +39,11 @@ export function useDashboard() {
   const currency = computed(() => data.value?.currency ?? 'EUR')
   const periodLabel = computed(() => {
     if (!data.value) return ''
-    const names = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+    const names = ['', tr('Jan'), tr('Fev'), tr('Mar'), tr('Abr'), tr('Mai'), tr('Jun'), tr('Jul'), tr('Ago'), tr('Set'), tr('Out'), tr('Nov'), tr('Dez')]
     return data.value.month === -1
-      ? `Início do ano até agora · ${data.value.year}`
+      ? tr('Início do ano até agora · {0}', [data.value.year])
       : data.value.month === 0
-        ? `Resumo total ${data.value.year}`
+        ? tr('Resumo total {0}', [data.value.year])
         : `${names[data.value.month]} ${data.value.year}`
   })
 
@@ -64,7 +65,7 @@ export function useDashboard() {
     if (cat.length > 0) return cat
     const exp = monthlyExpenses.value
     if (exp > 0) {
-      return [{ category: 0, categoryName: 'Despesas', amount: exp, percentage: 100 }]
+      return [{ category: 0, categoryName: tr('Despesas'), amount: exp, percentage: 100 }]
     }
     return []
   })
@@ -74,7 +75,7 @@ export function useDashboard() {
     if (cat.length > 0) return cat
     const inc = monthlyIncome.value
     if (inc > 0) {
-      return [{ category: 0, categoryName: 'Receitas', amount: inc, percentage: 100 }]
+      return [{ category: 0, categoryName: tr('Receitas'), amount: inc, percentage: 100 }]
     }
     return []
   })
@@ -86,7 +87,7 @@ export function useDashboard() {
     const exp = monthlyExpenses.value
     if (inc > 0 || exp > 0) {
       const d = data.value
-      const monthNames = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+      const monthNames = ['', tr('Jan'), tr('Fev'), tr('Mar'), tr('Abr'), tr('Mai'), tr('Jun'), tr('Jul'), tr('Ago'), tr('Set'), tr('Out'), tr('Nov'), tr('Dez')]
       const y = d?.year ?? new Date().getFullYear()
       const rawM = d?.month
       const m =
@@ -190,11 +191,11 @@ export function useDashboard() {
     } catch (e: unknown) {
       const err = e as { response?: { status: number; data?: { message?: string } } }
       if (err.response?.status === 404) {
-        error.value = 'Household não encontrado.'
+        error.value = tr('Household não encontrado.')
       } else if (err.response?.data?.message) {
         error.value = err.response.data.message
       } else {
-        error.value = 'Erro ao carregar dashboard.'
+        error.value = tr('Erro ao carregar dashboard.')
       }
       throw e
     } finally {

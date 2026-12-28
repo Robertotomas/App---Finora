@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { accountsApi } from '@/api/accounts'
@@ -15,8 +16,8 @@ function extractError(e: unknown): string {
     const first = Object.values(err.response.data.errors)[0]
     return Array.isArray(first) ? first[0] : String(first)
   }
-  if (err.response?.status === 404) return 'Household não encontrado. Cria primeiro um household.'
-  return 'Ocorreu um erro. Tente novamente.'
+  if (err.response?.status === 404) return tr('Household não encontrado. Cria primeiro um household.')
+  return tr('Ocorreu um erro. Tente novamente.')
 }
 
 function mapAccount(a: Account): Account {

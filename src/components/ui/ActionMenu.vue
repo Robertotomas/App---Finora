@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 /**
  * Menu de ações "⋯" (editar / arquivar / eliminar…). Substitui pilhas de ícones sempre visíveis.
  * O menu é `position: fixed` para não ser cortado por contentores com overflow.
@@ -61,7 +62,7 @@ onBeforeUnmount(close)
     type="button"
     class="action-trigger"
     :class="{ open }"
-    :aria-label="ariaLabel ?? 'Mais ações'"
+    :aria-label="ariaLabel ?? tr('Mais ações')"
     aria-haspopup="menu"
     :aria-expanded="open"
     @click.stop="toggle"

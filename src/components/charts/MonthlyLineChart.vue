@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { computed } from 'vue'
 import { Line } from 'vue-chartjs'
 import {
@@ -43,8 +44,8 @@ const chartData = computed(() => {
   return {
     labels: props.data.map((d) => d.label),
     datasets: [
-      lineDataset(c.income, props.data.map((d) => d.income), { label: 'Receitas', tension: 0.3 }),
-      lineDataset(c.expense, props.data.map((d) => d.expenses), { label: 'Despesas', tension: 0.3 }),
+      lineDataset(c.income, props.data.map((d) => d.income), { label: tr('Receitas'), tension: 0.3 }),
+      lineDataset(c.expense, props.data.map((d) => d.expenses), { label: tr('Despesas'), tension: 0.3 }),
     ],
   }
 })
@@ -88,11 +89,11 @@ const options = computed(() => {
 <template>
   <div class="chart-wrap">
     <div class="chart-legend">
-      <span class="leg-item"><span class="leg-dot leg-income"></span>Receitas</span>
-      <span class="leg-item"><span class="leg-dot leg-expense"></span>Despesas</span>
+      <span class="leg-item"><span class="leg-dot leg-income"></span>{{ tr('Receitas') }}</span>
+      <span class="leg-item"><span class="leg-dot leg-expense"></span>{{ tr('Despesas') }}</span>
     </div>
     <div class="chart-container">
-      <div v-if="data.length === 0" class="chart-empty">Sem dados para mostrar</div>
+      <div v-if="data.length === 0" class="chart-empty">{{ tr('Sem dados para mostrar') }}</div>
       <Line v-else :key="chartKey" :data="chartData" :options="options" :plugins="plugins" />
     </div>
   </div>

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import type { StatementContext, TableData } from './types'
 import { parseNumber } from './shared'
 
@@ -80,7 +81,7 @@ export async function readStatement(file: File): Promise<StatementContext> {
       wb = XLSX.read(await file.arrayBuffer(), { cellDates: true })
     }
   } catch {
-    throw new StatementReadError('Não foi possível ler o ficheiro.')
+    throw new StatementReadError(tr('Não foi possível ler o ficheiro.'))
   }
 
   const sheetNames = wb.SheetNames

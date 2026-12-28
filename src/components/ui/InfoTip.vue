@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 /**
  * Ícone (i) com uma dica que aparece ao passar o rato ou ao focar com o teclado.
  * Conteúdo pelo slot por defeito (ou pela prop `text`). `placement`: 'right' (abre ao lado,
@@ -8,7 +9,7 @@
  */
 withDefaults(defineProps<{ text?: string; label?: string; placement?: 'right' | 'left' | 'top' | 'bottom-end' }>(), {
   text: '',
-  label: 'Mais informação',
+  label: tr('Mais informação'),
   placement: 'right',
 })
 </script>

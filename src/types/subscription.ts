@@ -19,6 +19,8 @@ export interface SubscriptionLimits {
   /** Pro/Couple; falls back to objectivesEnabled if omitted (older API responses). */
   investmentsEnabled?: boolean
   canInvite: boolean
+  /** false para o parceiro convidado: só quem paga gere a subscrição. */
+  canManageBilling?: boolean
   /** Free + mais do que uma conta e ainda não foi escolhida conta principal */
   needsPrimaryAccountSelection?: boolean
   /** Só preenchido em Free multi-conta depois de escolher principal */
@@ -30,6 +32,14 @@ export interface SubscriptionMe {
   limits: SubscriptionLimits
 }
 
+
+/** Direito de livre resolução (14 dias). `deadline` = yyyy-MM-dd. */
+export interface WithdrawalOffer {
+  eligible: boolean
+  deadline: string | null
+  amountCents: number
+  currency: string
+}
 
 export interface CheckoutRequest {
   plan: PaidPlan

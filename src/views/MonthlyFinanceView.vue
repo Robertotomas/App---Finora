@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DECIMAL, LOCALE, tr } from '@/i18n'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { computed, ref, watch, onMounted } from 'vue'
 import { useHouseholdStore } from '@/stores/household'
@@ -29,18 +30,18 @@ const selectedYear = ref(now.getFullYear())
 
 const MONTH_NAMES = [
   '',
-  'Janeiro',
-  'Fevereiro',
-  'Março',
-  'Abril',
-  'Maio',
-  'Junho',
-  'Julho',
-  'Agosto',
-  'Setembro',
-  'Outubro',
-  'Novembro',
-  'Dezembro',
+  tr('Janeiro'),
+  tr('Fevereiro'),
+  tr('Março'),
+  tr('Abril'),
+  tr('Maio'),
+  tr('Junho'),
+  tr('Julho'),
+  tr('Agosto'),
+  tr('Setembro'),
+  tr('Outubro'),
+  tr('Novembro'),
+  tr('Dezembro'),
 ]
 
 const periodLabel = computed(() => `${MONTH_NAMES[selectedMonth.value]} ${selectedYear.value}`)
@@ -77,8 +78,8 @@ const showForm = computed(() => !hasBudget.value || isEditing.value)
 
 /** Menu "⋯" do cabeçalho (igual às outras páginas): editar / eliminar o plano do mês. */
 const planMenuItems = computed<ActionMenuItem[]>(() => [
-  { label: 'Editar plano', onSelect: () => startEdit() },
-  { label: 'Eliminar plano', danger: true, onSelect: () => confirmDelete() },
+  { label: tr('Editar plano'), onSelect: () => startEdit() },
+  { label: tr('Eliminar plano'), danger: true, onSelect: () => confirmDelete() },
 ])
 
 const remainingMonthsCount = computed(() => 12 - selectedMonth.value)
@@ -111,13 +112,13 @@ async function submit() {
     isEditing.value = false
     toast.success(
       extraMonths > 0
-        ? `Plano guardado para ${periodLabel.value} e os ${extraMonths} meses seguintes`
+        ? tr('Plano guardado para {0} e os {1} meses seguintes', [periodLabel.value, extraMonths])
         : wasEditing
-          ? 'Plano atualizado'
-          : 'Plano definido'
+          ? tr('Plano atualizado')
+          : tr('Plano definido')
     )
   } catch {
-    toast.error('Não foi possível guardar o plano. Tente novamente.')
+    toast.error(tr('Não foi possível guardar o plano. Tente novamente.'))
   } finally {
     saving.value = false
   }
@@ -147,9 +148,9 @@ async function deleteBudget() {
     inputExpenses.value = 0
     isEditing.value = false
     deleteModalOpen.value = false
-    toast.success('Plano eliminado')
+    toast.success(tr('Plano eliminado'))
   } catch {
-    toast.error('Não foi possível eliminar o plano. Tente novamente.')
+    toast.error(tr('Não foi possível eliminar o plano. Tente novamente.'))
   } finally {
     saving.value = false
   }
@@ -161,7 +162,7 @@ const expensesTone = computed<'primary' | 'warning' | 'danger'>(() =>
 )
 
 function formatCurrency(value: number): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING,
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING,
     style: 'currency',
     currency: 'EUR',
     minimumFractionDigits: 2,
@@ -229,13 +230,13 @@ async function fetchProgressData() {
   } catch (e: unknown) {
     const err = e as { response?: { status: number; data?: { message?: string } }; message?: string }
     if (err.response?.status === 404) {
-      progressError.value = 'Não encontrámos o seu agregado.'
+      progressError.value = tr('Não encontrámos o seu agregado.')
     } else if (err.response?.data?.message) {
       progressError.value = err.response.data.message
     } else if (err.message?.includes('timeout') || err.message?.includes('Network Error')) {
-      progressError.value = 'Sem ligação ao servidor. Verifique a sua ligação e tente novamente.'
+      progressError.value = tr('Sem ligação ao servidor. Verifique a sua ligação e tente novamente.')
     } else {
-      progressError.value = 'Não foi possível carregar os valores reais deste mês.'
+      progressError.value = tr('Não foi possível carregar os valores reais deste mês.')
     }
   } finally {
     progressLoading.value = false
@@ -270,7 +271,7 @@ onMounted(async () => {
 
 <template>
   <div class="monthly-finance">
-    <PageHeader title="Plano mensal">
+    <PageHeader :title="tr('Plano mensal')">
       <template v-if="householdStore.household" #actions>
         <MonthYearNavigator
           v-model:month="selectedMonth"
@@ -278,20 +279,20 @@ onMounted(async () => {
           :years="yearOptions"
           :month-names="MONTH_NAMES"
         />
-        <ActionMenu v-if="!showForm" :items="planMenuItems" aria-label="Ações do plano" />
+        <ActionMenu v-if="!showForm" :items="planMenuItems" :aria-label="tr('Ações do plano')" />
       </template>
     </PageHeader>
 
     <!-- Sem agregado -->
     <EmptyState
       v-if="!householdStore.household && !householdStore.loading"
-      title="Ainda não tem um agregado"
-      description="Configure primeiro o seu agregado para definir o plano mensal."
+      :title="tr('Ainda não tem um agregado')"
+      :description="tr('Configure primeiro o seu agregado para definir o plano mensal.')"
     >
       <template #icon>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
       </template>
-      <router-link to="/household" class="link-btn">Configurar agregado</router-link>
+      <router-link to="/household" class="link-btn">{{ tr('Configurar agregado') }}</router-link>
     </EmptyState>
 
     <PageSkeleton v-else-if="householdStore.loading && !householdStore.household" variant="cards" :rows="2" />
@@ -301,13 +302,13 @@ onMounted(async () => {
       <section v-if="showForm" class="card">
         <header class="card-head">
           <div>
-            <h2 class="card-title">{{ isEditing ? 'Editar plano' : 'Definir plano' }}</h2>
+            <h2 class="card-title">{{ isEditing ? tr('Editar plano') : tr('Definir plano') }}</h2>
             <p class="card-subtitle">{{ periodLabel }}</p>
           </div>
         </header>
         <div class="form-grid">
           <label class="field">
-            <span class="field-label">Receita esperada</span>
+            <span class="field-label">{{ tr('Receita esperada') }}</span>
             <span class="input-wrap">
               <input
                 v-model.number="inputIncome"
@@ -315,13 +316,13 @@ onMounted(async () => {
                 min="0"
                 step="0.01"
                 class="field-input"
-                placeholder="0,00"
+                :placeholder="tr('0,00')"
               />
               <span class="input-suffix">€</span>
             </span>
           </label>
           <label class="field">
-            <span class="field-label">Despesas esperadas</span>
+            <span class="field-label">{{ tr('Despesas esperadas') }}</span>
             <span class="input-wrap">
               <input
                 v-model.number="inputExpenses"
@@ -329,13 +330,13 @@ onMounted(async () => {
                 min="0"
                 step="0.01"
                 class="field-input"
-                placeholder="0,00"
+                :placeholder="tr('0,00')"
               />
               <span class="input-suffix">€</span>
             </span>
           </label>
           <div class="field">
-            <span class="field-label">Saldo previsto</span>
+            <span class="field-label">{{ tr('Saldo previsto') }}</span>
             <span class="preview-value ui-amount" :class="{ 'ui-amount--neg': (Number(inputIncome) || 0) - (Number(inputExpenses) || 0) < 0 }">
               {{ formatCurrency((Number(inputIncome) || 0) - (Number(inputExpenses) || 0)) }}
             </span>
@@ -344,13 +345,13 @@ onMounted(async () => {
         <label v-if="remainingMonthsCount > 0" class="apply-remaining">
           <input v-model="applyToRemaining" type="checkbox" class="apply-remaining-check" />
           <span class="apply-remaining-text">
-            Aplicar também aos restantes <strong>{{ remainingMonthsCount }}</strong> {{ remainingMonthsCount === 1 ? 'mês' : 'meses' }} do ano
+            {{ tr('Aplicar também aos restantes') }} <strong>{{ remainingMonthsCount }}</strong> {{ tr('{0} do ano', [remainingMonthsCount === 1 ? tr('mês') : tr('meses')]) }}
           </span>
         </label>
         <div class="form-actions">
-          <UiButton v-if="isEditing" variant="secondary" :disabled="saving" @click="isEditing = false">Cancelar</UiButton>
+          <UiButton v-if="isEditing" variant="secondary" :disabled="saving" @click="isEditing = false">{{ tr('Cancelar') }}</UiButton>
           <UiButton variant="primary" :loading="saving" @click="submit">
-            {{ isEditing ? 'Guardar alterações' : 'Definir plano' }}
+            {{ isEditing ? tr('Guardar alterações') : tr('Definir plano') }}
           </UiButton>
         </div>
       </section>
@@ -359,27 +360,27 @@ onMounted(async () => {
       <section v-else class="card">
         <header class="card-head">
           <div>
-            <h2 class="card-title">Plano definido</h2>
+            <h2 class="card-title">{{ tr('Plano definido') }}</h2>
             <p class="card-subtitle">{{ periodLabel }}</p>
           </div>
         </header>
         <dl class="plan-dl">
           <div class="plan-row">
-            <dt><span class="dot dot--income" aria-hidden="true" />Receita esperada</dt>
+            <dt><span class="dot dot--income" aria-hidden="true" />{{ tr('Receita esperada') }}</dt>
             <dd class="ui-amount">{{ formatCurrency(currentBudget.expectedIncome) }}</dd>
           </div>
           <div class="plan-row">
-            <dt><span class="dot dot--expense" aria-hidden="true" />Despesas esperadas</dt>
+            <dt><span class="dot dot--expense" aria-hidden="true" />{{ tr('Despesas esperadas') }}</dt>
             <dd class="ui-amount">{{ formatCurrency(currentBudget.expectedExpenses) }}</dd>
           </div>
         </dl>
         <!-- Caixa igual à do "Saldo real" (cartão ao lado), alinhada ao fundo -->
         <dl class="balance-dl balance-dl--bottom">
           <div>
-            <dt>Saldo previsto</dt>
+            <dt>{{ tr('Saldo previsto') }}</dt>
             <dd class="ui-amount" :class="{ 'ui-amount--neg': balanceExpected < 0 }">{{ formatCurrency(balanceExpected) }}</dd>
             <p v-if="currentBudget.expectedIncome > 0" class="balance-diff">
-              Poupança prevista de {{ Math.round((balanceExpected / currentBudget.expectedIncome) * 100) }}% da receita
+              {{ tr('Poupança prevista de {0}% da receita', [Math.round((balanceExpected / currentBudget.expectedIncome) * 100)]) }}
             </p>
           </div>
         </dl>
@@ -389,53 +390,53 @@ onMounted(async () => {
       <section v-if="showProgressSection" class="card">
         <header class="card-head">
           <div>
-            <h2 class="card-title">Real vs. planeado</h2>
-            <p class="card-subtitle">Movimentos registados em {{ periodLabel }}</p>
+            <h2 class="card-title">{{ tr('Real vs. planeado') }}</h2>
+            <p class="card-subtitle">{{ tr('Movimentos registados em {0}', [periodLabel]) }}</p>
           </div>
         </header>
 
         <div v-if="progressLoading" class="progress-loading" role="status">
           <span class="spinner" aria-hidden="true" />
-          A carregar valores reais…
+          {{ tr('A carregar valores reais…') }}
         </div>
 
         <div v-else-if="progressError" class="progress-error">
           <p>{{ progressError }}</p>
-          <UiButton variant="secondary" size="sm" @click="fetchProgressData">Tentar novamente</UiButton>
+          <UiButton variant="secondary" size="sm" @click="fetchProgressData">{{ tr('Tentar novamente') }}</UiButton>
         </div>
 
         <div v-else-if="progressData" class="progress-content">
           <!-- Receitas -->
           <div v-if="currentBudget.expectedIncome > 0" class="progress-block">
             <div class="progress-row">
-              <span class="progress-name"><span class="dot dot--income" aria-hidden="true" />Receitas</span>
+              <span class="progress-name"><span class="dot dot--income" aria-hidden="true" />{{ tr('Receitas') }}</span>
               <span class="progress-values">
                 <span class="ui-amount">{{ formatCurrency(progressData.monthlyIncome) }}</span>
-                <span class="progress-target">de {{ formatCurrency(currentBudget.expectedIncome) }}</span>
+                <span class="progress-target">{{ tr('de {0}', [formatCurrency(currentBudget.expectedIncome)]) }}</span>
               </span>
             </div>
-            <ProgressMeter :value="incomeProgress" label="Receitas face ao plano" />
+            <ProgressMeter :value="incomeProgress" :label="tr('Receitas face ao plano')" />
             <div class="progress-foot">
-              <span class="progress-pct">{{ String(incomeProgress).replace('.', ',') }}%</span>
-              <span v-if="incomeReached" class="ui-badge ui-badge--success">Objetivo atingido</span>
-              <span v-else class="progress-note">Faltam {{ formatCurrency(Math.max(0, incomeDiff)) }}</span>
+              <span class="progress-pct">{{ String(incomeProgress).replace('.', DECIMAL) }}%</span>
+              <span v-if="incomeReached" class="ui-badge ui-badge--success">{{ tr('Objetivo atingido') }}</span>
+              <span v-else class="progress-note">{{ tr('Faltam {0}', [formatCurrency(Math.max(0, incomeDiff))]) }}</span>
             </div>
           </div>
 
           <!-- Despesas -->
           <div v-if="currentBudget.expectedExpenses > 0" class="progress-block">
             <div class="progress-row">
-              <span class="progress-name"><span class="dot dot--expense" aria-hidden="true" />Despesas</span>
+              <span class="progress-name"><span class="dot dot--expense" aria-hidden="true" />{{ tr('Despesas') }}</span>
               <span class="progress-values">
                 <span class="ui-amount">{{ formatCurrency(progressData.monthlyExpenses) }}</span>
-                <span class="progress-target">de {{ formatCurrency(currentBudget.expectedExpenses) }}</span>
+                <span class="progress-target">{{ tr('de {0}', [formatCurrency(currentBudget.expectedExpenses)]) }}</span>
               </span>
             </div>
-            <ProgressMeter :value="expensesProgress" :tone="expensesTone" label="Despesas face ao plano" />
+            <ProgressMeter :value="expensesProgress" :tone="expensesTone" :label="tr('Despesas face ao plano')" />
             <div class="progress-foot">
-              <span class="progress-pct">{{ String(expensesProgress).replace('.', ',') }}%</span>
-              <span v-if="expensesOverBudget" class="ui-badge ui-badge--danger">{{ formatCurrency(Math.abs(expensesDiff)) }} acima do plano</span>
-              <span v-else class="progress-note">Margem de {{ formatCurrency(Math.max(0, expensesDiff)) }}</span>
+              <span class="progress-pct">{{ String(expensesProgress).replace('.', DECIMAL) }}%</span>
+              <span v-if="expensesOverBudget" class="ui-badge ui-badge--danger">{{ tr('{0} acima do plano', [formatCurrency(Math.abs(expensesDiff))]) }}</span>
+              <span v-else class="progress-note">{{ tr('Margem de {0}', [formatCurrency(Math.max(0, expensesDiff))]) }}</span>
             </div>
           </div>
 
@@ -443,14 +444,14 @@ onMounted(async () => {
           <dl class="balance-dl">
             <div>
               <dt>
-                Saldo real
-                <svg v-if="balanceReal < balanceExpected" class="balance-arrow balance-arrow--down" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-label="Abaixo do previsto"><polyline points="7 13 12 18 17 13"/><line x1="12" x2="12" y1="18" y2="6"/></svg>
-                <svg v-else class="balance-arrow balance-arrow--up" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-label="Acima do previsto"><polyline points="17 11 12 6 7 11"/><line x1="12" x2="12" y1="6" y2="18"/></svg>
+                {{ tr('Saldo real') }}
+                <svg v-if="balanceReal < balanceExpected" class="balance-arrow balance-arrow--down" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" :aria-label="tr('Abaixo do previsto')"><polyline points="7 13 12 18 17 13"/><line x1="12" x2="12" y1="18" y2="6"/></svg>
+                <svg v-else class="balance-arrow balance-arrow--up" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" :aria-label="tr('Acima do previsto')"><polyline points="17 11 12 6 7 11"/><line x1="12" x2="12" y1="6" y2="18"/></svg>
               </dt>
               <dd class="ui-amount" :class="{ 'ui-amount--neg': balanceReal < 0 }">{{ formatCurrency(balanceReal) }}</dd>
               <p class="balance-diff">
                 <span :class="balanceReal - balanceExpected < 0 ? 'neg' : 'pos'">{{ balanceReal - balanceExpected >= 0 ? '+' : '−' }}{{ formatCurrency(Math.abs(balanceReal - balanceExpected)) }}</span>
-                face ao previsto
+                {{ tr('face ao previsto') }}
               </p>
             </div>
           </dl>
@@ -459,8 +460,8 @@ onMounted(async () => {
         <EmptyState
           v-else
           compact
-          title="Ainda sem valores reais"
-          description="Adicione movimentos neste mês para comparar com o plano."
+          :title="tr('Ainda sem valores reais')"
+          :description="tr('Adicione movimentos neste mês para comparar com o plano.')"
         >
           <template #icon>
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
@@ -471,8 +472,8 @@ onMounted(async () => {
 
     <ConfirmDeleteModal
       :open="deleteModalOpen"
-      title="Eliminar plano"
-      :message="`Tem a certeza que quer eliminar o plano de ${periodLabel}? Esta ação não pode ser desfeita.`"
+      :title="tr('Eliminar plano')"
+      :message="tr('Tem a certeza que quer eliminar o plano de {0}? Esta ação não pode ser desfeita.', [periodLabel])"
       :loading="saving"
       @close="cancelDelete"
       @confirm="deleteBudget"

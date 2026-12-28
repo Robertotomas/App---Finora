@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import BaseModal from './BaseModal.vue'
 
 defineProps<{
@@ -18,8 +19,8 @@ function handleClose() {
 <template>
   <BaseModal
     v-if="open"
-    title="Novo movimento"
-    subtitle="Que tipo de movimento quer criar?"
+    :title="tr('Novo movimento')"
+    :subtitle="tr('Que tipo de movimento quer criar?')"
     size="sm"
     @close="handleClose"
   >
@@ -32,8 +33,8 @@ function handleClose() {
             </svg>
           </span>
           <span class="selection-text">
-            <span class="selection-label">Receita ou Despesa</span>
-            <span class="selection-desc">Registar uma entrada ou saída de dinheiro</span>
+            <span class="selection-label">{{ tr('Receita ou Despesa') }}</span>
+            <span class="selection-desc">{{ tr('Registar uma entrada ou saída de dinheiro') }}</span>
           </span>
           <svg class="selection-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
         </button>
@@ -44,8 +45,8 @@ function handleClose() {
             </svg>
           </span>
           <span class="selection-text">
-            <span class="selection-label">Transferência interna</span>
-            <span class="selection-desc">Mover dinheiro entre as suas contas</span>
+            <span class="selection-label">{{ tr('Transferência interna') }}</span>
+            <span class="selection-desc">{{ tr('Mover dinheiro entre as suas contas') }}</span>
           </span>
           <svg class="selection-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
         </button>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DECIMAL, LOCALE, tr } from '@/i18n'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -72,14 +73,14 @@ const holding = computed(() => (asset.value ? holdingPeriodLabel(asset.value.acq
 const rows = computed(() => (asset.value ? valuationDeltas(asset.value.valuations) : []))
 
 const assetActions = computed<ActionMenuItem[]>(() => [
-  { label: 'Editar ativo', onSelect: () => (editModalOpen.value = true) },
-  { label: 'Eliminar ativo', danger: true, onSelect: () => (deleteAssetModalOpen.value = true) },
+  { label: tr('Editar ativo'), onSelect: () => (editModalOpen.value = true) },
+  { label: tr('Eliminar ativo'), danger: true, onSelect: () => (deleteAssetModalOpen.value = true) },
 ])
 
 function valuationActions(row: AssetValuation): ActionMenuItem[] {
-  const items: ActionMenuItem[] = [{ label: 'Editar', onSelect: () => openEditValuation(row) }]
+  const items: ActionMenuItem[] = [{ label: tr('Editar'), onSelect: () => openEditValuation(row) }]
   // Não se pode apagar a única avaliação restante.
-  if (rows.value.length > 1) items.push({ label: 'Eliminar', danger: true, onSelect: () => (deleteValuationId.value = row.id) })
+  if (rows.value.length > 1) items.push({ label: tr('Eliminar'), danger: true, onSelect: () => (deleteValuationId.value = row.id) })
   return items
 }
 
@@ -141,7 +142,7 @@ const chartYearTicks = computed(() => {
 })
 
 function formatCurrency(value: number): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, style: 'currency', currency: 'EUR' }).format(value)
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING, style: 'currency', currency: 'EUR' }).format(value)
 }
 
 function formatSignedCurrency(value: number): string {
@@ -149,19 +150,19 @@ function formatSignedCurrency(value: number): string {
 }
 
 function formatPct(pct: number): string {
-  return `${pct >= 0 ? '+' : ''}${pct.toFixed(2).replace('.', ',')}%`
+  return `${pct >= 0 ? '+' : ''}${pct.toFixed(2).replace('.', DECIMAL)}%`
 }
 
 function formatLongDate(iso: string): string {
   const d = new Date(iso)
   if (isNaN(d.getTime())) return '—'
-  return d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })
+  return d.toLocaleDateString(LOCALE, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 function formatShortDate(iso: string): string {
   const d = new Date(iso)
   if (isNaN(d.getTime())) return '—'
-  return d.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  return d.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
 async function handleEdit(payload: CreateAssetRequest) {
@@ -170,7 +171,7 @@ async function handleEdit(payload: CreateAssetRequest) {
   try {
     await assetsStore.updateAsset(asset.value.id, payload)
     editModalOpen.value = false
-    toast.success('Ativo atualizado')
+    toast.success(tr('Ativo atualizado'))
   } catch {
     // erro na store
   } finally {
@@ -201,7 +202,7 @@ async function handleSubmitValuation(payload: AddValuationRequest) {
       await assetsStore.addValuation(asset.value.id, payload)
     }
     valuationModalOpen.value = false
-    toast.success(editing ? 'Avaliação atualizada' : 'Avaliação adicionada')
+    toast.success(editing ? tr('Avaliação atualizada') : tr('Avaliação adicionada'))
     editingValuation.value = null
   } catch {
     // erro na store
@@ -215,7 +216,7 @@ async function handleDeleteAsset() {
   actionLoading.value = true
   try {
     await assetsStore.deleteAsset(asset.value.id)
-    toast.success('Ativo eliminado')
+    toast.success(tr('Ativo eliminado'))
     router.push({ name: 'bens-valores' })
   } catch {
     // erro na store
@@ -230,7 +231,7 @@ async function handleDeleteValuation() {
   try {
     await assetsStore.deleteValuation(asset.value.id, deleteValuationId.value)
     deleteValuationId.value = null
-    toast.success('Avaliação eliminada')
+    toast.success(tr('Avaliação eliminada'))
   } catch {
     // erro na store (ex.: não pode apagar a única avaliação)
   } finally {
@@ -247,7 +248,7 @@ async function handleDeleteValuation() {
           <template #icon>
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
           </template>
-          Voltar
+          {{ tr('Voltar') }}
         </UiButton>
       </div>
 
@@ -255,10 +256,10 @@ async function handleDeleteValuation() {
 
       <UiCard v-else>
         <EmptyState
-          title="Ativo não encontrado"
-          description="Este ativo pode ter sido eliminado ou já não está disponível."
+          :title="tr('Ativo não encontrado')"
+          :description="tr('Este ativo pode ter sido eliminado ou já não está disponível.')"
         >
-          <UiButton variant="secondary" @click="goBack">Ver bens e valores</UiButton>
+          <UiButton variant="secondary" @click="goBack">{{ tr('Ver bens e valores') }}</UiButton>
         </EmptyState>
       </UiCard>
     </template>
@@ -270,7 +271,7 @@ async function handleDeleteValuation() {
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
             </template>
-            Voltar
+            {{ tr('Voltar') }}
           </UiButton>
         </template>
         <template #meta>
@@ -282,7 +283,7 @@ async function handleDeleteValuation() {
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="assetCategoryIcon(asset.category)"></svg>
             </span>
             <span class="ui-badge">{{ ASSET_CATEGORY_LABELS[asset.category] }}</span>
-            <span class="head-meta-text">Adquirido em {{ formatLongDate(asset.acquisitionDate) }}</span>
+            <span class="head-meta-text">{{ tr('Adquirido em {0}', [formatLongDate(asset.acquisitionDate)]) }}</span>
           </div>
         </template>
         <template #actions>
@@ -290,9 +291,9 @@ async function handleDeleteValuation() {
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
             </template>
-            Adicionar avaliação
+            {{ tr('Adicionar avaliação') }}
           </UiButton>
-          <ActionMenu :items="assetActions" aria-label="Ações do ativo" />
+          <ActionMenu :items="assetActions" :aria-label="tr('Ações do ativo')" />
         </template>
       </PageHeader>
 
@@ -304,63 +305,63 @@ async function handleDeleteValuation() {
           :points="showChart ? chartPoints : []"
           :current-value="asset.currentValue"
           :current-cost="asset.acquisitionCost"
-          cost-label="Custo"
-          period-label="desde a aquisição"
+          :cost-label="tr('Custo')"
+          :period-label="tr('desde a aquisição')"
           :year-ticks="chartYearTicks"
         >
           <template #empty>
             <div class="chart-placeholder">
               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-              <p>O gráfico aparece quando tiver mais do que uma avaliação.</p>
+              <p>{{ tr('O gráfico aparece quando tiver mais do que uma avaliação.') }}</p>
             </div>
           </template>
           <template #footer>
-            <HeroStat label="Custo de aquisição" :value="formatCurrency(asset.acquisitionCost)" />
-            <HeroStat label="Última avaliação" :value="formatLongDate(asset.lastValuationDate)" />
+            <HeroStat :label="tr('Custo de aquisição')" :value="formatCurrency(asset.acquisitionCost)" />
+            <HeroStat :label="tr('Última avaliação')" :value="formatLongDate(asset.lastValuationDate)" />
           </template>
         </ValueHeroCard>
 
         <!-- Cartões laterais -->
         <div class="side-col">
-          <UiCard title="Performance">
+          <UiCard :title="tr('Performance')">
             <dl class="def-list">
               <div class="def-row">
-                <dt>Custo de aquisição</dt>
+                <dt>{{ tr('Custo de aquisição') }}</dt>
                 <dd>{{ formatCurrency(asset.acquisitionCost) }}</dd>
               </div>
               <div class="def-row">
-                <dt>Variação</dt>
+                <dt>{{ tr('Variação') }}</dt>
                 <dd :class="change.abs < 0 ? 'ui-amount--neg' : 'ui-amount--pos'">{{ formatSignedCurrency(change.abs) }}</dd>
               </div>
               <div class="def-row">
-                <dt>Retorno anualizado</dt>
+                <dt>{{ tr('Retorno anualizado') }}</dt>
                 <dd :class="annualized !== null ? (annualized >= 0 ? 'ui-amount--pos' : 'ui-amount--neg') : ''">
                   {{ annualized !== null ? formatPct(annualized) : '—' }}
                 </dd>
               </div>
               <div class="def-row">
-                <dt>Período de detenção</dt>
+                <dt>{{ tr('Período de detenção') }}</dt>
                 <dd>{{ holding }}</dd>
               </div>
             </dl>
           </UiCard>
 
-          <UiCard title="Detalhes">
+          <UiCard :title="tr('Detalhes')">
             <dl class="def-list">
               <div class="def-row">
-                <dt>Categoria</dt>
+                <dt>{{ tr('Categoria') }}</dt>
                 <dd>{{ ASSET_CATEGORY_LABELS[asset.category] }}</dd>
               </div>
               <div class="def-row">
-                <dt>Data de aquisição</dt>
+                <dt>{{ tr('Data de aquisição') }}</dt>
                 <dd>{{ formatShortDate(asset.acquisitionDate) }}</dd>
               </div>
               <div class="def-row">
-                <dt>Última avaliação</dt>
+                <dt>{{ tr('Última avaliação') }}</dt>
                 <dd>{{ formatShortDate(asset.lastValuationDate) }}</dd>
               </div>
               <div class="def-row">
-                <dt>Moeda</dt>
+                <dt>{{ tr('Moeda') }}</dt>
                 <dd>EUR</dd>
               </div>
             </dl>
@@ -371,17 +372,17 @@ async function handleDeleteValuation() {
       <!-- Avaliações -->
       <UiCard
         flush
-        title="Avaliações"
-        :subtitle="`${rows.length} ${rows.length === 1 ? 'avaliação' : 'avaliações'}`"
+        :title="tr('Avaliações')"
+        :subtitle="`${rows.length} ${rows.length === 1 ? tr('avaliação') : tr('avaliações')}`"
       >
         <div class="ui-table-wrap">
           <table class="ui-table valuations-table">
             <thead>
               <tr>
-                <th>Data</th>
-                <th class="num">Valor</th>
-                <th class="num">Variação</th>
-                <th class="num col-pct">Variação %</th>
+                <th>{{ tr('Data') }}</th>
+                <th class="num">{{ tr('Valor') }}</th>
+                <th class="num">{{ tr('Variação') }}</th>
+                <th class="num col-pct">{{ tr('Variação %') }}</th>
                 <th class="col-act" aria-hidden="true"></th>
               </tr>
             </thead>
@@ -401,7 +402,7 @@ async function handleDeleteValuation() {
                   <span v-else class="muted">—</span>
                 </td>
                 <td class="col-act">
-                  <ActionMenu :items="valuationActions(row)" aria-label="Ações da avaliação" />
+                  <ActionMenu :items="valuationActions(row)" :aria-label="tr('Ações da avaliação')" />
                 </td>
               </tr>
             </tbody>
@@ -428,8 +429,8 @@ async function handleDeleteValuation() {
 
     <ConfirmDeleteModal
       :open="deleteAssetModalOpen"
-      title="Eliminar ativo"
-      :message="asset ? `Tem a certeza que deseja eliminar ${asset.name}? As avaliações associadas também serão removidas.` : ''"
+      :title="tr('Eliminar ativo')"
+      :message="asset ? tr('Tem a certeza que deseja eliminar {0}? As avaliações associadas também serão removidas.', [asset.name]) : ''"
       :loading="actionLoading"
       @close="deleteAssetModalOpen = false"
       @confirm="handleDeleteAsset"
@@ -437,8 +438,8 @@ async function handleDeleteValuation() {
 
     <ConfirmDeleteModal
       :open="deleteValuationId !== null"
-      title="Eliminar avaliação"
-      message="Tem a certeza que deseja eliminar esta avaliação?"
+      :title="tr('Eliminar avaliação')"
+      :message="tr('Tem a certeza que deseja eliminar esta avaliação?')"
       :loading="actionLoading"
       @close="deleteValuationId = null"
       @confirm="handleDeleteValuation"

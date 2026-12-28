@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
@@ -142,23 +143,23 @@ router.beforeEach(async (to, _from, next) => {
 
 /** Título do separador por rota → "<Página> | FinoraFlow". */
 const ROUTE_TITLES: Record<string, string> = {
-  entrar: 'Entrar',
-  registar: 'Registar',
-  'redefinir-password': 'Redefinir palavra-passe',
-  'confirmar-email': 'Confirmar email',
-  subscricao: 'Subscrição',
-  inicio: 'Visão Geral',
-  'plano-mensal': 'Plano Mensal',
-  agregado: 'Agregado',
-  contas: 'Contas',
-  'bens-valores': 'Bens e Valores',
-  'bem-detalhe': 'Bens e Valores',
-  investimentos: 'Investimentos',
-  'investimento-detalhe': 'Investimentos',
-  movimentos: 'Movimentos',
-  objetivos: 'Objetivos',
-  relatorios: 'Relatórios',
-  perfil: 'Perfil',
+  entrar: tr('Entrar'),
+  registar: tr('Registar'),
+  'redefinir-password': tr('Redefinir palavra-passe'),
+  'confirmar-email': tr('Confirmar email'),
+  subscricao: tr('Subscrição'),
+  inicio: tr('Visão Geral'),
+  'plano-mensal': tr('Plano Mensal'),
+  agregado: tr('Agregado'),
+  contas: tr('Contas'),
+  'bens-valores': tr('Bens e Valores'),
+  'bem-detalhe': tr('Bens e Valores'),
+  investimentos: tr('Investimentos'),
+  'investimento-detalhe': tr('Investimentos'),
+  movimentos: tr('Movimentos'),
+  objetivos: tr('Objetivos'),
+  relatorios: tr('Relatórios'),
+  perfil: tr('Perfil'),
 }
 
 router.afterEach((to) => {
@@ -166,7 +167,7 @@ router.afterEach((to) => {
   // Movimentos: distingue a tab (Resumo / Movimentos / Recorrentes) pelo ?tab=
   if (to.name === 'movimentos') {
     const tab = to.query.tab
-    title = tab === 'recurring' ? 'Recorrentes' : tab === 'movements' ? 'Movimentos' : 'Resumo'
+    title = tab === 'recurring' ? tr('Recorrentes') : tab === 'movements' ? tr('Movimentos') : tr('Resumo')
   }
   document.title = title ? `${title} | FinoraFlow` : 'FinoraFlow'
 })

@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { ref, onMounted, computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { authApi } from '@/api/auth'
 import type { User } from '@/types/auth'
 import { userFromProfileResponse } from '@/types/auth'
 import BaseSelect from '@/components/BaseSelect.vue'
+import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -18,10 +20,10 @@ const coupleProfileHint = computed(() => {
   const u = authStore.user
   if (!u?.isCoupleGuest) return ''
   if (u.coupleJoinDataMigrated === null || u.coupleJoinDataMigrated === undefined)
-    return 'Conta de parceiro convidado (registada por convite).'
+    return tr('Conta de parceiro convidado (registada por convite).')
   if (u.coupleJoinDataMigrated === true)
-    return 'Os seus dados do agregado anterior foram integrados neste household.'
-  return 'Entrou no agregado do convite sem migrar dados anteriores (ou não tinha dados a migrar).'
+    return tr('Os seus dados do agregado anterior foram integrados neste household.')
+  return tr('Entrou no agregado do convite sem migrar dados anteriores (ou não tinha dados a migrar).')
 })
 
 const firstName = ref('')
@@ -32,8 +34,8 @@ const timeZoneId = ref('')
 const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 const timezoneOptions = [
-  { value: '', label: '— Nenhum (UTC)' },
-  { value: '__auto__', label: `Detetar automaticamente (${browserTimezone})` },
+  { value: '', label: tr('— Nenhum (UTC)') },
+  { value: '__auto__', label: tr('Detetar automaticamente ({0})', [browserTimezone]) },
   { value: 'Europe/Lisbon', label: 'Europe/Lisbon' },
   { value: 'Europe/London', label: 'Europe/London' },
   { value: 'Europe/Madrid', label: 'Europe/Madrid' },
@@ -99,7 +101,7 @@ onMounted(async () => {
     const u = userFromProfileResponse(data)
     fillFromUser(u)
   } catch {
-    error.value = 'Não foi possível carregar o perfil. Tente novamente.'
+    error.value = tr('Não foi possível carregar o perfil. Tente novamente.')
     fillFromUser(authStore.user)
   } finally {
     loading.value = false
@@ -110,7 +112,7 @@ async function handleSubmit() {
   error.value = ''
   success.value = false
   if (!firstName.value.trim() || !lastName.value.trim()) {
-    error.value = 'Preencha o nome e o apelido.'
+    error.value = tr('Preencha o nome e o apelido.')
     return
   }
   saving.value = true
@@ -124,14 +126,14 @@ async function handleSubmit() {
     authStore.applyUserFromProfileResponse(data)
     fillFromUser(authStore.user)
     success.value = true
-    toast.success('Perfil atualizado')
+    toast.success(tr('Perfil atualizado'))
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string; errors?: Record<string, string[]> } } }
     const d = err.response?.data
     if (d?.errors) {
       error.value = Object.values(d.errors).flat().join(' ')
     } else {
-      error.value = d?.message || 'Não foi possível guardar. Tente novamente.'
+      error.value = d?.message || tr('Não foi possível guardar. Tente novamente.')
     }
     toast.error(error.value)
   } finally {
@@ -142,18 +144,18 @@ async function handleSubmit() {
 
 <template>
   <div class="profile-page">
-    <PageHeader title="Perfil" />
+    <PageHeader :title="tr('Perfil')" />
 
     <div v-if="loading" class="loading-state">
       <div class="spinner"></div>
-      <p>A carregar perfil…</p>
+      <p>{{ tr('A carregar perfil…') }}</p>
     </div>
 
     <form v-else class="ui-stack" @submit.prevent="handleSubmit">
       <div class="identity">
         <UserAvatar :first-name="firstName" :last-name="lastName" :size="56" />
         <div class="identity-text">
-          <p class="identity-name">{{ [firstName, lastName].filter(Boolean).join(' ') || 'Sem nome' }}</p>
+          <p class="identity-name">{{ [firstName, lastName].filter(Boolean).join(' ') || tr('Sem nome') }}</p>
           <p class="identity-email">{{ email }}</p>
         </div>
       </div>
@@ -165,39 +167,44 @@ async function handleSubmit() {
 
       <div v-if="error" class="form-error" role="alert">{{ error }}</div>
 
-      <UiCard title="Dados pessoais" subtitle="O nome que aparece na aplicação e ao seu parceiro.">
+      <UiCard :title="tr('Dados pessoais')" :subtitle="tr('O nome que aparece na aplicação e ao seu parceiro.')">
         <div class="form-grid">
           <label class="field">
-            <span class="field-label">Nome</span>
+            <span class="field-label">{{ tr('Nome##próprio') }}</span>
             <input v-model="firstName" class="field-input" type="text" maxlength="100" required autocomplete="given-name" />
           </label>
           <label class="field">
-            <span class="field-label">Apelido</span>
+            <span class="field-label">{{ tr('Apelido') }}</span>
             <input v-model="lastName" class="field-input" type="text" maxlength="100" required autocomplete="family-name" />
           </label>
         </div>
       </UiCard>
 
-      <UiCard title="Conta" subtitle="Email de acesso e fuso horário usado nas datas e relatórios.">
+      <UiCard :title="tr('Conta')" :subtitle="tr('Email de acesso e fuso horário usado nas datas e relatórios.')">
         <div class="form-grid">
           <label class="field">
-            <span class="field-label">Email</span>
+            <span class="field-label">{{ tr('Email') }}</span>
             <input :value="email" class="field-input" type="email" disabled readonly />
-            <span class="field-hint">O email não pode ser alterado.</span>
+            <span class="field-hint">{{ tr('O email não pode ser alterado.') }}</span>
           </label>
           <div class="field">
-            <span class="field-label">Fuso horário</span>
+            <span class="field-label">{{ tr('Fuso horário') }}</span>
             <BaseSelect
               :model-value="timeZoneId"
               :options="ensuredOptions"
-              placeholder="Escolha um fuso horário"
+              :placeholder="tr('Escolha um fuso horário')"
               @update:model-value="(v) => (timeZoneId = String(v))"
             />
+          </div>
+          <div class="field">
+            <span class="field-label">{{ tr('Idioma') }}</span>
+            <LanguageSwitch size="md" class="language-field" />
+            <span class="field-hint">{{ tr('Usado na aplicação, nos emails e nos relatórios.') }}</span>
           </div>
         </div>
         <div class="form-actions">
           <UiButton type="submit" :loading="saving">
-            {{ saving ? 'A guardar…' : 'Guardar alterações' }}
+            {{ saving ? tr('A guardar…') : tr('Guardar alterações') }}
           </UiButton>
         </div>
       </UiCard>
@@ -206,6 +213,10 @@ async function handleSubmit() {
 </template>
 
 <style scoped>
+.language-field {
+  align-self: flex-start;
+}
+
 /* Mesma largura/alinhamento das outras páginas (título no mesmo sítio); o conteúdo, por ser
    formulário, fica com largura confortável e alinhado à esquerda. */
 .profile-page {

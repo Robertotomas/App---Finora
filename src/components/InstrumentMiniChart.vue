@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DECIMAL, LOCALE, tr } from '@/i18n'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { ref, computed, watch, onMounted } from 'vue'
 import { Line } from 'vue-chartjs'
@@ -28,8 +29,8 @@ const periods: { value: Period; label: string }[] = [
   { value: 'ytd', label: 'YTD' },
   { value: '3m', label: '3M' },
   { value: '6m', label: '6M' },
-  { value: '1y', label: '1A' },
-  { value: '5y', label: '5A' },
+  { value: '1y', label: tr('1A') },
+  { value: '5y', label: tr('5A') },
 ]
 const period = ref<Period>('1y')
 
@@ -100,10 +101,10 @@ const lineColor = computed(() => {
 })
 
 function fmtPrice(v: number): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, style: 'currency', currency: props.currency || 'EUR' }).format(v)
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING, style: 'currency', currency: props.currency || 'EUR' }).format(v)
 }
 function fmtPct(pct: number): string {
-  return `${pct >= 0 ? '+' : ''}${pct.toFixed(2).replace('.', ',')}%`
+  return `${pct >= 0 ? '+' : ''}${pct.toFixed(2).replace('.', DECIMAL)}%`
 }
 
 const currentPrice = computed(() => (hasData.value ? points.value[points.value.length - 1].value : null))
@@ -116,7 +117,7 @@ const chartData = computed(() => {
     labels: pts.map((p) => p.date),
     datasets: [
       {
-        ...lineDataset(lineColor.value, pts.map((p) => p.value), { label: 'Preço', tension: 0.15 }),
+        ...lineDataset(lineColor.value, pts.map((p) => p.value), { label: tr('Preço'), tension: 0.15 }),
         clip: false as const,
       },
     ],
@@ -186,7 +187,7 @@ const chartOptions = computed(() => {
         <span class="mini-spinner"></span>
       </div>
       <div v-else-if="!hasData" class="mini-state">
-        <span class="mini-empty">Sem cotações para este período</span>
+        <span class="mini-empty">{{ tr('Sem cotações para este período') }}</span>
       </div>
       <Line v-else :key="chartKey" :data="chartData" :options="chartOptions" :plugins="plugins" />
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LOCALE, tr } from '@/i18n'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { ref, computed, watch } from 'vue'
 import BaseModal from './BaseModal.vue'
@@ -52,7 +53,7 @@ function handleConfirm() {
 }
 
 function formatBalance(balance: number, currency: string): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING,
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING,
     style: 'currency',
     currency: currency || 'EUR'
   }).format(balance)
@@ -62,7 +63,7 @@ function formatBalance(balance: number, currency: string): string {
 <template>
   <BaseModal
     v-if="open && account"
-    title="Arquivar conta"
+    :title="tr('Arquivar conta')"
     @close="handleClose"
   >
     <div class="archive-body">
@@ -70,20 +71,20 @@ function formatBalance(balance: number, currency: string): string {
       <template v-if="hasBalance">
         <div class="archive-info">
           <p>
-            A conta <strong>{{ account.name }}</strong> tem um saldo de
+            {{ tr('A conta') }} <strong>{{ account.name }}</strong> {{ tr('tem um saldo de') }}
             <strong>{{ formatBalance(account.balance, account.currency) }}</strong>.
           </p>
           <p>
-            Para arquivar, o saldo será transferido para outra conta. As transações permanecem associadas a esta conta para consulta futura.
+            {{ tr('Para arquivar, o saldo será transferido para outra conta. As transações permanecem associadas a esta conta para consulta futura.') }}
           </p>
         </div>
 
         <div class="form-group">
-          <label>Transferir saldo para</label>
+          <label>{{ tr('Transferir saldo para') }}</label>
           <BaseSelect
             :model-value="targetAccountId"
             :options="targetOptions"
-            placeholder="Selecione uma conta"
+            :placeholder="tr('Selecione uma conta')"
             @update:model-value="(v) => (targetAccountId = String(v))"
           />
         </div>
@@ -93,25 +94,25 @@ function formatBalance(balance: number, currency: string): string {
       <template v-else>
         <div class="archive-info">
           <p>
-            A conta <strong>{{ account.name }}</strong> será arquivada.
+            {{ tr('A conta') }} <strong>{{ account.name }}</strong> {{ tr('será arquivada.') }}
           </p>
           <p>
-            Deixará de aparecer no património total, mas as transações ficam guardadas para consulta no futuro.
+            {{ tr('Deixará de aparecer no património total, mas as transações ficam guardadas para consulta no futuro.') }}
           </p>
         </div>
       </template>
 
       <div class="modal-note">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-        <span>Pode reativar a conta a qualquer momento.</span>
+        <span>{{ tr('Pode reativar a conta a qualquer momento.') }}</span>
       </div>
 
     </div>
 
     <template #footer>
-      <UiButton variant="secondary" :disabled="loading" @click="handleClose">Cancelar</UiButton>
+      <UiButton variant="secondary" :disabled="loading" @click="handleClose">{{ tr('Cancelar') }}</UiButton>
       <UiButton :loading="loading" :disabled="hasBalance && !targetAccountId" @click="handleConfirm">
-        {{ hasBalance ? 'Transferir e arquivar' : 'Arquivar' }}
+        {{ hasBalance ? tr('Transferir e arquivar') : tr('Arquivar') }}
       </UiButton>
     </template>
   </BaseModal>

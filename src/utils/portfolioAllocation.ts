@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { INSTRUMENT_TYPE_LABELS } from '@/types/investment'
 import type { InvestmentHolding } from '@/types/investment'
 
@@ -33,7 +34,7 @@ export function holdingWeight(
 }
 
 function keyAndLabel(h: InvestmentHolding, grouping: AllocationGrouping): [string, string] {
-  if (grouping === 'type') return [String(h.type), INSTRUMENT_TYPE_LABELS[h.type] ?? 'Outro']
+  if (grouping === 'type') return [String(h.type), INSTRUMENT_TYPE_LABELS[h.type] ?? tr('Outro')]
   if (grouping === 'currency') {
     const ccy = (h.currency || 'EUR').toUpperCase()
     return [ccy, ccy]
@@ -70,7 +71,7 @@ export function allocationSlices(
     const rest = slices.slice(topN)
     slices = [
       ...slices.slice(0, topN),
-      { key: '__others', label: 'Outros', value: rest.reduce((s, x) => s + x.value, 0) },
+      { key: '__others', label: tr('Outros'), value: rest.reduce((s, x) => s + x.value, 0) },
     ]
   }
 

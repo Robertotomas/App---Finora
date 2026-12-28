@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LOCALE, tr } from '@/i18n'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
 const props = withDefaults(
@@ -16,9 +17,9 @@ const emit = defineEmits<{
   change: [{ from: string; to: string; preset: string }]
 }>()
 
-const MONTH_NAMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
-const WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
-const PRESET_LABELS: Record<string, string> = { month: 'Este mês', '30d': 'Últimos 30 dias', '3m': '3 meses', year: 'Este ano', all: 'Desde sempre' }
+const MONTH_NAMES = [tr('Janeiro'), tr('Fevereiro'), tr('Março'), tr('Abril'), tr('Maio'), tr('Junho'), tr('Julho'), tr('Agosto'), tr('Setembro'), tr('Outubro'), tr('Novembro'), tr('Dezembro')]
+const WEEKDAYS = [tr('Seg'), tr('Ter'), tr('Qua'), tr('Qui'), tr('Sex'), tr('Sáb'), tr('Dom')]
+const PRESET_LABELS: Record<string, string> = { month: tr('Este mês'), '30d': tr('Últimos 30 dias'), '3m': tr('3 meses'), year: tr('Este ano'), all: tr('Desde sempre') }
 
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
@@ -117,11 +118,11 @@ function applyPreset(preset: string) {
 
 const label = computed(() => {
   if (activePreset.value && PRESET_LABELS[activePreset.value]) return PRESET_LABELS[activePreset.value]
-  if (!filterFrom.value && !filterTo.value) return 'Selecionar período'
-  const fmt = (s: string) => new Date(s + 'T00:00:00').toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })
+  if (!filterFrom.value && !filterTo.value) return tr('Selecionar período')
+  const fmt = (s: string) => new Date(s + 'T00:00:00').toLocaleDateString(LOCALE, { day: '2-digit', month: 'short', year: 'numeric' })
   if (filterFrom.value && filterTo.value) return `${fmt(filterFrom.value)} – ${fmt(filterTo.value)}`
   if (filterFrom.value) return `${fmt(filterFrom.value)} – ...`
-  return 'Selecionar período'
+  return tr('Selecionar período')
 })
 
 function toggle() {
@@ -157,11 +158,11 @@ onUnmounted(() => document.removeEventListener('click', onOutside, true))
     <Transition name="panel">
       <div v-show="open" class="date-range-panel" :class="{ 'align-right': align === 'right' }" @click.stop>
         <div class="dr-presets">
-          <button type="button" class="dr-preset-btn" :class="{ active: activePreset === 'month' }" @click="applyPreset('month')">Este mês</button>
-          <button type="button" class="dr-preset-btn" :class="{ active: activePreset === '30d' }" @click="applyPreset('30d')">30 dias</button>
-          <button type="button" class="dr-preset-btn" :class="{ active: activePreset === '3m' }" @click="applyPreset('3m')">3 meses</button>
-          <button type="button" class="dr-preset-btn" :class="{ active: activePreset === 'year' }" @click="applyPreset('year')">Este ano</button>
-          <button type="button" class="dr-preset-btn" :class="{ active: activePreset === 'all' }" @click="applyPreset('all')">Desde sempre</button>
+          <button type="button" class="dr-preset-btn" :class="{ active: activePreset === 'month' }" @click="applyPreset('month')">{{ tr('Este mês') }}</button>
+          <button type="button" class="dr-preset-btn" :class="{ active: activePreset === '30d' }" @click="applyPreset('30d')">{{ tr('30 dias') }}</button>
+          <button type="button" class="dr-preset-btn" :class="{ active: activePreset === '3m' }" @click="applyPreset('3m')">{{ tr('3 meses') }}</button>
+          <button type="button" class="dr-preset-btn" :class="{ active: activePreset === 'year' }" @click="applyPreset('year')">{{ tr('Este ano') }}</button>
+          <button type="button" class="dr-preset-btn" :class="{ active: activePreset === 'all' }" @click="applyPreset('all')">{{ tr('Desde sempre') }}</button>
         </div>
         <div class="date-range-calendars">
           <div class="dr-calendar">

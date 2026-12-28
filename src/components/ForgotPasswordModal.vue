@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { ref } from 'vue'
 import BaseModal from '@/components/BaseModal.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -25,9 +26,9 @@ async function handleSubmit() {
   } catch (e: unknown) {
     const err = e as { rateLimited?: boolean; rateLimitMessage?: string; response?: { data?: { message?: string } } }
     if (err.rateLimited) {
-      error.value = err.rateLimitMessage || 'Demasiados pedidos. Tente novamente dentro de 1 minuto.'
+      error.value = err.rateLimitMessage || tr('Demasiados pedidos. Tente novamente dentro de 1 minuto.')
     } else {
-      error.value = err.response?.data?.message || 'Não foi possível enviar o email. Tente novamente.'
+      error.value = err.response?.data?.message || tr('Não foi possível enviar o email. Tente novamente.')
     }
   } finally {
     loading.value = false
@@ -36,15 +37,15 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <BaseModal title="Recuperar palavra-passe" size="sm" @close="emit('close')">
+  <BaseModal :title="tr('Recuperar palavra-passe')" size="sm" @close="emit('close')">
     <div v-if="!sent" class="fp-body">
       <p class="fp-text">
-        Introduza o email da sua conta. Se existir, enviamos-lhe um link para definir uma nova palavra-passe.
+        {{ tr('Introduza o email da sua conta. Se existir, enviamos-lhe um link para definir uma nova palavra-passe.') }}
       </p>
       <form id="forgot-password-form" class="modal-form" @submit.prevent="handleSubmit">
         <div v-if="error" class="fp-error" role="alert">{{ error }}</div>
         <div class="form-group">
-          <label for="fp-email">Email</label>
+          <label for="fp-email">{{ tr('Email') }}</label>
           <input
             id="fp-email"
             v-model="email"
@@ -53,7 +54,7 @@ async function handleSubmit() {
             required
             autofocus
             autocomplete="email"
-            placeholder="Introduza o e-mail"
+            :placeholder="tr('Introduza o e-mail')"
           />
         </div>
       </form>
@@ -63,19 +64,18 @@ async function handleSubmit() {
       <div class="fp-sent-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg>
       </div>
-      <p class="fp-sent-title">Verifique o seu email</p>
+      <p class="fp-sent-title">{{ tr('Verifique o seu email') }}</p>
       <p class="fp-text">
-        Se existir uma conta associada a <strong>{{ email.trim() }}</strong>, vai receber um link para
-        redefinir a palavra-passe. O link expira em 1 hora.
+        {{ tr('Se existir uma conta associada a') }} <strong>{{ email.trim() }}</strong>{{ tr(', vai receber um link para redefinir a palavra-passe. O link expira em 1 hora.') }}
       </p>
     </div>
 
     <template #footer>
       <template v-if="!sent">
-        <UiButton variant="secondary" @click="emit('close')">Cancelar</UiButton>
-        <UiButton type="submit" form="forgot-password-form" :loading="loading">Enviar link</UiButton>
+        <UiButton variant="secondary" @click="emit('close')">{{ tr('Cancelar') }}</UiButton>
+        <UiButton type="submit" form="forgot-password-form" :loading="loading">{{ tr('Enviar link') }}</UiButton>
       </template>
-      <UiButton v-else block @click="emit('close')">Concluir</UiButton>
+      <UiButton v-else block @click="emit('close')">{{ tr('Concluir') }}</UiButton>
     </template>
   </BaseModal>
 </template>

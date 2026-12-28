@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { useRouter } from 'vue-router'
 import UiButton from '@/components/ui/UiButton.vue'
 
@@ -11,13 +12,13 @@ withDefaults(
     features?: string[]
   }>(),
   {
-    title: 'Fazer upgrade do plano',
-    description: 'Atingiu o limite do plano Free. Faça upgrade para dados históricos alargados.',
-    featuresTitle: 'Incluído no Pro:',
+    title: tr('Fazer upgrade do plano'),
+    description: tr('Atingiu o limite do plano Free. Faça upgrade para dados históricos alargados.'),
+    featuresTitle: tr('Incluído no Pro:'),
     features: () => [
-      'Histórico do património até 5 anos',
-      'Objetivos de poupança e relatórios mensais',
-      'Transações recorrentes ilimitadas',
+      tr('Histórico do património até 5 anos'),
+      tr('Objetivos de poupança e relatórios mensais'),
+      tr('Transações recorrentes ilimitadas'),
     ],
   },
 )
@@ -53,8 +54,8 @@ function goToPlans() {
         </div>
 
         <div class="upsell-actions">
-          <UiButton variant="ghost" @click="emit('close')">Agora não</UiButton>
-          <UiButton @click="goToPlans">Ver planos</UiButton>
+          <UiButton variant="ghost" @click="emit('close')">{{ tr('Agora não') }}</UiButton>
+          <UiButton @click="goToPlans">{{ tr('Ver planos') }}</UiButton>
         </div>
       </div>
     </div>

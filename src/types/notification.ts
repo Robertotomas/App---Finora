@@ -13,4 +13,5 @@ export enum NotificationType {
   MonthlyPlanReminder = 2,
   CoupleInviteAccepted = 3,
   SubscriptionExpired = 4,
+  CoupleInviteReminder = 5,
 }

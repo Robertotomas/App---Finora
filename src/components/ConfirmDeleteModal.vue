@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import BaseModal from './BaseModal.vue'
 import UiButton from './ui/UiButton.vue'
 
@@ -25,8 +26,8 @@ defineEmits<{
     </div>
 
     <template #footer>
-      <UiButton variant="secondary" @click="$emit('close')">Cancelar</UiButton>
-      <UiButton variant="danger" :loading="loading" @click="$emit('confirm')">Eliminar</UiButton>
+      <UiButton variant="secondary" @click="$emit('close')">{{ tr('Cancelar') }}</UiButton>
+      <UiButton variant="danger" :loading="loading" @click="$emit('confirm')">{{ tr('Eliminar') }}</UiButton>
     </template>
   </BaseModal>
 </template>

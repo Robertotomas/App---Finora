@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LOCALE, tr } from '@/i18n'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { ref, computed, watch } from 'vue'
 import BaseModal from './BaseModal.vue'
@@ -52,7 +53,7 @@ function handleConfirm() {
 const isArchived = computed(() => !!props.account?.isArchived)
 
 function formatBalance(balance: number, currency: string): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING,
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING,
     style: 'currency',
     currency: currency || 'EUR'
   }).format(balance)
@@ -62,31 +63,30 @@ function formatBalance(balance: number, currency: string): string {
 <template>
   <BaseModal
     v-if="open && account"
-    :title="isArchived ? 'Eliminar conta arquivada' : 'Eliminar conta com transferência'"
+    :title="isArchived ? tr('Eliminar conta arquivada') : tr('Eliminar conta com transferência')"
     @close="handleClose"
   >
     <div class="transfer-delete-body">
       <div class="modal-note modal-note--danger">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
         <p v-if="isArchived">
-          Todo o histórico de transações de
+          {{ tr('Todo o histórico de transações de') }}
           <strong>{{ account.name }}</strong>
-          será movido para a conta de destino e a conta será eliminada permanentemente.
+          {{ tr('será movido para a conta de destino e a conta será eliminada permanentemente.') }}
         </p>
         <p v-else>
-          Todas as transações e o saldo de
+          {{ tr('Todas as transações e o saldo de') }}
           <strong>{{ account.name }}</strong>
-          ({{ formatBalance(account.balance, account.currency) }})
-          serão transferidos para a conta de destino. Esta ação não pode ser revertida.
+          {{ tr('({0}) serão transferidos para a conta de destino. Esta ação não pode ser revertida.', [formatBalance(account.balance, account.currency)]) }}
         </p>
       </div>
 
       <div class="form-group">
-        <label>Mover transações para</label>
+        <label>{{ tr('Mover transações para') }}</label>
         <BaseSelect
           :model-value="targetAccountId"
           :options="targetOptions"
-          placeholder="Selecione uma conta"
+          :placeholder="tr('Selecione uma conta')"
           @update:model-value="(v) => (targetAccountId = String(v))"
         />
       </div>
@@ -94,9 +94,9 @@ function formatBalance(balance: number, currency: string): string {
     </div>
 
     <template #footer>
-      <UiButton variant="secondary" :disabled="loading" @click="handleClose">Cancelar</UiButton>
+      <UiButton variant="secondary" :disabled="loading" @click="handleClose">{{ tr('Cancelar') }}</UiButton>
       <UiButton variant="danger" :loading="loading" :disabled="!targetAccountId" @click="handleConfirm">
-        Transferir e eliminar
+        {{ tr('Transferir e eliminar') }}
       </UiButton>
     </template>
   </BaseModal>

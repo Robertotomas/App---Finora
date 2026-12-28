@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { computed } from 'vue'
 
 const props = defineProps<{
@@ -35,11 +36,11 @@ const expensesAtBudget = computed(() =>
   <div class="progress-chart">
     <div v-if="expectedIncome > 0" class="progress-section">
       <div class="progress-header">
-        <span class="progress-label">Receitas</span>
+        <span class="progress-label">{{ tr('Receitas') }}</span>
         <span class="progress-values">
           <span class="progress-amounts">{{ formatCurrency(realIncome) }} <span class="progress-of">/ {{ formatCurrency(expectedIncome) }}</span></span>
           <span class="progress-pct">{{ incomeProgress }}%</span>
-          <span v-if="incomeReached" class="ui-badge ui-badge--success"><svg class="badge-check" xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Atingido</span>
+          <span v-if="incomeReached" class="ui-badge ui-badge--success"><svg class="badge-check" xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>{{ tr('Atingido') }}</span>
         </span>
       </div>
       <div class="progress-track">
@@ -49,13 +50,13 @@ const expensesAtBudget = computed(() =>
 
     <div v-if="expectedExpenses > 0" class="progress-section">
       <div class="progress-header">
-        <span class="progress-label">Despesas</span>
+        <span class="progress-label">{{ tr('Despesas') }}</span>
         <span class="progress-values">
           <span class="progress-amounts">{{ formatCurrency(realExpenses) }} <span class="progress-of">/ {{ formatCurrency(expectedExpenses) }}</span></span>
           <span class="progress-pct">{{ expensesProgress }}%</span>
-          <span v-if="expensesOverBudget" class="ui-badge ui-badge--danger">Acima do orçamento</span>
-          <span v-else-if="expensesAtBudget" class="ui-badge ui-badge--success"><svg class="badge-check" xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>No orçamento</span>
-          <span v-else class="ui-badge ui-badge--success">Abaixo do orçamento</span>
+          <span v-if="expensesOverBudget" class="ui-badge ui-badge--danger">{{ tr('Acima do orçamento') }}</span>
+          <span v-else-if="expensesAtBudget" class="ui-badge ui-badge--success"><svg class="badge-check" xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>{{ tr('No orçamento') }}</span>
+          <span v-else class="ui-badge ui-badge--success">{{ tr('Abaixo do orçamento') }}</span>
         </span>
       </div>
       <div class="progress-track">
@@ -66,7 +67,7 @@ const expensesAtBudget = computed(() =>
         />
       </div>
       <div v-if="expensesOverBudget" class="progress-over-indicator">
-        +{{ formatCurrency(realExpenses - expectedExpenses) }} acima do esperado
+        {{ tr('+{0} acima do esperado', [formatCurrency(realExpenses - expectedExpenses)]) }}
       </div>
     </div>
   </div>

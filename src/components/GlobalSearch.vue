@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LOCALE, tr } from '@/i18n'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -10,7 +11,7 @@ import ShellIcon, { type ShellIconName } from '@/components/shell/ShellIcon.vue'
 const router = useRouter()
 
 const emptyResult = (): GlobalSearchResult => ({ transactions: [], recurrings: [], accounts: [], objectives: [] })
-const categoryLabel = (c: number): string => TRANSACTION_CATEGORY_LABELS[c as TransactionCategory] ?? 'Movimento'
+const categoryLabel = (c: number): string => TRANSACTION_CATEGORY_LABELS[c as TransactionCategory] ?? tr('Movimento')
 
 const query = ref('')
 const open = ref(false)
@@ -41,23 +42,23 @@ interface PaletteGroup {
 
 // ── Navegação e ações (cliente, sempre disponíveis) ──
 const NAV_ITEMS: { label: string; to: string; icon: ShellIconName; keywords: string }[] = [
-  { label: 'Início', to: '/overview', icon: 'home', keywords: 'inicio dashboard painel patrimonio overview' },
-  { label: 'Movimentos', to: '/transactions?tab=movements', icon: 'swap', keywords: 'movimentos transacoes gastos' },
-  { label: 'Recorrentes', to: '/transactions?tab=recurring', icon: 'clock', keywords: 'recorrentes subscricoes mensais' },
-  { label: 'Resumo de movimentos', to: '/transactions?tab=dashboard', icon: 'grid', keywords: 'resumo dashboard graficos movimentos' },
-  { label: 'Contas', to: '/accounts', icon: 'wallet', keywords: 'contas patrimonio saldos' },
-  { label: 'Objetivos', to: '/goals', icon: 'target', keywords: 'objetivos poupanca metas' },
-  { label: 'Plano Mensal', to: '/monthly-plan', icon: 'calendar', keywords: 'plano mensal orcamento' },
-  { label: 'Relatórios', to: '/reports', icon: 'report', keywords: 'relatorios pdf' },
-  { label: 'Perfil', to: '/profile', icon: 'user', keywords: 'perfil conta definicoes' },
-  { label: 'Agregado', to: '/household', icon: 'users', keywords: 'agregado familia casal couple' },
+  { label: tr('Início'), to: '/overview', icon: 'home', keywords: tr('inicio dashboard painel patrimonio overview') },
+  { label: tr('Movimentos'), to: '/transactions?tab=movements', icon: 'swap', keywords: tr('movimentos transacoes gastos') },
+  { label: tr('Recorrentes'), to: '/transactions?tab=recurring', icon: 'clock', keywords: tr('recorrentes subscricoes mensais') },
+  { label: tr('Resumo de movimentos'), to: '/transactions?tab=dashboard', icon: 'grid', keywords: tr('resumo dashboard graficos movimentos') },
+  { label: tr('Contas'), to: '/accounts', icon: 'wallet', keywords: tr('contas patrimonio saldos') },
+  { label: tr('Objetivos'), to: '/goals', icon: 'target', keywords: tr('objetivos poupanca metas') },
+  { label: tr('Plano Mensal'), to: '/monthly-plan', icon: 'calendar', keywords: tr('plano mensal orcamento') },
+  { label: tr('Relatórios'), to: '/reports', icon: 'report', keywords: tr('relatorios pdf') },
+  { label: tr('Perfil'), to: '/profile', icon: 'user', keywords: tr('perfil conta definicoes') },
+  { label: tr('Agregado'), to: '/household', icon: 'users', keywords: tr('agregado familia casal couple') },
 ]
 
 const ACTION_ITEMS = [
-  { label: 'Novo movimento', to: '/transactions?tab=movements&action=new', keywords: 'novo movimento despesa receita criar adicionar' },
-  { label: 'Novo recorrente', to: '/transactions?tab=recurring&action=new', keywords: 'novo recorrente mensal criar adicionar' },
-  { label: 'Nova conta', to: '/accounts?action=new', keywords: 'nova conta criar adicionar' },
-  { label: 'Novo objetivo', to: '/goals?tab=active&action=new', keywords: 'novo objetivo poupanca meta criar adicionar' },
+  { label: tr('Novo movimento'), to: '/transactions?tab=movements&action=new', keywords: tr('novo movimento despesa receita criar adicionar') },
+  { label: tr('Novo recorrente'), to: '/transactions?tab=recurring&action=new', keywords: tr('novo recorrente mensal criar adicionar') },
+  { label: tr('Nova conta'), to: '/accounts?action=new', keywords: tr('nova conta criar adicionar') },
+  { label: tr('Novo objetivo'), to: '/goals?tab=active&action=new', keywords: tr('novo objetivo poupanca meta criar adicionar') },
 ]
 
 function norm(s: string): string {
@@ -72,13 +73,13 @@ function go(to: string) {
 
 function fmtAmount(t: { amount: number; type: number }): string {
   const sign = t.type === 1 ? '−' : t.type === 0 ? '+' : ''
-  return sign + t.amount.toLocaleString('pt-PT', { ...PT_GROUPING, minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'
+  return sign + t.amount.toLocaleString(LOCALE, { ...PT_GROUPING, style: 'currency', currency: 'EUR' })
 }
 
 function fmtDate(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' })
+  return d.toLocaleDateString(LOCALE, { day: '2-digit', month: 'short' })
 }
 
 const groups = computed<PaletteGroup[]>(() => {
@@ -95,7 +96,7 @@ const groups = computed<PaletteGroup[]>(() => {
     icon: 'swap',
     run: () => go('/transactions?tab=movements'),
   }))
-  if (tx.length) out.push({ title: 'Movimentos', items: tx })
+  if (tx.length) out.push({ title: tr('Movimentos'), items: tx })
 
   const rec = result.value.recurrings.map<PaletteItem>((r) => ({
     id: 'rec-' + r.id,
@@ -105,25 +106,25 @@ const groups = computed<PaletteGroup[]>(() => {
     icon: 'clock',
     run: () => go('/transactions?tab=recurring'),
   }))
-  if (rec.length) out.push({ title: 'Recorrentes', items: rec })
+  if (rec.length) out.push({ title: tr('Recorrentes'), items: rec })
 
   const accs = result.value.accounts.map<PaletteItem>((a) => ({
     id: 'acc-' + a.id,
     label: a.name,
-    meta: a.balance.toLocaleString('pt-PT', { ...PT_GROUPING, minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €',
+    meta: a.balance.toLocaleString(LOCALE, { ...PT_GROUPING, style: 'currency', currency: 'EUR' }),
     icon: 'wallet',
     run: () => go('/accounts'),
   }))
-  if (accs.length) out.push({ title: 'Contas', items: accs })
+  if (accs.length) out.push({ title: tr('Contas'), items: accs })
 
   const objs = result.value.objectives.map<PaletteItem>((o) => ({
     id: 'obj-' + o.id,
     label: o.name,
-    meta: o.completed ? 'Concluído' : undefined,
+    meta: o.completed ? tr('Concluído') : undefined,
     icon: 'target',
     run: () => go(o.completed ? '/goals?tab=history' : '/goals?tab=active'),
   }))
-  if (objs.length) out.push({ title: 'Objetivos', items: objs })
+  if (objs.length) out.push({ title: tr('Objetivos'), items: objs })
 
   // Navegação
   const nav = NAV_ITEMS.filter((i) => norm(i.label + ' ' + i.keywords).includes(nq)).map<PaletteItem>((i) => ({
@@ -132,7 +133,7 @@ const groups = computed<PaletteGroup[]>(() => {
     icon: i.icon,
     run: () => go(i.to),
   }))
-  if (nav.length) out.push({ title: 'Ir para', items: nav })
+  if (nav.length) out.push({ title: tr('Ir para'), items: nav })
 
   // Ações
   const actions = ACTION_ITEMS.filter((i) => norm(i.label + ' ' + i.keywords).includes(nq)).map<PaletteItem>((i) => ({
@@ -141,7 +142,7 @@ const groups = computed<PaletteGroup[]>(() => {
     icon: 'plus-circle',
     run: () => go(i.to),
   }))
-  if (actions.length) out.push({ title: 'Ações', items: actions })
+  if (actions.length) out.push({ title: tr('Ações'), items: actions })
 
   return out
 })
@@ -238,7 +239,7 @@ onUnmounted(() => document.removeEventListener('keydown', onGlobalKey))
 <template>
   <div ref="rootEl" class="global-search" :class="{ 'is-expanded': expanded }">
     <!-- Mobile: ícone que abre a pesquisa -->
-    <button type="button" class="shell-icon-btn gs-trigger" aria-label="Pesquisar" @click.stop="expand">
+    <button type="button" class="shell-icon-btn gs-trigger" :aria-label="tr('Pesquisar')" @click.stop="expand">
       <ShellIcon name="search" :size="18" />
     </button>
 
@@ -249,8 +250,8 @@ onUnmounted(() => document.removeEventListener('keydown', onGlobalKey))
         v-model="query"
         type="text"
         class="gs-input"
-        placeholder="Pesquisar..."
-        aria-label="Pesquisar"
+        :placeholder="tr('Pesquisar...')"
+        :aria-label="tr('Pesquisar')"
         role="combobox"
         :aria-expanded="open"
         aria-controls="gs-results"
@@ -262,12 +263,12 @@ onUnmounted(() => document.removeEventListener('keydown', onGlobalKey))
         @keydown.esc.prevent="close"
       />
       <kbd class="gs-kbd" aria-hidden="true">/</kbd>
-      <button type="button" class="gs-cancel" @click="close">Cancelar</button>
+      <button type="button" class="gs-cancel" @click="close">{{ tr('Cancelar') }}</button>
     </div>
 
     <div v-if="open" id="gs-results" class="shell-menu gs-panel" role="listbox">
-      <div v-if="loading && !hasResults" class="gs-empty">A pesquisar…</div>
-      <div v-else-if="!hasResults" class="gs-empty">Sem resultados para “{{ query.trim() }}”.</div>
+      <div v-if="loading && !hasResults" class="gs-empty">{{ tr('A pesquisar…') }}</div>
+      <div v-else-if="!hasResults" class="gs-empty">{{ tr('Sem resultados para “{0}”.', [query.trim()]) }}</div>
 
       <template v-else>
         <div v-for="group in groups" :key="group.title" class="gs-group">

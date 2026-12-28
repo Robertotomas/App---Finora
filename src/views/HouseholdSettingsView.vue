@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useHouseholdStore } from '@/stores/household'
@@ -56,7 +57,7 @@ function cancelEditName() {
 async function saveHouseholdName() {
   const trimmed = editName.value.trim()
   if (!trimmed) {
-    nameError.value = 'O nome não pode estar vazio.'
+    nameError.value = tr('O nome não pode estar vazio.')
     return
   }
   if (!householdStore.household) return
@@ -65,10 +66,10 @@ async function saveHouseholdName() {
   try {
     await householdStore.updateHousehold(householdStore.household.type, trimmed)
     editingName.value = false
-    toast.success('Nome do agregado atualizado')
+    toast.success(tr('Nome do agregado atualizado'))
   } catch (err: unknown) {
     const e = err as { response?: { data?: { message?: string } } }
-    nameError.value = e.response?.data?.message ?? 'Não foi possível guardar o nome.'
+    nameError.value = e.response?.data?.message ?? tr('Não foi possível guardar o nome.')
     toast.error(nameError.value)
   } finally {
     savingName.value = false
@@ -92,12 +93,12 @@ async function handleInvite(e: Event) {
   try {
     await coupleInvitationsApi.create(inviteEmail.value.trim())
     inviteEmail.value = ''
-    toast.success('Convite enviado')
+    toast.success(tr('Convite enviado'))
     await subscriptionStore.fetchSubscription()
     await householdStore.fetchHousehold()
   } catch (err: unknown) {
     const e = err as { response?: { data?: { message?: string } } }
-    inviteError.value = e.response?.data?.message ?? 'Não foi possível enviar o convite.'
+    inviteError.value = e.response?.data?.message ?? tr('Não foi possível enviar o convite.')
     toast.error(inviteError.value)
   } finally {
     inviteLoading.value = false
@@ -124,7 +125,7 @@ async function handleLeave() {
     await subscriptionStore.fetchSubscription()
     await router.push({ name: 'subscricao' })
   } catch {
-    leaveError.value = householdStore.error ?? 'Não foi possível sair.'
+    leaveError.value = householdStore.error ?? tr('Não foi possível sair.')
   } finally {
     leaveLoading.value = false
   }
@@ -133,11 +134,11 @@ async function handleLeave() {
 
 <template>
   <div class="household-page">
-    <PageHeader title="Agregado" />
+    <PageHeader :title="tr('Agregado')" />
 
     <div v-if="householdStore.loading && !householdStore.household" class="loading-state">
       <div class="spinner"></div>
-      <p>A carregar...</p>
+      <p>{{ tr('A carregar...') }}</p>
     </div>
 
     <div v-else-if="householdStore.error && !householdStore.household" class="loading-state">
@@ -146,7 +147,7 @@ async function handleLeave() {
 
     <div v-else-if="householdStore.household" class="ui-stack">
       <!-- Plano atual -->
-      <UiCard title="Plano atual" subtitle="O nome do agregado e o tipo de plano.">
+      <UiCard :title="tr('Plano atual')" :subtitle="tr('O nome do agregado e o tipo de plano.')">
         <div v-if="nameError" class="form-error">{{ nameError }}</div>
         <div class="plan-row">
           <div class="plan-info">
@@ -156,16 +157,16 @@ async function handleLeave() {
                 class="field-input name-input"
                 type="text"
                 maxlength="13"
-                aria-label="Nome do agregado"
+                :aria-label="tr('Nome do agregado')"
                 @keydown.enter="saveHouseholdName"
                 @keydown.escape="cancelEditName"
               />
-              <UiButton icon-only size="sm" :disabled="savingName" aria-label="Guardar" title="Guardar" @click="saveHouseholdName">
+              <UiButton icon-only size="sm" :disabled="savingName" :aria-label="tr('Guardar')" :title="tr('Guardar')" @click="saveHouseholdName">
                 <template #icon>
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                 </template>
               </UiButton>
-              <UiButton icon-only size="sm" variant="secondary" aria-label="Cancelar" title="Cancelar" @click="cancelEditName">
+              <UiButton icon-only size="sm" variant="secondary" :aria-label="tr('Cancelar')" :title="tr('Cancelar')" @click="cancelEditName">
                 <template #icon>
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </template>
@@ -173,13 +174,13 @@ async function handleLeave() {
             </div>
             <div v-else class="name-display-row">
               <span class="plan-name">{{ householdStore.household.name }}</span>
-              <UiButton icon-only size="sm" variant="ghost" aria-label="Editar nome" title="Editar nome" @click="startEditName">
+              <UiButton icon-only size="sm" variant="ghost" :aria-label="tr('Editar nome')" :title="tr('Editar nome')" @click="startEditName">
                 <template #icon>
                   <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
                 </template>
               </UiButton>
             </div>
-            <span class="plan-type">{{ householdStore.isIndividual ? 'Individual' : 'Plano para casal' }}</span>
+            <span class="plan-type">{{ householdStore.isIndividual ? tr('Individual') : tr('Plano para casal') }}</span>
           </div>
           <span :class="['ui-badge', householdStore.isIndividual ? '' : 'ui-badge--brand']">
             {{ householdStore.isIndividual ? 'Free' : 'Couple' }}
@@ -188,8 +189,8 @@ async function handleLeave() {
       </UiCard>
 
       <!-- Membros -->
-      <UiCard title="Membros" subtitle="Quem tem acesso a este agregado.">
-        <p v-if="householdStore.membersLoading" class="hint-text">A carregar membros…</p>
+      <UiCard :title="tr('Membros')" :subtitle="tr('Quem tem acesso a este agregado.')">
+        <p v-if="householdStore.membersLoading" class="hint-text">{{ tr('A carregar membros…') }}</p>
 
         <ul v-if="householdStore.members.length > 0" class="members-list">
           <li v-for="m in householdStore.members" :key="m.id" class="member-item">
@@ -198,17 +199,17 @@ async function handleLeave() {
               <span class="member-name">{{ memberLabel(m) }}</span>
               <span class="member-email">{{ m.email }}</span>
             </div>
-            <span class="ui-badge" :class="isCurrentUser(m) ? 'ui-badge--brand' : 'ui-badge--success'">{{ isCurrentUser(m) ? 'Você' : 'Ativo' }}</span>
+            <span class="ui-badge" :class="isCurrentUser(m) ? 'ui-badge--brand' : 'ui-badge--success'">{{ isCurrentUser(m) ? tr('Você') : tr('Ativo##estado') }}</span>
           </li>
         </ul>
 
         <p v-else-if="!householdStore.membersLoading" class="hint-text">
-          Ainda não há membros listados. Convide alguém abaixo.
+          {{ tr('Ainda não há membros listados. Convide alguém abaixo.') }}
         </p>
 
         <!-- Convites pendentes -->
         <template v-if="invitations.length > 0">
-          <h3 class="sub-title">Convites pendentes</h3>
+          <h3 class="sub-title">{{ tr('Convites pendentes') }}</h3>
           <ul class="members-list">
             <li v-for="i in invitations" :key="i.email" class="member-item">
               <UserAvatar :first-name="i.email" :size="36" />
@@ -224,24 +225,24 @@ async function handleLeave() {
       <!-- Convidar -->
       <UiCard
         v-if="!householdStore.membersLoading && householdStore.members.length < 2"
-        title="Convidar membro"
-        subtitle="Envie um convite para ativar o plano Couple."
+        :title="tr('Convidar membro')"
+        :subtitle="tr('Envie um convite para ativar o plano Couple.')"
       >
         <div v-if="inviteError" class="form-error">{{ inviteError }}</div>
         <form @submit="handleInvite">
           <label class="field">
-            <span class="field-label">Email do parceiro</span>
+            <span class="field-label">{{ tr('Email do parceiro') }}</span>
             <input
               v-model="inviteEmail"
               type="email"
-              placeholder="email@exemplo.pt"
+              :placeholder="tr('email@exemplo.pt')"
               class="field-input"
               required
             />
           </label>
           <div class="form-actions">
             <UiButton type="submit" :loading="inviteLoading">
-              {{ inviteLoading ? 'A enviar...' : 'Convidar' }}
+              {{ inviteLoading ? tr('A enviar...') : tr('Convidar') }}
             </UiButton>
           </div>
         </form>
@@ -250,12 +251,12 @@ async function handleLeave() {
       <!-- Zona de perigo -->
       <section v-if="householdStore.isCouple" class="danger-card">
         <div>
-          <h2 class="danger-title">Sair do agregado</h2>
+          <h2 class="danger-title">{{ tr('Sair do agregado') }}</h2>
           <p class="danger-desc">
-            Sair cancela a subscrição partilhada. Ambos passam ao plano Free. Quem sai fica com um agregado vazio.
+            {{ tr('A subscrição fica com quem a paga. Quem sai fica com um agregado vazio; a outra pessoa mantém o histórico.') }}
           </p>
         </div>
-        <UiButton variant="danger-ghost" @click="openLeaveModal">Sair do agregado</UiButton>
+        <UiButton variant="danger-ghost" @click="openLeaveModal">{{ tr('Sair do agregado') }}</UiButton>
       </section>
     </div>
 
@@ -266,25 +267,27 @@ async function handleLeave() {
           <div class="modal-icon" aria-hidden="true">
             <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
           </div>
-          <h3 id="leave-title" class="modal-title">Sair do plano casal?</h3>
+          <h3 id="leave-title" class="modal-title">{{ tr('Sair do plano casal?') }}</h3>
           <ul class="leave-summary">
-            <li>A subscrição partilhada é cancelada e ambos passam ao plano Free.</li>
+            <li>{{ subscriptionStore.canManageBilling
+              ? tr('A sua subscrição vai consigo e continua a ser cobrada até a cancelar em Planos. A outra pessoa passa ao plano Free.')
+              : tr('Você passa ao plano Free. A subscrição continua com quem a paga.') }}</li>
             <li>
-              <strong>Se estiver outra pessoa no agregado:</strong> você passa para um
-              <strong>novo agregado individual vazio</strong> (sem contas nem movimentos). A outra pessoa
-              <strong>mantém</strong> todo o histórico no agregado onde ficou.
+              <strong>{{ tr('Se estiver outra pessoa no agregado:') }}</strong> {{ tr('você passa para um') }}
+              <strong>{{ tr('novo agregado individual vazio') }}</strong> {{ tr('(sem contas nem movimentos). A outra pessoa') }}
+              <strong>{{ tr('mantém') }}</strong> {{ tr('todo o histórico no agregado onde ficou.') }}
             </li>
-            <li>Quem fica vê um aviso ao iniciar sessão para manter os dados ou apagar tudo e recomeçar.</li>
+            <li>{{ tr('Quem fica vê um aviso ao iniciar sessão para manter os dados ou apagar tudo e recomeçar.') }}</li>
           </ul>
           <label class="leave-ack">
             <input v-model="leaveAcknowledged" type="checkbox" />
-            <span>Li e compreendo as consequências acima.</span>
+            <span>{{ tr('Li e compreendo as consequências acima.') }}</span>
           </label>
           <p v-if="leaveError" class="form-error">{{ leaveError }}</p>
           <div class="modal-actions">
-            <UiButton variant="secondary" @click="closeLeaveModal">Cancelar</UiButton>
+            <UiButton variant="secondary" @click="closeLeaveModal">{{ tr('Cancelar') }}</UiButton>
             <UiButton variant="danger" :disabled="!leaveAcknowledged" :loading="leaveLoading" @click="handleLeave">
-              {{ leaveLoading ? 'A processar...' : 'Confirmar saída' }}
+              {{ leaveLoading ? tr('A processar...') : tr('Confirmar saída') }}
             </UiButton>
           </div>
         </div>

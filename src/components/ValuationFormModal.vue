@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { ref, computed, watch } from 'vue'
 import BaseModal from './BaseModal.vue'
 import UiButton from './ui/UiButton.vue'
@@ -46,8 +47,8 @@ watch(
 
 function validate(): boolean {
   const e: Record<string, string> = {}
-  if (!date.value) e.date = 'A data é obrigatória'
-  if (value.value === null || value.value < 0) e.value = 'Indique o valor'
+  if (!date.value) e.date = tr('A data é obrigatória')
+  if (value.value === null || value.value < 0) e.value = tr('Indique o valor')
   errors.value = e
   return Object.keys(e).length === 0
 }
@@ -63,21 +64,21 @@ function handleClose() {
 </script>
 
 <template>
-  <BaseModal v-if="open" :title="isEdit ? 'Editar avaliação' : 'Adicionar avaliação'" @close="handleClose">
+  <BaseModal v-if="open" :title="isEdit ? tr('Editar avaliação') : tr('Adicionar avaliação')" @close="handleClose">
     <form id="valuation-form" class="modal-form" @submit.prevent="handleSubmit">
       <div class="form-group">
-        <label>Data</label>
+        <label>{{ tr('Data') }}</label>
         <DatePicker max="today"
           :model-value="date"
           :error="!!errors.date"
-          placeholder="Selecione uma data"
+          :placeholder="tr('Selecione uma data')"
           @update:model-value="(v) => (date = v)"
         />
         <span v-if="errors.date" class="error-text">{{ errors.date }}</span>
       </div>
 
       <div class="form-group">
-        <label for="val-value">Valor</label>
+        <label for="val-value">{{ tr('Valor') }}</label>
         <div class="amount-wrap">
           <input
             id="val-value"
@@ -86,19 +87,19 @@ function handleClose() {
             step="0.01"
             class="input amount-input"
             :class="{ 'input-error': errors.value }"
-            placeholder="0,00"
+            :placeholder="tr('0,00')"
           />
           <span class="amount-suffix">€</span>
         </div>
-        <span class="hint">Valor atual em EUR</span>
+        <span class="hint">{{ tr('Valor atual em EUR') }}</span>
         <span v-if="errors.value" class="error-text">{{ errors.value }}</span>
       </div>
 
     </form>
 
     <template #footer>
-      <UiButton variant="secondary" :disabled="loading" @click="handleClose">Cancelar</UiButton>
-      <UiButton type="submit" form="valuation-form" :loading="loading">{{ isEdit ? 'Guardar' : 'Adicionar' }}</UiButton>
+      <UiButton variant="secondary" :disabled="loading" @click="handleClose">{{ tr('Cancelar') }}</UiButton>
+      <UiButton type="submit" form="valuation-form" :loading="loading">{{ isEdit ? tr('Guardar') : tr('Adicionar') }}</UiButton>
     </template>
   </BaseModal>
 </template>

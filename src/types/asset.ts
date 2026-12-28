@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 export enum AssetCategory {
   RealEstate = 0,
   Art = 1,
@@ -10,14 +11,14 @@ export enum AssetCategory {
 }
 
 export const ASSET_CATEGORY_LABELS: Record<AssetCategory, string> = {
-  [AssetCategory.RealEstate]: 'Imobiliário',
-  [AssetCategory.Art]: 'Arte',
-  [AssetCategory.Collectibles]: 'Colecionáveis',
-  [AssetCategory.RawMaterials]: 'Matérias-primas',
-  [AssetCategory.PreciousMetals]: 'Metais preciosos',
-  [AssetCategory.Vehicles]: 'Veículos',
-  [AssetCategory.Business]: 'Negócio',
-  [AssetCategory.Other]: 'Outro',
+  [AssetCategory.RealEstate]: tr('Imobiliário'),
+  [AssetCategory.Art]: tr('Arte'),
+  [AssetCategory.Collectibles]: tr('Colecionáveis'),
+  [AssetCategory.RawMaterials]: tr('Matérias-primas'),
+  [AssetCategory.PreciousMetals]: tr('Metais preciosos'),
+  [AssetCategory.Vehicles]: tr('Veículos'),
+  [AssetCategory.Business]: tr('Negócio'),
+  [AssetCategory.Other]: tr('Outro'),
 }
 
 export const ASSET_CATEGORY_OPTIONS: { value: AssetCategory; label: string }[] = [
@@ -101,9 +102,9 @@ export function holdingPeriodLabel(acquisitionDate: string | Date, now: Date = n
   const years = Math.floor(months / 12)
   const rem = months % 12
   const parts: string[] = []
-  if (years > 0) parts.push(`${years} ${years === 1 ? 'ano' : 'anos'}`)
-  if (rem > 0) parts.push(`${rem} ${rem === 1 ? 'mês' : 'meses'}`)
-  if (parts.length === 0) return 'Menos de 1 mês'
+  if (years > 0) parts.push(`${years} ${years === 1 ? tr('ano') : tr('anos')}`)
+  if (rem > 0) parts.push(`${rem} ${rem === 1 ? tr('mês') : tr('meses')}`)
+  if (parts.length === 0) return tr('Menos de 1 mês')
   return parts.join(', ')
 }
 

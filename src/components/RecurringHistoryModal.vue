@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LOCALE, tr } from '@/i18n'
 /**
  * "Histórico de valores" de uma recorrente: as versões da mesma série (criadas quando se altera
  * "a partir de um mês"), da mais recente para a mais antiga, com o período em que cada uma valeu.
@@ -22,7 +23,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ close: [] }>()
 
-const fmt = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' })
+const fmt = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR' })
 
 const versions = computed(() => {
   const r = props.recurring
@@ -39,7 +40,7 @@ function ym(year: number, month: number) {
 
 /** "desde dez 2026" / "jan 2026 – nov 2026" (o fim guardado é exclusivo → último mês = fim − 1). */
 function period(v: RecurringTransaction): string {
-  if (v.endYear == null || v.endMonth == null) return `Desde ${ym(v.startYear, v.startMonth)}`
+  if (v.endYear == null || v.endMonth == null) return tr('Desde {0}', [ym(v.startYear, v.startMonth)])
   const last = addMonths({ year: v.endYear, month: v.endMonth }, -1)
   return `${ym(v.startYear, v.startMonth)} – ${ym(last.year, last.month)}`
 }
@@ -52,7 +53,7 @@ function isCurrent(v: RecurringTransaction): boolean {
 <template>
   <BaseModal
     v-if="open"
-    title="Histórico de valores"
+    :title="tr('Histórico de valores')"
     :subtitle="recurring?.description || undefined"
     size="sm"
     @close="emit('close')"
@@ -66,10 +67,10 @@ function isCurrent(v: RecurringTransaction): boolean {
         <span class="history-amount">{{ fmt.format(v.amount) }}</span>
       </li>
     </ul>
-    <p class="hint">As alterações feitas "a partir de um mês" mantêm os meses anteriores com os valores antigos.</p>
+    <p class="hint">{{ tr('As alterações feitas "a partir de um mês" mantêm os meses anteriores com os valores antigos.') }}</p>
 
     <template #footer>
-      <UiButton variant="secondary" @click="emit('close')">Fechar</UiButton>
+      <UiButton variant="secondary" @click="emit('close')">{{ tr('Fechar') }}</UiButton>
     </template>
   </BaseModal>
 </template>

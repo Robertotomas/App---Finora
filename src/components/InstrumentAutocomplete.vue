@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import InstrumentLogo from './InstrumentLogo.vue'
 import { investmentsApi } from '@/api/investments'
@@ -26,9 +27,9 @@ let reqSeq = 0
 type Filter = 'all' | InstrumentType.Stock | InstrumentType.Etf
 const filter = ref<Filter>('all')
 const chips: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'Tudo' },
-  { value: InstrumentType.Stock, label: 'Ações' },
-  { value: InstrumentType.Etf, label: 'ETFs e Fundos' },
+  { value: 'all', label: tr('Tudo') },
+  { value: InstrumentType.Stock, label: tr('Ações##bolsa') },
+  { value: InstrumentType.Etf, label: tr('ETFs e Fundos') },
 ]
 
 function loadRecents(): InstrumentSearchResult[] {
@@ -74,11 +75,11 @@ const sections = computed(() => {
   const s: { title: string; items: InstrumentSearchResult[]; offset: number }[] = []
   let offset = 0
   if (recentList.value.length) {
-    s.push({ title: 'Pesquisas recentes', items: recentList.value, offset })
+    s.push({ title: tr('Pesquisas recentes'), items: recentList.value, offset })
     offset += recentList.value.length
   }
   if (popularList.value.length) {
-    s.push({ title: 'Populares', items: popularList.value, offset })
+    s.push({ title: tr('Populares'), items: popularList.value, offset })
     offset += popularList.value.length
   }
   return s
@@ -141,7 +142,7 @@ onUnmounted(() => {
         v-model="query"
         type="text"
         class="ia-input"
-        placeholder="Pesquisar produto…"
+        :placeholder="tr('Pesquisar produto…')"
         autocomplete="off"
         @input="onInput"
         @keydown.down.prevent="moveActive(1)"
@@ -186,7 +187,7 @@ onUnmounted(() => {
       </template>
 
       <p v-if="isSearching && !loading && displayList.length === 0" class="ia-empty">
-        Sem resultados para “{{ query.trim() }}”
+        {{ tr('Sem resultados para “{0}”', [query.trim()]) }}
       </p>
     </div>
   </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LOCALE, tr } from '@/i18n'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useHouseholdStore } from '@/stores/household'
 import { useSubscriptionStore } from '@/stores/subscription'
@@ -55,7 +56,7 @@ const filteredItems = computed(() => {
 
 function monthLabel(m: number): string {
   const d = new Date(2024, m - 1, 1)
-  const str = d.toLocaleDateString('pt-PT', { month: 'long' })
+  const str = d.toLocaleDateString(LOCALE, { month: 'long' })
   return str.charAt(0).toUpperCase() + str.slice(1)
 }
 
@@ -80,11 +81,11 @@ const monthSelect = computed<string | number>({
   set: (v) => pickMonth(Number(v) || null),
 })
 const yearSelectOptions = computed(() => [
-  { value: 0, label: 'Todos os anos' },
+  { value: 0, label: tr('Todos os anos') },
   ...availableYears.value.map((y) => ({ value: y, label: String(y) })),
 ])
 const monthSelectOptions = computed(() => [
-  { value: 0, label: 'Todos os meses' },
+  { value: 0, label: tr('Todos os meses') },
   ...availableMonths.value.map((m) => ({ value: m, label: monthLabel(m) })),
 ])
 
@@ -100,7 +101,7 @@ const selectedCount = computed(() => filteredItems.value.filter((r) => selectedI
 const allSelected = computed(() => filteredItems.value.length > 0 && selectedCount.value === filteredItems.value.length)
 const someSelected = computed(() => selectedCount.value > 0 && !allSelected.value)
 const downloadSelectedLabel = computed(() =>
-  selectedCount.value === 1 ? 'Descarregar PDF' : 'Descarregar ' + selectedCount.value + ' (.zip)',
+  selectedCount.value === 1 ? tr('Descarregar PDF') : tr('Descarregar {0} (.zip)', [selectedCount.value]),
 )
 
 function toggleRow(id: string) {
@@ -151,10 +152,10 @@ async function downloadSelected() {
     // PDFs já vêm comprimidos: guardar sem recomprimir (level 0) é instantâneo.
     const zipped = zipSync(files, { level: 0 })
     saveBlob(new Blob([zipped], { type: 'application/zip' }), 'finora-relatorios-' + rows.length + '.zip')
-    toast.success(rows.length + ' relatórios descarregados')
+    toast.success(tr('{0} relatórios descarregados', [rows.length]))
     clearSelection()
   } catch {
-    toast.error('Não foi possível descarregar os relatórios. Tente novamente.')
+    toast.error(tr('Não foi possível descarregar os relatórios. Tente novamente.'))
   } finally {
     zipping.value = false
   }
@@ -173,9 +174,9 @@ async function load() {
   } catch (e: unknown) {
     const err = e as { response?: { status?: number; data?: { message?: string } } }
     if (err.response?.status === 403) {
-      error.value = 'Relatórios disponíveis nos planos Pro e Couple.'
+      error.value = tr('Relatórios disponíveis nos planos Pro e Couple.')
     } else {
-      error.value = err.response?.data?.message ?? 'Não foi possível carregar os relatórios.'
+      error.value = err.response?.data?.message ?? tr('Não foi possível carregar os relatórios.')
     }
   } finally {
     loading.value = false
@@ -194,7 +195,7 @@ function closePreview() {
 async function openPreview(row: MonthlyReportListItem) {
   if (reportsLocked.value) return
   closePreview()
-  previewTitle.value = `Pré-visualização — ${formatMonthYear(row)}`
+  previewTitle.value = tr('Pré-visualização — {0}', [formatMonthYear(row)])
   previewOpen.value = true
   previewLoading.value = true
   error.value = null
@@ -202,7 +203,7 @@ async function openPreview(row: MonthlyReportListItem) {
     const blob = await reportsApi.downloadBlob(row.id)
     previewUrl.value = URL.createObjectURL(blob)
   } catch {
-    toast.error('Não foi possível abrir o PDF. Tente novamente.')
+    toast.error(tr('Não foi possível abrir o PDF. Tente novamente.'))
     previewOpen.value = false
   } finally {
     previewLoading.value = false
@@ -215,7 +216,7 @@ async function downloadReport(row: MonthlyReportListItem) {
     const blob = await reportsApi.downloadBlob(row.id)
     saveBlob(blob, reportFileName(row))
   } catch {
-    toast.error('Não foi possível descarregar o PDF. Tente novamente.')
+    toast.error(tr('Não foi possível descarregar o PDF. Tente novamente.'))
   }
 }
 
@@ -231,15 +232,15 @@ async function refreshReportPdf(row: MonthlyReportListItem) {
     const idx = items.value.findIndex((x) => x.id === row.id)
     if (idx >= 0) items.value[idx] = updated
     closePreview()
-    toast.success(`Relatório de ${formatMonthYear(row)} atualizado`)
+    toast.success(tr('Relatório de {0} atualizado', [formatMonthYear(row)]))
   } catch (e: unknown) {
     const err = e as { rateLimited?: boolean; rateLimitMessage?: string; response?: { status?: number; data?: { message?: string } } }
     if (err.rateLimited) {
-      toast.error(err.rateLimitMessage || 'Demasiados pedidos. Tente novamente dentro de 1 minuto.')
+      toast.error(err.rateLimitMessage || tr('Demasiados pedidos. Tente novamente dentro de 1 minuto.'))
     } else if (err.response?.status === 403) {
-      toast.error('Atualizar relatórios está disponível nos planos Pro e Couple.')
+      toast.error(tr('Atualizar relatórios está disponível nos planos Pro e Couple.'))
     } else {
-      toast.error(err.response?.data?.message ?? 'Não foi possível atualizar o PDF.')
+      toast.error(err.response?.data?.message ?? tr('Não foi possível atualizar o PDF.'))
     }
   } finally {
     refreshingId.value = null
@@ -249,14 +250,14 @@ async function refreshReportPdf(row: MonthlyReportListItem) {
 
 function formatMonthYear(row: MonthlyReportListItem): string {
   const d = new Date(row.year, row.month - 1, 1)
-  const str = d.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })
+  const str = d.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })
   return str.charAt(0).toUpperCase() + str.slice(1)
 }
 
 function formatGenerated(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleDateString('pt-PT')
+  return d.toLocaleDateString(LOCALE)
 }
 
 function formatFileSize(bytes: number | null): string {
@@ -300,23 +301,23 @@ onUnmounted(() => {
     <!-- Sem agregado -->
     <EmptyState
       v-else-if="!householdStore.household"
-      title="Ainda não tem um agregado"
-      description="Configure primeiro o seu agregado para receber relatórios mensais."
+      :title="tr('Ainda não tem um agregado')"
+      :description="tr('Configure primeiro o seu agregado para receber relatórios mensais.')"
     >
-      <router-link to="/household" class="link-btn">Configurar agregado</router-link>
+      <router-link to="/household" class="link-btn">{{ tr('Configurar agregado') }}</router-link>
     </EmptyState>
 
     <template v-else>
-      <PageHeader title="Relatórios" />
+      <PageHeader :title="tr('Relatórios')" />
 
       <PlanUpsellCard
         v-if="reportsLocked"
-        title="Receba relatórios mensais automáticos"
-        description="Um resumo claro das suas finanças, gerado automaticamente ao fim de cada mês."
+        :title="tr('Receba relatórios mensais automáticos')"
+        :description="tr('Um resumo claro das suas finanças, gerado automaticamente ao fim de cada mês.')"
         :features="[
-          'Resumo de receitas, despesas e saldo do mês',
-          'Gráficos de evolução e repartição por categoria',
-          'PDF pronto a descarregar e partilhar',
+          tr('Resumo de receitas, despesas e saldo do mês'),
+          tr('Gráficos de evolução e repartição por categoria'),
+          tr('PDF pronto a descarregar e partilhar'),
         ]"
       >
         <template #icon>
@@ -332,8 +333,8 @@ onUnmounted(() => {
         <EmptyState
           v-else-if="items.length === 0"
           class="empty-card"
-          title="Ainda não há relatórios"
-          description="Os relatórios são gerados automaticamente no fim de cada mês. O primeiro aparece aqui assim que o mês fechar."
+          :title="tr('Ainda não há relatórios')"
+          :description="tr('Os relatórios são gerados automaticamente no fim de cada mês. O primeiro aparece aqui assim que o mês fechar.')"
         >
           <template #icon>
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
@@ -343,8 +344,8 @@ onUnmounted(() => {
         <section v-else class="reports-card">
           <header class="reports-card-head">
             <div class="reports-card-text">
-              <h2 class="card-title">Relatórios mensais</h2>
-              <p class="card-subtitle">Alterou movimentos de um mês já fechado? Atualize o PDF para refletir as mudanças.</p>
+              <h2 class="card-title">{{ tr('Relatórios mensais') }}</h2>
+              <p class="card-subtitle">{{ tr('Alterou movimentos de um mês já fechado? Atualize o PDF para refletir as mudanças.') }}</p>
             </div>
             <div class="reports-filters">
               <BaseSelect v-model="yearSelect" :options="yearSelectOptions" class="filter-select" />
@@ -353,10 +354,10 @@ onUnmounted(() => {
           </header>
 
           <!-- Barra de seleção: aparece quando há relatórios selecionados -->
-          <div v-if="canSelect && selectedCount > 0" class="selection-bar" role="region" aria-label="Relatórios selecionados">
-            <span class="selection-count">{{ selectedCount }} {{ selectedCount === 1 ? 'selecionado' : 'selecionados' }}</span>
+          <div v-if="canSelect && selectedCount > 0" class="selection-bar" role="region" :aria-label="tr('Relatórios selecionados')">
+            <span class="selection-count">{{ selectedCount }} {{ selectedCount === 1 ? tr('selecionado') : tr('selecionados') }}</span>
             <div class="selection-actions">
-              <UiButton variant="ghost" size="sm" @click="clearSelection">Limpar</UiButton>
+              <UiButton variant="ghost" size="sm" @click="clearSelection">{{ tr('Limpar') }}</UiButton>
               <UiButton variant="primary" size="sm" :loading="zipping" @click="downloadSelected">
                 <template #icon>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
@@ -369,10 +370,10 @@ onUnmounted(() => {
           <EmptyState
             v-if="filteredItems.length === 0"
             compact
-            title="Nenhum relatório encontrado"
-            description="Não há relatórios para os filtros escolhidos."
+            :title="tr('Nenhum relatório encontrado')"
+            :description="tr('Não há relatórios para os filtros escolhidos.')"
           >
-            <UiButton variant="secondary" size="sm" @click="clearFilters">Limpar filtros</UiButton>
+            <UiButton variant="secondary" size="sm" @click="clearFilters">{{ tr('Limpar filtros') }}</UiButton>
           </EmptyState>
 
           <div v-else class="ui-table-wrap">
@@ -385,13 +386,13 @@ onUnmounted(() => {
                       class="row-check"
                       :checked="allSelected"
                       :indeterminate.prop="someSelected"
-                      aria-label="Selecionar todos"
+                      :aria-label="tr('Selecionar todos')"
                       @change="toggleAll"
                     />
                   </th>
-                  <th>Mês</th>
-                  <th class="col-status">Estado</th>
-                  <th class="num"><span class="sr-only">Ações</span></th>
+                  <th>{{ tr('Mês') }}</th>
+                  <th class="col-status">{{ tr('Estado') }}</th>
+                  <th class="num"><span class="sr-only">{{ tr('Ações') }}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -401,7 +402,7 @@ onUnmounted(() => {
                       type="checkbox"
                       class="row-check"
                       :checked="selectedIds.has(row.id)"
-                      :aria-label="'Selecionar ' + formatMonthYear(row)"
+                      :aria-label="tr('Selecionar {0}', [formatMonthYear(row)])"
                       @change="toggleRow(row.id)"
                     />
                   </td>
@@ -413,31 +414,31 @@ onUnmounted(() => {
                       <div class="report-text">
                         <span class="report-name">{{ formatMonthYear(row) }}</span>
                         <span class="report-meta">
-                          Gerado a {{ formatGenerated(row.generatedAt) }}<template v-if="row.fileSizeBytes"> · PDF, {{ formatFileSize(row.fileSizeBytes) }}</template>
+                          {{ tr('Gerado a {0}', [formatGenerated(row.generatedAt)]) }}<template v-if="row.fileSizeBytes"> {{ tr('· PDF, {0}', [formatFileSize(row.fileSizeBytes)]) }}</template>
                         </span>
                       </div>
                     </div>
                   </td>
                   <td class="col-status">
-                    <span v-if="refreshingId === row.id" class="ui-badge ui-badge--warning">A atualizar</span>
-                    <span v-else class="ui-badge ui-badge--success">Disponível</span>
+                    <span v-if="refreshingId === row.id" class="ui-badge ui-badge--warning">{{ tr('A atualizar') }}</span>
+                    <span v-else class="ui-badge ui-badge--success">{{ tr('Disponível') }}</span>
                   </td>
                   <td class="num">
                     <div class="row-actions">
-                      <button type="button" class="icon-action" title="Ver" :aria-label="'Ver ' + formatMonthYear(row)" @click="openPreview(row)">
+                      <button type="button" class="icon-action" :title="tr('Ver')" :aria-label="tr('Ver {0}', [formatMonthYear(row)])" @click="openPreview(row)">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
                       </button>
                       <button
                         type="button"
                         class="icon-action"
-                        title="Atualizar PDF"
-                        :aria-label="'Atualizar PDF de ' + formatMonthYear(row)"
+                        :title="tr('Atualizar PDF')"
+                        :aria-label="tr('Atualizar PDF de {0}', [formatMonthYear(row)])"
                         :disabled="refreshingId !== null"
                         @click="refreshReportPdf(row)"
                       >
                         <svg :class="{ spinning: refreshingId === row.id }" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></svg>
                       </button>
-                      <button type="button" class="icon-action" title="Descarregar PDF" :aria-label="'Descarregar PDF de ' + formatMonthYear(row)" @click="downloadReport(row)">
+                      <button type="button" class="icon-action" :title="tr('Descarregar PDF')" :aria-label="tr('Descarregar PDF de {0}', [formatMonthYear(row)])" @click="downloadReport(row)">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
                       </button>
                     </div>
@@ -455,8 +456,8 @@ onUnmounted(() => {
       <div v-if="generatingOverlay" class="generating-overlay" role="status" aria-live="polite">
         <div class="generating-panel">
           <span class="spinner" aria-hidden="true" />
-          <p class="generating-title">A gerar relatório…</p>
-          <p class="generating-hint">Isto pode demorar alguns segundos. Não feche nem mude de página.</p>
+          <p class="generating-title">{{ tr('A gerar relatório…') }}</p>
+          <p class="generating-hint">{{ tr('Isto pode demorar alguns segundos. Não feche nem mude de página.') }}</p>
         </div>
       </div>
     </Teleport>
@@ -478,7 +479,7 @@ onUnmounted(() => {
         >
           <div class="pdf-preview-header">
             <h2 id="pdf-preview-title" class="pdf-preview-title">{{ previewTitle }}</h2>
-            <UiButton variant="ghost" size="sm" icon-only aria-label="Fechar pré-visualização" @click="closePreview">
+            <UiButton variant="ghost" size="sm" icon-only :aria-label="tr('Fechar pré-visualização')" @click="closePreview">
               <template #icon>
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
               </template>
@@ -487,13 +488,13 @@ onUnmounted(() => {
           <div class="pdf-preview-body">
             <div v-if="previewLoading" class="preview-inline-loading" role="status">
               <span class="spinner" aria-hidden="true" />
-              <p>A carregar PDF…</p>
+              <p>{{ tr('A carregar PDF…') }}</p>
             </div>
             <iframe
               v-else-if="previewUrl"
               :src="previewUrl"
               class="pdf-preview-iframe"
-              title="Pré-visualização do relatório PDF"
+              :title="tr('Pré-visualização do relatório PDF')"
             />
           </div>
         </div>

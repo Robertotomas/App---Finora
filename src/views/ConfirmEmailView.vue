@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import AppLogo from '@/components/AppLogo.vue'
+import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import AuthShowcase from '@/components/AuthShowcase.vue'
 import { authApi } from '@/api/auth'
 
@@ -20,7 +22,7 @@ const errorMessage = ref('')
 onMounted(async () => {
   if (!token.value) {
     state.value = 'error'
-    errorMessage.value = 'Link inválido. Abra o link mais recente que recebeu por email.'
+    errorMessage.value = tr('Link inválido. Abra o link mais recente que recebeu por email.')
     return
   }
   try {
@@ -31,7 +33,7 @@ onMounted(async () => {
     state.value = 'error'
     errorMessage.value =
       err.response?.data?.message ||
-      'O link é inválido ou expirou. Tente iniciar sessão para receber um novo email de confirmação.'
+      tr('O link é inválido ou expirou. Tente iniciar sessão para receber um novo email de confirmação.')
   }
 })
 
@@ -45,16 +47,17 @@ function goToLogin() {
     <div class="auth-left">
       <div class="auth-brand">
         <AppLogo :size="36" class="auth-brand-img" />
+        <LanguageSwitch class="auth-lang" />
       </div>
       <div class="auth-left-inner">
         <div class="auth-intro">
-          <h1 class="auth-intro-title">Confirmar email</h1>
+          <h1 class="auth-intro-title">{{ tr('Confirmar email') }}</h1>
         </div>
 
         <!-- A confirmar -->
         <div v-if="state === 'loading'" class="auth-state confirm-loading" role="status">
           <span class="confirm-spinner" aria-hidden="true"></span>
-          <p class="auth-state-text">A confirmar o seu email…</p>
+          <p class="auth-state-text">{{ tr('A confirmar o seu email…') }}</p>
         </div>
 
         <!-- Sucesso -->
@@ -63,10 +66,10 @@ function goToLogin() {
             <div class="auth-state-icon" aria-hidden="true">
               <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
             </div>
-            <p class="auth-state-title">Email confirmado</p>
-            <p class="auth-state-text">A sua conta está ativa. Já pode iniciar sessão.</p>
+            <p class="auth-state-title">{{ tr('Email confirmado') }}</p>
+            <p class="auth-state-text">{{ tr('A sua conta está ativa. Já pode iniciar sessão.') }}</p>
           </div>
-          <button type="button" class="auth-btn" @click="goToLogin">Iniciar sessão</button>
+          <button type="button" class="auth-btn" @click="goToLogin">{{ tr('Iniciar sessão') }}</button>
         </template>
 
         <!-- Erro -->
@@ -75,14 +78,14 @@ function goToLogin() {
             <div class="auth-state-icon auth-state-icon--err" aria-hidden="true">
               <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
             </div>
-            <p class="auth-state-title">Não foi possível confirmar</p>
+            <p class="auth-state-title">{{ tr('Não foi possível confirmar') }}</p>
             <p class="auth-state-text">{{ errorMessage }}</p>
           </div>
-          <button type="button" class="auth-btn" @click="goToLogin">Ir para o início de sessão</button>
+          <button type="button" class="auth-btn" @click="goToLogin">{{ tr('Ir para o início de sessão') }}</button>
         </template>
 
         <p class="auth-footer">
-          <RouterLink to="/login">Voltar ao início de sessão</RouterLink>
+          <RouterLink to="/login">{{ tr('Voltar ao início de sessão') }}</RouterLink>
         </p>
       </div>
     </div>

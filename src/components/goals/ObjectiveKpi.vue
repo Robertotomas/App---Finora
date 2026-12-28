@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 /**
  * Indicador do resumo de poupança dos Objetivos: rótulo + (i) com explicação + valor.
  * `negative` pinta o valor a vermelho; `highlight` destaca o valor principal (disponível).
@@ -17,7 +18,7 @@ defineProps<{
   <div class="kpi" :class="{ 'kpi--highlight': highlight }">
     <div class="kpi-head">
       <span class="ui-label">{{ label }}</span>
-      <span class="kpi-info" tabindex="0" role="button" :aria-label="`O que é «${label}»?`">
+      <span class="kpi-info" tabindex="0" role="button" :aria-label="tr('O que é «{0}»?', [label])">
         <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg>
         <span class="kpi-tooltip" role="tooltip">{{ hint }}</span>
       </span>

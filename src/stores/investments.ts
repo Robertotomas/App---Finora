@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { investmentsApi } from '@/api/investments'
@@ -22,7 +23,7 @@ function extractError(e: unknown): string {
     const first = Object.values(err.response.data.errors)[0]
     return Array.isArray(first) ? first[0] : String(first)
   }
-  return 'Ocorreu um erro. Tente novamente.'
+  return tr('Ocorreu um erro. Tente novamente.')
 }
 
 function num(v: number | null | undefined): number | null {

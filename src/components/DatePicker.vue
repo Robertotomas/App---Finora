@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import BaseSelect from './BaseSelect.vue'
 
@@ -19,8 +20,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
-const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
-const WEEKDAYS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']
+const MONTHS = [tr('Janeiro'), tr('Fevereiro'), tr('Março'), tr('Abril'), tr('Maio'), tr('Junho'), tr('Julho'), tr('Agosto'), tr('Setembro'), tr('Outubro'), tr('Novembro'), tr('Dezembro')]
+const WEEKDAYS = [tr('seg'), tr('ter'), tr('qua'), tr('qui'), tr('sex'), tr('sáb'), tr('dom')]
 
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
@@ -253,7 +254,7 @@ onUnmounted(() => {
         @blur="onTypedBlur"
         @keydown.enter.prevent="onTypedBlur"
       />
-      <button type="button" class="dp-cal-btn" :disabled="disabled" title="Abrir calendário" @click.stop="toggle">
+      <button type="button" class="dp-cal-btn" :disabled="disabled" :title="tr('Abrir calendário')" @click.stop="toggle">
         <svg class="dp-cal-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
       </button>
     </div>
@@ -261,7 +262,7 @@ onUnmounted(() => {
     <!-- Modo botão (default): abre o calendário ao clicar -->
     <button v-else type="button" class="dp-trigger" :disabled="disabled" @click.stop="toggle">
       <span class="dp-value" :class="{ 'is-placeholder': !displayLabel }">
-        {{ displayLabel || placeholder || 'Selecione uma data' }}
+        {{ displayLabel || placeholder || tr('Selecione uma data') }}
       </span>
       <svg class="dp-cal-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
     </button>

@@ -18,6 +18,7 @@
  *  - Tema: os componentes usam `useChartTheme()` (reage à classe `dark` no <html>) e incluem
  *    `isDark` na `:key` do gráfico para redesenhar com as cores certas. Sem filtros CSS no canvas.
  */
+import { DECIMAL, LOCALE, tr } from '@/i18n'
 import { PT_GROUPING } from '@/utils/numberFormat'
 
 export function cssVar(name: string, fallback = ''): string {
@@ -207,9 +208,9 @@ export const crosshairPlugin = {
   },
 }
 
-const MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+const MONTHS_SHORT = [tr('jan'), tr('fev'), tr('mar'), tr('abr'), tr('mai'), tr('jun'), tr('jul'), tr('ago'), tr('set'), tr('out'), tr('nov'), tr('dez')]
 /** Rótulos curtos de mês para o eixo X (capitalizados). */
-export const MONTH_LABELS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+export const MONTH_LABELS = [tr('Jan'), tr('Fev'), tr('Mar'), tr('Abr'), tr('Mai'), tr('Jun'), tr('Jul'), tr('Ago'), tr('Set'), tr('Out'), tr('Nov'), tr('Dez')]
 
 /** "2026-10-12" → "12 out 2026" (título do tooltip). */
 export function formatChartDate(iso: string): string {
@@ -222,7 +223,7 @@ export function formatChartDate(iso: string): string {
 
 /** Moeda pt-PT com 2 casas ("1 234,56 €"). */
 export function formatCurrency(v: number, currency = 'EUR'): string {
-  return new Intl.NumberFormat('pt-PT', {
+  return new Intl.NumberFormat(LOCALE, {
     ...PT_GROUPING,
     style: 'currency',
     currency: currency || 'EUR',
@@ -235,7 +236,7 @@ export function formatCurrency(v: number, currency = 'EUR'): string {
 export function formatCompactCurrency(v: number, currency = 'EUR'): string {
   if (!Number.isFinite(v)) return ''
   const abs = Math.abs(v)
-  return new Intl.NumberFormat('pt-PT', {
+  return new Intl.NumberFormat(LOCALE, {
     style: 'currency',
     currency: currency || 'EUR',
     notation: 'compact',
@@ -245,7 +246,7 @@ export function formatCompactCurrency(v: number, currency = 'EUR'): string {
 
 /** Percentagem pt-PT ("12,5%"). */
 export function formatPct(v: number, digits = 1): string {
-  return `${v.toFixed(digits).replace('.', ',')}%`
+  return `${v.toFixed(digits).replace('.', DECIMAL)}%`
 }
 
 /**

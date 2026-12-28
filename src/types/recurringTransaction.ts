@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import type { TransactionType, TransactionCategory, TransactionEntityType } from '@/types/transaction'
 
 export enum RecurringFrequency {
@@ -8,21 +9,21 @@ export enum RecurringFrequency {
 }
 
 export const RECURRING_FREQUENCY_LABELS: Record<RecurringFrequency, string> = {
-  [RecurringFrequency.Monthly]: 'Mensal',
-  [RecurringFrequency.Quarterly]: 'Trimestral',
-  [RecurringFrequency.SemiAnnual]: 'Semestral',
-  [RecurringFrequency.Annual]: 'Anual'
+  [RecurringFrequency.Monthly]: tr('Mensal'),
+  [RecurringFrequency.Quarterly]: tr('Trimestral'),
+  [RecurringFrequency.SemiAnnual]: tr('Semestral'),
+  [RecurringFrequency.Annual]: tr('Anual')
 }
 
 export const MONTH_LABELS: Record<number, string> = {
-  1: 'Janeiro', 2: 'Fevereiro', 3: 'Março', 4: 'Abril',
-  5: 'Maio', 6: 'Junho', 7: 'Julho', 8: 'Agosto',
-  9: 'Setembro', 10: 'Outubro', 11: 'Novembro', 12: 'Dezembro'
+  1: tr('Janeiro'), 2: tr('Fevereiro'), 3: tr('Março'), 4: tr('Abril'),
+  5: tr('Maio'), 6: tr('Junho'), 7: tr('Julho'), 8: tr('Agosto'),
+  9: tr('Setembro'), 10: tr('Outubro'), 11: tr('Novembro'), 12: tr('Dezembro')
 }
 
 const MONTH_LABELS_SHORT: Record<number, string> = {
-  1: 'Jan', 2: 'Fev', 3: 'Mar', 4: 'Abr', 5: 'Mai', 6: 'Jun',
-  7: 'Jul', 8: 'Ago', 9: 'Set', 10: 'Out', 11: 'Nov', 12: 'Dez'
+  1: tr('Jan'), 2: tr('Fev'), 3: tr('Mar'), 4: tr('Abr'), 5: tr('Mai'), 6: tr('Jun'),
+  7: tr('Jul'), 8: tr('Ago'), 9: tr('Set'), 10: tr('Out'), 11: tr('Nov'), 12: tr('Dez')
 }
 
 /** Nº de pagamentos por ano implícito na frequência (12 / 4 / 2 / 1). */
@@ -72,7 +73,7 @@ export function recurringFrequencyDescription(
   r: { frequency: RecurringFrequency; annualMonth?: number | null; dayOfMonth?: number | null }
 ): string {
   const label = RECURRING_FREQUENCY_LABELS[r.frequency]
-  const day = r.dayOfMonth != null ? ` · dia ${r.dayOfMonth}` : ''
+  const day = r.dayOfMonth != null ? tr(' · dia {0}', [r.dayOfMonth]) : ''
   if (r.frequency === RecurringFrequency.Monthly || r.annualMonth == null) return label + day
   return `${label} · ${shortMonthLabel(r.annualMonth)}${day}`
 }

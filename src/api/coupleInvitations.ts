@@ -16,4 +16,8 @@ export const coupleInvitationsApi = {
 
   verifyOtp: (code: string, migratePersonalData: boolean) =>
     api.post<AuthResponse>('/api/couple-invitations/verify-otp', { code, migratePersonalData }),
+
+  // Lembrete para convidar o parceiro (o servidor decide se faz sentido).
+  remind: () =>
+    api.post<void>('/api/couple-invitations/remind'),
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 /** Paginação compacta, alinhada à direita, para o rodapé das tabelas de Movimentos. */
 defineProps<{
   page: number
@@ -11,8 +12,8 @@ const emit = defineEmits<{ prev: []; next: []; go: [page: number] }>()
 </script>
 
 <template>
-  <nav class="pg" aria-label="Paginação">
-    <button type="button" class="pg-btn" :disabled="!canPrev" aria-label="Página anterior" @click="emit('prev')">
+  <nav class="pg" :aria-label="tr('Paginação')">
+    <button type="button" class="pg-btn" :disabled="!canPrev" :aria-label="tr('Página anterior')" @click="emit('prev')">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
     </button>
     <template v-for="(p, i) in pages" :key="i">
@@ -28,7 +29,7 @@ const emit = defineEmits<{ prev: []; next: []; go: [page: number] }>()
         {{ p }}
       </button>
     </template>
-    <button type="button" class="pg-btn" :disabled="!canNext" aria-label="Página seguinte" @click="emit('next')">
+    <button type="button" class="pg-btn" :disabled="!canNext" :aria-label="tr('Página seguinte')" @click="emit('next')">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
     </button>
   </nav>

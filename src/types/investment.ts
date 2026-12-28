@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 export enum InstrumentType {
   Stock = 0,
   Etf = 1,
@@ -5,9 +6,9 @@ export enum InstrumentType {
 }
 
 export const INSTRUMENT_TYPE_LABELS: Record<InstrumentType, string> = {
-  [InstrumentType.Stock]: 'Ação',
-  [InstrumentType.Etf]: 'ETF',
-  [InstrumentType.Other]: 'Outro',
+  [InstrumentType.Stock]: tr('Ação'),
+  [InstrumentType.Etf]: tr('ETF'),
+  [InstrumentType.Other]: tr('Outro'),
 }
 
 export enum InvestmentOperation {
@@ -16,8 +17,8 @@ export enum InvestmentOperation {
 }
 
 export const INVESTMENT_OPERATION_LABELS: Record<InvestmentOperation, string> = {
-  [InvestmentOperation.Buy]: 'Comprar',
-  [InvestmentOperation.Sell]: 'Vender',
+  [InvestmentOperation.Buy]: tr('Comprar'),
+  [InvestmentOperation.Sell]: tr('Vender'),
 }
 
 /** Emissores de ETF mais comuns → domínio da marca (para o logo correto via Logo.dev). */

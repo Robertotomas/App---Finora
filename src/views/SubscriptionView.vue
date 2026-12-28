@@ -1,15 +1,18 @@
 <script setup lang="ts">
+import { LOCALE, tr } from '@/i18n'
 import { PT_GROUPING } from '@/utils/numberFormat'
-import { computed, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { useSubscriptionStore } from '@/stores/subscription'
-import type { BillingInterval, PaidPlan, SubscriptionPlan } from '@/types/subscription'
+import type { BillingInterval, PaidPlan, SubscriptionPlan, WithdrawalOffer } from '@/types/subscription'
 import { coupleInvitationsApi } from '@/api/coupleInvitations'
 import { useAuthStore } from '@/stores/auth'
 import { userFromProfileResponse } from '@/types/auth'
 import { useHouseholdStore } from '@/stores/household'
 import { useNotificationStore } from '@/stores/notifications'
 import UiButton from '@/components/ui/UiButton.vue'
+import BaseModal from '@/components/BaseModal.vue'
+import { subscriptionApi } from '@/api/subscription'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import { useToast } from '@/composables/useToast'
 
@@ -22,8 +25,8 @@ const notificationStore = useNotificationStore()
 const toast = useToast()
 
 const intervalOptions: { value: BillingInterval; label: string }[] = [
-  { value: 'monthly', label: 'Mensal' },
-  { value: 'annual', label: 'Anual' },
+  { value: 'monthly', label: tr('Mensal') },
+  { value: 'annual', label: tr('Anual') },
 ]
 
 const interval = ref<BillingInterval>('monthly')
@@ -40,7 +43,6 @@ const coupleInviteLoading = ref(false)
 const partnerOtp = ref('')
 const partnerMigratePersonalData = ref(true)
 const partnerOtpError = ref('')
-const partnerOtpSuccess = ref('')
 const partnerOtpLoading = ref(false)
 
 interface PlanCard {
@@ -62,42 +64,42 @@ const planCards: PlanCard[] = [
   {
     plan: 'Free',
     title: 'Free',
-    subtitle: 'Para começar',
+    subtitle: tr('Para começar'),
     features: [
-      '1 conta',
-      '1 receita por mês',
-      '5 despesas por mês',
-      'Transferências ilimitadas',
-      'Dashboard com histórico até 6 meses',
-      'Plano mensal e orçamento',
+      tr('1 conta'),
+      tr('1 receita por mês'),
+      tr('5 despesas por mês'),
+      tr('Transferências ilimitadas'),
+      tr('Dashboard com histórico até 6 meses'),
+      tr('Plano mensal e orçamento'),
     ],
   },
   {
     plan: 'Pro',
     title: 'Pro',
-    subtitle: 'Gestão individual completa',
-    preamble: 'Tudo do Free, mais:',
+    subtitle: tr('Gestão individual completa'),
+    preamble: tr('Tudo do Free, mais:'),
     features: [
-      'Contas ilimitadas',
-      'Receitas e despesas ilimitadas',
-      'Movimentos recorrentes',
-      'Investimentos (ações e ETFs) com cotações diárias',
-      'Bens e valores (imóveis, veículos, arte…)',
-      'Objetivos de poupança',
-      'Relatórios mensais automáticos (PDF)',
-      'Dashboard completo com histórico até 5 anos',
+      tr('Contas ilimitadas'),
+      tr('Receitas e despesas ilimitadas'),
+      tr('Movimentos recorrentes'),
+      tr('Investimentos (ações e ETFs) com cotações diárias'),
+      tr('Bens e valores (imóveis, veículos, arte…)'),
+      tr('Objetivos de poupança'),
+      tr('Relatórios mensais automáticos (PDF)'),
+      tr('Dashboard completo com histórico até 5 anos'),
     ],
   },
   {
     plan: 'Couple',
     title: 'Couple',
-    subtitle: 'Finanças a dois, juntos',
-    preamble: 'Tudo do Pro, mais:',
+    subtitle: tr('Finanças a dois, juntos'),
+    preamble: tr('Tudo do Pro, mais:'),
     features: [
-      'Convidar 1 pessoa para o agregado',
-      'Contas e movimentos partilhados',
-      'Responsável por cada movimento e recorrente',
-      'Visão conjunta do orçamento',
+      tr('Convidar 1 pessoa para o agregado'),
+      tr('Contas e movimentos partilhados'),
+      tr('Responsável por cada movimento e recorrente'),
+      tr('Visão conjunta do orçamento'),
     ],
     highlight: true,
   },
@@ -112,12 +114,12 @@ function pricesFor(plan: PaidPlan): { monthly: number; annual: number } {
 }
 
 function formatEuro(cents: number): string {
-  return (cents / 100).toLocaleString('pt-PT', { ...PT_GROUPING, minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'
+  return (cents / 100).toLocaleString(LOCALE, { ...PT_GROUPING, style: 'currency', currency: 'EUR' })
 }
 
 /** Big headline price = per-month figure (annual shows the monthly-equivalent of the yearly charge). */
 function displayPrice(plan: SubscriptionPlan): string {
-  if (plan === 'Free') return '0 €'
+  if (plan === 'Free') return LOCALE === 'pt-PT' ? '0 €' : '€0'
   const prices = pricesFor(plan as PaidPlan)
   const cents = interval.value === 'annual' ? Math.round(prices.annual / 12) : prices.monthly
   return formatEuro(cents)
@@ -126,7 +128,7 @@ function displayPrice(plan: SubscriptionPlan): string {
 /** Sub-line shown under annual prices: total billed per year. */
 function annualNote(plan: SubscriptionPlan): string | null {
   if (plan === 'Free' || interval.value !== 'annual') return null
-  return `Faturação anual de ${formatEuro(pricesFor(plan as PaidPlan).annual)}`
+  return tr('Faturação anual de {0}', [formatEuro(pricesFor(plan as PaidPlan).annual)])
 }
 
 function isCurrent(plan: SubscriptionPlan): boolean {
@@ -143,10 +145,10 @@ function isFeatured(card: { plan: SubscriptionPlan; highlight?: boolean }): bool
 }
 
 function buttonLabel(plan: SubscriptionPlan): string {
-  if (redirecting.value === plan) return 'A redirecionar…'
-  if (isCurrent(plan)) return plan === 'Free' ? 'Plano atual' : 'Gerir subscrição'
-  if (plan === 'Free') return 'Mudar para Free'
-  return `Escolher ${plan}`
+  if (redirecting.value === plan) return tr('A redirecionar…')
+  if (isCurrent(plan)) return plan === 'Free' || !subscriptionStore.canManageBilling ? tr('Plano atual') : tr('Gerir subscrição')
+  if (plan === 'Free') return tr('Mudar para Free')
+  return tr('Escolher {0}', [plan])
 }
 
 /** Estilo do botão: atual / descer para Free = secundário, subir = verde cheio. */
@@ -155,11 +157,15 @@ function buttonVariant(plan: SubscriptionPlan): 'primary' | 'secondary' {
   return 'primary'
 }
 
-// "Aceitar convite" fica recolhido por baixo dos planos (só interessa a quem recebeu um código).
 const inviteOpen = ref(false)
+function openInviteCode() {
+  partnerOtp.value = ''
+  partnerOtpError.value = ''
+  inviteOpen.value = true
+}
 
 function buttonDisabled(plan: SubscriptionPlan): boolean {
-  if (redirecting.value !== null || portalLoading.value) return true
+  if (redirecting.value !== null || portalLoading.value || !subscriptionStore.canManageBilling) return true
   return isCurrent(plan) && plan === 'Free'
 }
 
@@ -186,6 +192,48 @@ async function selectPlan(plan: SubscriptionPlan) {
   }
 }
 
+/* ── Livre resolução: desistir nos primeiros 14 dias, com reembolso total ── */
+const withdrawal = ref<WithdrawalOffer | null>(null)
+const withdrawOpen = ref(false)
+const withdrawing = ref(false)
+const withdrawError = ref('')
+
+const withdrawalAmount = computed(() => formatEuro(withdrawal.value?.amountCents ?? 0))
+const withdrawalDeadline = computed(() =>
+  withdrawal.value?.deadline
+    ? new Date(withdrawal.value.deadline + 'T00:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })
+    : '',
+)
+
+async function loadWithdrawal() {
+  withdrawal.value = null
+  if (subscriptionStore.isFree || !subscriptionStore.canManageBilling) return
+  try {
+    const { data } = await subscriptionApi.getWithdrawal()
+    withdrawal.value = data.eligible ? data : null
+  } catch {
+    /* o cartão só aparece quando se consegue confirmar o prazo */
+  }
+}
+
+async function confirmWithdrawal() {
+  withdrawing.value = true
+  withdrawError.value = ''
+  try {
+    const { data } = await subscriptionApi.withdraw()
+    withdrawOpen.value = false
+    withdrawal.value = null
+    checkoutNoticeKind.value = 'info'
+    checkoutNotice.value = tr('Desistência confirmada. Vamos devolver {0} e enviámos-lhe um email com o comprovativo.', [formatEuro(data.amountCents)])
+    await subscriptionStore.fetchSubscription()
+  } catch (e: unknown) {
+    const err = e as { rateLimitMessage?: string; response?: { data?: { message?: string } } }
+    withdrawError.value = err.response?.data?.message ?? err.rateLimitMessage ?? tr('Não foi possível concluir a desistência. Tente novamente.')
+  } finally {
+    withdrawing.value = false
+  }
+}
+
 function openInvite() {
   coupleInviteError.value = ''
   coupleInviteEmail.value = ''
@@ -199,18 +247,18 @@ function isValidEmail(email: string): boolean {
 async function confirmCoupleInvite() {
   coupleInviteError.value = ''
   const email = coupleInviteEmail.value.trim()
-  if (!email) { coupleInviteError.value = 'Indique um email válido para o convite.'; return }
-  if (!isValidEmail(email)) { coupleInviteError.value = 'O email do convite parece inválido.'; return }
+  if (!email) { coupleInviteError.value = tr('Indique um email válido para o convite.'); return }
+  if (!isValidEmail(email)) { coupleInviteError.value = tr('O email do convite parece inválido.'); return }
   coupleInviteLoading.value = true
   try {
     await coupleInvitationsApi.create(email)
     await subscriptionStore.fetchSubscription()
     try { await householdStore.fetchHousehold() } catch { /* */ }
     coupleInviteOpen.value = false
-    toast.success('Convite enviado')
+    toast.success(tr('Convite enviado'))
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } } }
-    coupleInviteError.value = err.response?.data?.message ?? 'Não foi possível enviar o convite.'
+    coupleInviteError.value = err.response?.data?.message ?? tr('Não foi possível enviar o convite.')
   } finally {
     coupleInviteLoading.value = false
   }
@@ -218,10 +266,9 @@ async function confirmCoupleInvite() {
 
 async function submitPartnerOtp() {
   partnerOtpError.value = ''
-  partnerOtpSuccess.value = ''
   const code = partnerOtp.value.trim().replace(/\s/g, '')
   if (code.length !== 6 || !/^\d{6}$/.test(code)) {
-    partnerOtpError.value = 'Indique o código de 6 dígitos enviado por email.'
+    partnerOtpError.value = tr('Indique o código de 6 dígitos enviado por email.')
     return
   }
   partnerOtpLoading.value = true
@@ -229,12 +276,12 @@ async function submitPartnerOtp() {
     const { data } = await coupleInvitationsApi.verifyOtp(code, partnerMigratePersonalData.value)
     partnerOtp.value = ''
     authStore.setAuth(data.accessToken, userFromProfileResponse(data.user))
-    partnerOtpSuccess.value = 'Conta associada ao agregado do convite.'
-    toast.success(partnerOtpSuccess.value)
+    inviteOpen.value = false
+    toast.success(tr('Conta associada ao agregado do convite.'))
     await Promise.all([subscriptionStore.fetchSubscription(), householdStore.fetchHousehold(), notificationStore.fetchUnreadCount()])
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } } }
-    partnerOtpError.value = err.response?.data?.message ?? 'Código inválido ou expirado.'
+    partnerOtpError.value = err.response?.data?.message ?? tr('Código inválido ou expirado.')
   } finally {
     partnerOtpLoading.value = false
   }
@@ -247,6 +294,23 @@ function cancelCoupleInvite() {
   coupleInviteLoading.value = false
 }
 
+// Link do email de convite (?invite=code): abre logo a janela. O parâmetro só sai do URL ao fechá-la,
+// para sobreviver à recarga que aplica o idioma da conta depois do login.
+if (route.query.invite === 'code') openInviteCode()
+// Notificação "convide o seu parceiro" (?invite=partner)
+if (route.query.invite === 'partner') openInvite()
+watch([inviteOpen, coupleInviteOpen], ([code, partner]) => {
+  if (!code && !partner && route.query.invite) router.replace({ query: {} })
+})
+
+// Ativou o Couple e sai sem convidar ninguém → fica um lembrete no sino.
+onBeforeRouteLeave(() => {
+  if (!subscriptionStore.canInvite || householdStore.isCouple) return
+  coupleInvitationsApi.remind()
+    .then(() => notificationStore.fetchUnreadCount())
+    .catch(() => { /* o servidor volta a tentar sozinho */ })
+})
+
 onMounted(async () => {
   subscriptionStore.fetchPlans()
 
@@ -258,26 +322,27 @@ onMounted(async () => {
   const checkout = route.query.checkout
   if (checkout === 'success') {
     checkoutNoticeKind.value = 'info'
-    checkoutNotice.value = 'Pagamento concluído. A ativar o seu plano…'
+    checkoutNotice.value = tr('Pagamento concluído. A ativar o seu plano…')
     await subscriptionStore.syncFromStripe()
     try { await householdStore.fetchHousehold() } catch { /* */ }
     if (subscriptionStore.plan !== 'Free') {
       checkoutNoticeKind.value = 'info'
-      checkoutNotice.value = 'Plano ativado com sucesso!'
+      checkoutNotice.value = tr('Plano ativado com sucesso!')
     } else {
       // Pagou mas o plano ainda não confirmou (subscrição incompleta/em processamento).
       checkoutNoticeKind.value = 'error'
-      checkoutNotice.value = 'Não foi possível confirmar a subscrição. Se o pagamento foi efetuado, aguarde um momento e atualize a página.'
+      checkoutNotice.value = tr('Não foi possível confirmar a subscrição. Se o pagamento foi efetuado, aguarde um momento e atualize a página.')
     }
   } else if (checkout === 'cancel') {
     checkoutNoticeKind.value = 'error'
-    checkoutNotice.value = 'Subscrição não concluída. Não foi efetuada nenhuma cobrança.'
+    checkoutNotice.value = tr('Subscrição não concluída. Não foi efetuada nenhuma cobrança.')
   }
 
   if (checkout) {
     // Clean the query so a refresh doesn't re-trigger the notice.
     router.replace({ query: {} })
   }
+  loadWithdrawal()
 })
 </script>
 
@@ -289,33 +354,45 @@ onMounted(async () => {
         <template #icon>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
         </template>
-        Voltar
+        {{ tr('Voltar') }}
       </UiButton>
     </header>
 
     <div class="sub-content">
       <!-- Hero -->
       <div class="hero">
-        <h1 class="hero-title">Planos que crescem consigo</h1>
-        <p class="hero-subtitle">Comece grátis e mude de plano quando quiser. Cancele a qualquer momento.</p>
+        <h1 class="hero-title">{{ tr('Planos que crescem consigo') }}</h1>
+        <p class="hero-subtitle">{{ tr('Comece grátis e mude de plano quando quiser. Cancele a qualquer momento.') }}</p>
       </div>
 
       <div v-if="subscriptionStore.error" class="banner banner--error" role="alert">{{ subscriptionStore.error }}</div>
       <div v-if="checkoutNotice" class="banner" :class="checkoutNoticeKind === 'error' ? 'banner--error' : 'banner--info'" role="status">{{ checkoutNotice }}</div>
 
+      <!-- Convite recebido: por cima dos planos, para se ver sem scroll (também no telemóvel) -->
+      <section v-if="!householdStore.isCouple && !isCurrent('Couple')" class="code-bar">
+        <span class="code-bar-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+        </span>
+        <p class="code-bar-text">
+          <strong>{{ tr('Recebeu um convite?') }}</strong>
+          {{ tr('Junte-se ao agregado com o código que recebeu por email.') }}
+        </p>
+        <UiButton variant="secondary" class="code-bar-btn" @click="openInviteCode">{{ tr('Introduzir código') }}</UiButton>
+      </section>
+
       <!-- Billing interval toggle -->
       <div class="interval-row">
-        <SegmentedControl v-model="interval" :options="intervalOptions" aria-label="Periodicidade" />
-        <span class="ui-badge ui-badge--brand">2 meses grátis no anual</span>
+        <SegmentedControl v-model="interval" :options="intervalOptions" :aria-label="tr('Periodicidade')" />
+        <span class="ui-badge ui-badge--brand">{{ tr('2 meses grátis no anual') }}</span>
       </div>
 
       <!-- Invite partner (only when already on a paid Couple plan) -->
       <section v-if="subscriptionStore.canInvite" class="invite-cta">
         <div>
-          <h2 class="invite-cta-title">Tem o plano Couple</h2>
-          <p class="invite-cta-text">Convide o seu parceiro para partilharem contas, movimentos e orçamento.</p>
+          <h2 class="invite-cta-title">{{ tr('Tem o plano Couple') }}</h2>
+          <p class="invite-cta-text">{{ tr('Convide o seu parceiro para partilharem contas, movimentos e orçamento.') }}</p>
         </div>
-        <UiButton @click="openInvite">Convidar parceiro</UiButton>
+        <UiButton @click="openInvite">{{ tr('Convidar parceiro') }}</UiButton>
       </section>
 
       <!-- Plans grid -->
@@ -330,14 +407,14 @@ onMounted(async () => {
             <div class="plan-head">
               <h2 class="plan-name">{{ card.title }}</h2>
               <div class="plan-badges">
-                <span v-if="isCurrent(card.plan)" class="ui-badge ui-badge--success">Plano atual</span>
-                <span v-else-if="card.highlight" class="ui-badge ui-badge--brand">Recomendado</span>
+                <span v-if="isCurrent(card.plan)" class="ui-badge ui-badge--success">{{ tr('Plano atual') }}</span>
+                <span v-else-if="card.highlight" class="ui-badge ui-badge--brand">{{ tr('Recomendado') }}</span>
               </div>
             </div>
             <p class="plan-subtitle">{{ card.subtitle }}</p>
             <p class="plan-price">
               <span class="plan-price-value">{{ displayPrice(card.plan) }}</span>
-              <span class="plan-price-period">/mês</span>
+              <span class="plan-price-period">{{ tr('/mês') }}</span>
             </p>
             <p class="plan-annual-note">{{ annualNote(card.plan) ?? ' ' }}</p>
 
@@ -365,47 +442,66 @@ onMounted(async () => {
         </article>
       </div>
 
-      <!-- Aceitar convite (recolhido: só interessa a quem recebeu um código) -->
-      <div class="invite-toggle-wrap">
-        <button type="button" class="invite-toggle" :aria-expanded="inviteOpen" @click="inviteOpen = !inviteOpen">
-          Recebeu um código de convite?
-        </button>
-      </div>
-      <section v-if="inviteOpen" class="otp-card">
-        <div class="otp-left">
-          <div class="otp-icon-wrap" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-          </div>
-          <div>
-            <h2 class="otp-title">Aceitar convite</h2>
-            <p class="otp-text">Já tinha conta e recebeu um código por email? Introduza-o para se juntar ao agregado.</p>
-          </div>
+      <p v-if="!subscriptionStore.canManageBilling" class="billing-owner-note">
+        {{ tr('A subscrição é gerida por quem a paga.') }}
+      </p>
+
+      <!-- Livre resolução (só durante os 14 dias) -->
+      <section v-if="withdrawal" class="invite-cta withdraw-card">
+        <div>
+          <h2 class="invite-cta-title">{{ tr('Mudou de ideias?') }}</h2>
+          <p class="invite-cta-text">{{ tr('Pode desistir da subscrição até {0} e recebe de volta tudo o que pagou ({1}).', [withdrawalDeadline, withdrawalAmount]) }}</p>
         </div>
-        <div class="otp-right">
-          <div class="otp-row">
-            <input
-              v-model="partnerOtp"
-              type="text"
-              inputmode="numeric"
-              maxlength="6"
-              class="otp-input"
-              placeholder="000000"
-              :disabled="partnerOtpLoading"
-              aria-label="Código de 6 dígitos"
-            />
-            <UiButton :loading="partnerOtpLoading" @click="submitPartnerOtp">
-              {{ partnerOtpLoading ? 'A validar…' : 'Validar' }}
-            </UiButton>
-          </div>
-          <label class="otp-migrate">
-            <input v-model="partnerMigratePersonalData" type="checkbox" :disabled="partnerOtpLoading" />
-            <span>Levar os meus dados para o agregado</span>
-          </label>
-          <p v-if="partnerOtpError" class="otp-msg otp-msg--error">{{ partnerOtpError }}</p>
-          <p v-if="partnerOtpSuccess" class="otp-msg otp-msg--ok">{{ partnerOtpSuccess }}</p>
-        </div>
+        <UiButton variant="secondary" @click="withdrawOpen = true">{{ tr('Desistir da subscrição') }}</UiButton>
       </section>
+      <BaseModal v-if="withdrawOpen" :title="tr('Desistir da subscrição')" size="sm" @close="withdrawOpen = false">
+        <ul class="withdraw-list">
+          <li>{{ tr('Devolvemos {0} para o meio de pagamento que usou.', [withdrawalAmount]) }}</li>
+          <li>{{ tr('O plano {0} termina já e passa ao plano Free.', [subscriptionStore.plan]) }}</li>
+          <li>{{ tr('Os seus dados não são apagados.') }}</li>
+        </ul>
+        <p v-if="withdrawError" class="otp-msg otp-msg--error" role="alert">{{ withdrawError }}</p>
+        <template #footer>
+          <UiButton variant="secondary" :disabled="withdrawing" @click="withdrawOpen = false">{{ tr('Manter a subscrição') }}</UiButton>
+          <UiButton variant="danger" :loading="withdrawing" @click="confirmWithdrawal">{{ tr('Confirmar desistência') }}</UiButton>
+        </template>
+      </BaseModal>
     </div>
+
+    <!-- Aceitar convite (faixa por cima dos planos) -->
+    <BaseModal
+      v-if="inviteOpen"
+      :title="tr('Aceitar convite')"
+      :subtitle="tr('Introduza o código que recebeu por email para se juntar ao agregado.')"
+      size="sm"
+      @close="inviteOpen = false"
+    >
+      <form id="invite-code-form" @submit.prevent="submitPartnerOtp">
+        <input
+          v-model="partnerOtp"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          class="otp-input"
+          placeholder="000000"
+          :disabled="partnerOtpLoading"
+          :aria-label="tr('Código de 6 dígitos')"
+        />
+        <label class="otp-migrate">
+          <input v-model="partnerMigratePersonalData" type="checkbox" :disabled="partnerOtpLoading" />
+          <span>{{ tr('Levar os meus dados para o agregado') }}</span>
+        </label>
+        <p v-if="!subscriptionStore.isFree" class="otp-msg">{{ tr('Ao juntar-se, a sua subscrição atual ({0}) é cancelada e devolvemos-lhe a parte que ainda não usou.', [subscriptionStore.plan]) }}</p>
+        <p v-if="partnerOtpError" class="otp-msg otp-msg--error" role="alert">{{ partnerOtpError }}</p>
+      </form>
+      <template #footer>
+        <UiButton variant="secondary" :disabled="partnerOtpLoading" @click="inviteOpen = false">{{ tr('Cancelar') }}</UiButton>
+        <UiButton type="submit" form="invite-code-form" :loading="partnerOtpLoading">
+          {{ partnerOtpLoading ? tr('A validar…') : tr('Validar') }}
+        </UiButton>
+      </template>
+    </BaseModal>
 
     <!-- Couple invite modal -->
     <div
@@ -417,28 +513,27 @@ onMounted(async () => {
       @click.self="cancelCoupleInvite"
     >
       <div class="modal-card">
-        <h2 id="couple-invite-title" class="modal-title">Convidar parceiro</h2>
+        <h2 id="couple-invite-title" class="modal-title">{{ tr('Convidar parceiro') }}</h2>
         <p class="modal-text">
-          Introduza o email da pessoa que quer convidar para o seu agregado <strong>Couple</strong>.
-          Ela recebe um convite por email para se juntar.
+          {{ tr('Introduza o email da pessoa que quer convidar para o seu agregado') }} <strong>Couple</strong>{{ tr('. Ela recebe um convite por email para se juntar.') }}
         </p>
         <label class="field">
-          <span class="field-label">Email do convidado</span>
+          <span class="field-label">{{ tr('Email do convidado') }}</span>
           <input
             v-model="coupleInviteEmail"
             type="email"
             class="field-input"
             :class="{ 'field-input--error': coupleInviteError }"
-            placeholder="email@exemplo.com"
+            :placeholder="tr('email@exemplo.com')"
             autocomplete="email"
             :disabled="coupleInviteLoading"
           />
         </label>
         <p v-if="coupleInviteError" class="field-error">{{ coupleInviteError }}</p>
         <div class="modal-actions">
-          <UiButton variant="secondary" :disabled="coupleInviteLoading" @click="cancelCoupleInvite">Cancelar</UiButton>
+          <UiButton variant="secondary" :disabled="coupleInviteLoading" @click="cancelCoupleInvite">{{ tr('Cancelar') }}</UiButton>
           <UiButton :loading="coupleInviteLoading" @click="confirmCoupleInvite">
-            {{ coupleInviteLoading ? 'A confirmar…' : 'Confirmar' }}
+            {{ coupleInviteLoading ? tr('A confirmar…') : tr('Confirmar') }}
           </UiButton>
         </div>
       </div>
@@ -447,6 +542,23 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.withdraw-card {
+  margin-top: var(--space-6);
+}
+.billing-owner-note {
+  margin: var(--space-6) 0 0;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.withdraw-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--color-text-secondary);
+}
+
 .sub-page {
   min-height: 100vh;
   background: var(--color-bg);
@@ -682,93 +794,57 @@ onMounted(async () => {
 }
 
 /* ── Aceitar convite ── */
-.invite-toggle-wrap {
-  text-align: center;
-  margin: 0 0 var(--space-4);
-}
-
-.invite-toggle {
-  border: none;
-  background: none;
-  padding: var(--space-1) var(--space-2);
-  font-family: inherit;
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-  color: var(--color-primary-text);
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.invite-toggle:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-  border-radius: var(--radius-sm);
-}
-
-.otp-card {
-  max-width: 860px;
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-6);
+.code-bar {
   display: flex;
   align-items: center;
-  gap: var(--space-6);
-  background: var(--color-surface);
+  gap: var(--space-3);
+  max-width: 720px;
+  margin: 0 auto var(--space-6);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
-
-.otp-left {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  flex: 1;
-  min-width: 0;
-}
-
-.otp-icon-wrap {
-  display: flex;
+.code-bar-icon {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--color-primary-soft);
   color: var(--color-primary-text);
 }
-
-.otp-title {
+.code-bar-text {
   margin: 0;
-  font-size: var(--text-md);
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.code-bar-text strong {
+  display: block;
+  font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   color: var(--color-text-strong);
 }
-
-.otp-text {
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-sm);
-  line-height: 1.45;
-  color: var(--color-text-muted);
-}
-
-.otp-right {
-  flex-shrink: 0;
-}
-
-.otp-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
+@media (max-width: 480px) {
+  .code-bar {
+    flex-wrap: wrap;
+  }
+  .code-bar-btn {
+    width: 100%;
+  }
 }
 
 .otp-input {
-  width: 8.5rem;
-  height: 40px;
+  width: 100%;
+  height: 44px;
+  text-align: center;
   padding: 0 var(--space-3);
-  letter-spacing: 0.25em;
-  font-size: var(--text-md);
+  letter-spacing: 0.4em;
+  font-size: var(--text-lg);
   font-family: inherit;
   font-variant-numeric: tabular-nums;
   border-radius: var(--radius-sm);
@@ -788,8 +864,8 @@ onMounted(async () => {
   display: flex;
   gap: var(--space-2);
   align-items: center;
-  margin: var(--space-2) 0 0;
-  font-size: var(--text-xs);
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
   cursor: pointer;
 }
@@ -805,7 +881,6 @@ onMounted(async () => {
 }
 
 .otp-msg--error { color: var(--color-danger); }
-.otp-msg--ok { color: var(--color-primary-text); }
 
 /* ── Modal ── */
 .modal-overlay {
@@ -914,12 +989,6 @@ onMounted(async () => {
   .sub-content { padding: 0 var(--space-4) var(--space-10); }
   .hero { padding-top: var(--space-8); }
   .hero-title { font-size: var(--text-xl); }
-  .otp-card {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-4);
-    padding: var(--space-5);
-  }
   .plan-card { padding: var(--space-5); }
   .plan-card--featured { padding: calc(var(--space-5) - 1px); }
 }

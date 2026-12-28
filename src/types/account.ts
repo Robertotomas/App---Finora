@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 export enum AccountType {
   Bank = 0,
   Cash = 1,
@@ -8,12 +9,12 @@ export enum AccountType {
 }
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
-  [AccountType.Bank]: 'Banco',
-  [AccountType.Cash]: 'Dinheiro',
-  [AccountType.CreditCard]: 'Cartão de Crédito',
-  [AccountType.Savings]: 'Poupança',
-  [AccountType.Investment]: 'Investimento',
-  [AccountType.Other]: 'Outro'
+  [AccountType.Bank]: tr('Banco'),
+  [AccountType.Cash]: tr('Dinheiro'),
+  [AccountType.CreditCard]: tr('Cartão de Crédito'),
+  [AccountType.Savings]: tr('Poupança'),
+  [AccountType.Investment]: tr('Investimento'),
+  [AccountType.Other]: tr('Outro')
 }
 
 export interface Account {

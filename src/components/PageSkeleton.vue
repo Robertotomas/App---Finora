@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 /**
  * Esqueleto de carregamento: mostra a forma do conteúdo a cinza (com brilho a passar) enquanto os
  * dados chegam, em vez de um spinner com "A carregar…". Variantes:
@@ -14,7 +15,7 @@ withDefaults(defineProps<{ variant?: 'table' | 'cards' | 'hero' | 'dashboard'; r
 </script>
 
 <template>
-  <div class="sk" :class="`sk--${variant}`" role="status" aria-live="polite" aria-label="A carregar">
+  <div class="sk" :class="`sk--${variant}`" role="status" aria-live="polite" :aria-label="tr('A carregar')">
     <!-- Cabeçalho da página (só no dashboard, cujo overlay tapa também o PageHeader) -->
     <div v-if="variant === 'dashboard'" class="sk-head">
       <div class="sk-line sk-w-15 sk-h-lg" />

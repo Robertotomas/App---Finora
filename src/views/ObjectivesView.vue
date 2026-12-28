@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DECIMAL, LOCALE, tr } from '@/i18n'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -63,23 +64,23 @@ const statTooltips = computed(() =>
   isCouple.value
     ? {
         savings:
-          'Receitas − Despesas\nTotal que pouparam desde o início até ao último mês.\nPode ser negativo se as despesas forem superiores às receitas.',
+          tr('Receitas − Despesas\nTotal que pouparam desde o início até ao último mês.\nPode ser negativo se as despesas forem superiores às receitas.'),
         reserved:
-          'Valor reservado para objetivos concluídos mas ainda não liquidados. Não está disponível para outros objetivos.',
+          tr('Valor reservado para objetivos concluídos mas ainda não liquidados. Não está disponível para outros objetivos.'),
         invested:
-          'Depósitos na corretora debitados de uma conta. É poupança que já foi investida, por isso não está disponível para objetivos.',
+          tr('Depósitos na corretora debitados de uma conta. É poupança que já foi investida, por isso não está disponível para objetivos.'),
         available:
-          'Poupança disponível para distribuir pelos objetivos ativos, depois de descontado o valor reservado e o enviado para investimentos.',
+          tr('Poupança disponível para distribuir pelos objetivos ativos, depois de descontado o valor reservado e o enviado para investimentos.'),
       }
     : {
         savings:
-          'Receitas − Despesas\nTotal que poupou desde o início até ao último mês.\nPode ser negativo se as despesas forem superiores às receitas.',
+          tr('Receitas − Despesas\nTotal que poupou desde o início até ao último mês.\nPode ser negativo se as despesas forem superiores às receitas.'),
         reserved:
-          'Valor reservado para objetivos concluídos mas ainda não liquidados. Não está disponível para outros objetivos.',
+          tr('Valor reservado para objetivos concluídos mas ainda não liquidados. Não está disponível para outros objetivos.'),
         invested:
-          'Depósitos na corretora debitados de uma conta. É poupança que já foi investida, por isso não está disponível para objetivos.',
+          tr('Depósitos na corretora debitados de uma conta. É poupança que já foi investida, por isso não está disponível para objetivos.'),
         available:
-          'Poupança disponível para distribuir pelos objetivos ativos, depois de descontado o valor reservado e o enviado para investimentos.',
+          tr('Poupança disponível para distribuir pelos objetivos ativos, depois de descontado o valor reservado e o enviado para investimentos.'),
       },
 )
 
@@ -219,7 +220,7 @@ async function loadOverview() {
     overview.value = distributeLocalSavings(normalizeOverview(data))
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } }; message?: string }
-    error.value = err.response?.data?.message || err.message || 'Não foi possível carregar os objetivos.'
+    error.value = err.response?.data?.message || err.message || tr('Não foi possível carregar os objetivos.')
   } finally {
     loading.value = false
   }
@@ -241,7 +242,7 @@ watch(
 async function submitForm() {
   if (objectivesLocked.value) return
   if (!formName.value.trim() || !formTarget.value || formTarget.value <= 0) {
-    error.value = 'Indique um nome e um valor alvo superior a zero.'
+    error.value = tr('Indique um nome e um valor alvo superior a zero.')
     return
   }
 
@@ -259,7 +260,7 @@ async function submitForm() {
       }
       const { data } = await objectivesApi.update(editingId.value, payload)
       overview.value = distributeLocalSavings(normalizeOverview(data))
-      toast.success('Objetivo atualizado')
+      toast.success(tr('Objetivo atualizado'))
     } else {
       const payload: CreateSavingsObjectiveRequest = {
         name: formName.value.trim(),
@@ -268,12 +269,12 @@ async function submitForm() {
       }
       const { data } = await objectivesApi.create(payload)
       overview.value = distributeLocalSavings(normalizeOverview(data))
-      toast.success('Objetivo criado')
+      toast.success(tr('Objetivo criado'))
     }
     resetForm()
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } }; message?: string }
-    error.value = err.response?.data?.message || err.message || 'Não foi possível guardar o objetivo.'
+    error.value = err.response?.data?.message || err.message || tr('Não foi possível guardar o objetivo.')
   } finally {
     saving.value = false
   }
@@ -287,10 +288,10 @@ async function finalizeObjective(item: SavingsObjectiveActive) {
     const { data } = await objectivesApi.finalize(item.id)
     overview.value = distributeLocalSavings(normalizeOverview(data))
     sectionFilter.value = 'all'
-    toast.success(`«${item.name}» marcado como concluído`)
+    toast.success(tr('«{0}» marcado como concluído', [item.name]))
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } }; message?: string }
-    error.value = err.response?.data?.message || err.message || 'Não foi possível concluir o objetivo.'
+    error.value = err.response?.data?.message || err.message || tr('Não foi possível concluir o objetivo.')
   } finally {
     saving.value = false
   }
@@ -315,17 +316,17 @@ async function confirmDeleteObjective() {
     overview.value = distributeLocalSavings(normalizeOverview(data))
     if (editingId.value === id) resetForm()
     objectiveToDelete.value = null
-    toast.success('Objetivo eliminado')
+    toast.success(tr('Objetivo eliminado'))
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } }; message?: string }
-    error.value = err.response?.data?.message || err.message || 'Não foi possível eliminar o objetivo.'
+    error.value = err.response?.data?.message || err.message || tr('Não foi possível eliminar o objetivo.')
   } finally {
     saving.value = false
   }
 }
 
 function formatCurrency(value: number): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING,
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING,
     style: 'currency',
     currency: 'EUR',
     minimumFractionDigits: 2,
@@ -333,38 +334,38 @@ function formatCurrency(value: number): string {
 }
 
 const filterOptions = computed(() => [
-  { value: 'all' as SectionFilter, label: 'Todos', count: activeObjectives.value.length + historyObjectives.value.length },
-  { value: 'active' as SectionFilter, label: 'Ativos', count: activeObjectives.value.length },
-  { value: 'history' as SectionFilter, label: 'Concluídos', count: historyObjectives.value.length },
+  { value: 'all' as SectionFilter, label: tr('Todos'), count: activeObjectives.value.length + historyObjectives.value.length },
+  { value: 'active' as SectionFilter, label: tr('Ativos##estado'), count: activeObjectives.value.length },
+  { value: 'history' as SectionFilter, label: tr('Concluídos'), count: historyObjectives.value.length },
 ])
 
 function activeActions(goal: SavingsObjectiveActive): ActionMenuItem[] {
   return [
-    { label: 'Editar', disabled: saving.value, onSelect: () => openEditForm(goal) },
+    { label: tr('Editar'), disabled: saving.value, onSelect: () => openEditForm(goal) },
     {
-      label: 'Marcar como concluído',
+      label: tr('Marcar como concluído'),
       disabled: saving.value || !goal.canFinalize,
       onSelect: () => finalizeObjective(goal),
     },
-    { label: 'Eliminar', danger: true, disabled: saving.value, onSelect: () => openDeleteObjective(goal) },
+    { label: tr('Eliminar'), danger: true, disabled: saving.value, onSelect: () => openDeleteObjective(goal) },
   ]
 }
 
 function historyActions(item: SavingsObjectiveHistory): ActionMenuItem[] {
   return [
-    { label: 'Eliminar', danger: true, disabled: saving.value, onSelect: () => openDeleteObjective(item) },
+    { label: tr('Eliminar'), danger: true, disabled: saving.value, onSelect: () => openDeleteObjective(item) },
   ]
 }
 
 function formatPercent(value: number): string {
-  return `${value.toFixed(1).replace('.', ',')}%`
+  return `${value.toFixed(1).replace('.', DECIMAL)}%`
 }
 
 function formatDate(value: string): string {
   if (!value) return '-'
   const parsed = new Date(value)
   if (Number.isNaN(parsed.getTime())) return '-'
-  return parsed.toLocaleDateString('pt-PT')
+  return parsed.toLocaleDateString(LOCALE)
 }
 
 onMounted(async () => {
@@ -402,32 +403,32 @@ watch(() => route.query.action, (action) => {
     <!-- Sem agregado -->
     <EmptyState
       v-else-if="!householdStore.household"
-      title="Ainda não tem um agregado"
-      description="Configure primeiro o seu agregado para começar a definir objetivos."
+      :title="tr('Ainda não tem um agregado')"
+      :description="tr('Configure primeiro o seu agregado para começar a definir objetivos.')"
     >
-      <router-link to="/household" class="link-btn">Configurar agregado</router-link>
+      <router-link to="/household" class="link-btn">{{ tr('Configurar agregado') }}</router-link>
     </EmptyState>
 
     <template v-else>
-      <PageHeader title="Objetivos">
+      <PageHeader :title="tr('Objetivos')">
         <template v-if="!objectivesLocked" #actions>
           <UiButton variant="primary" @click="openCreateForm">
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
             </template>
-            Novo objetivo
+            {{ tr('Novo objetivo') }}
           </UiButton>
         </template>
       </PageHeader>
 
       <PlanUpsellCard
         v-if="objectivesLocked"
-        title="Defina e alcance os seus objetivos"
-        description="Crie metas de poupança e acompanhe o progresso automaticamente, mês a mês."
+        :title="tr('Defina e alcance os seus objetivos')"
+        :description="tr('Crie metas de poupança e acompanhe o progresso automaticamente, mês a mês.')"
         :features="[
-          'Veja quanto já tem reservado para cada meta',
-          'Saiba se está no bom caminho para a atingir',
-          'Reserve poupança sem mexer no dinheiro real',
+          tr('Veja quanto já tem reservado para cada meta'),
+          tr('Saiba se está no bom caminho para a atingir'),
+          tr('Reserve poupança sem mexer no dinheiro real'),
         ]"
       >
         <template #icon>
@@ -439,59 +440,59 @@ watch(() => route.query.action, (action) => {
         <!-- Resumo da poupança -->
         <div class="kpi-row" :class="{ 'kpi-row--4': overview.investedFromSavings > 0 }">
           <ObjectiveKpi
-            label="Poupança total"
+            :label="tr('Poupança total')"
             :value="formatCurrency(overview.totalSavings)"
             :hint="statTooltips.savings"
             :negative="overview.totalSavings < 0"
-            :note="overview.totalSavings < 0 ? 'Défice acumulado: as despesas superaram as receitas.' : undefined"
+            :note="overview.totalSavings < 0 ? tr('Défice acumulado: as despesas superaram as receitas.') : undefined"
           />
           <ObjectiveKpi
-            label="Reservado"
+            :label="tr('Reservado')"
             :value="formatCurrency(overview.reservedByCompletedObjectives)"
             :hint="statTooltips.reserved"
           />
           <ObjectiveKpi
             v-if="overview.investedFromSavings > 0"
-            label="Enviado para investimentos"
+            :label="tr('Enviado para investimentos')"
             :value="formatCurrency(overview.investedFromSavings)"
             :hint="statTooltips.invested"
           />
           <ObjectiveKpi
-            label="Disponível para objetivos"
+            :label="tr('Disponível para objetivos')"
             :value="formatCurrency(overview.availableForActiveObjectives)"
             :hint="statTooltips.available"
             highlight
           />
         </div>
 
-        <FilterChips v-model="sectionFilter" :options="filterOptions" aria-label="Filtrar objetivos" />
+        <FilterChips v-model="sectionFilter" :options="filterOptions" :aria-label="tr('Filtrar objetivos')" />
 
         <div v-if="error" class="inline-error" role="alert">{{ error }}</div>
 
         <!-- Formulário criar/editar -->
         <section v-if="formOpen && showActive" class="form-card">
-          <h2 class="card-title">{{ editingId ? 'Editar objetivo' : 'Novo objetivo' }}</h2>
+          <h2 class="card-title">{{ editingId ? tr('Editar objetivo') : tr('Novo objetivo') }}</h2>
           <div class="form-grid">
             <label class="field">
-              <span class="field-label">Nome do objetivo</span>
-              <input v-model="formName" class="field-input" type="text" maxlength="200" placeholder="Ex.: Viagem, fundo de emergência…" />
+              <span class="field-label">{{ tr('Nome do objetivo') }}</span>
+              <input v-model="formName" class="field-input" type="text" maxlength="200" :placeholder="tr('Ex.: Viagem, fundo de emergência…')" />
             </label>
             <label class="field">
-              <span class="field-label">Valor alvo</span>
+              <span class="field-label">{{ tr('Valor alvo') }}</span>
               <span class="input-wrap">
-                <input v-model.number="formTarget" class="field-input field-input--suffixed" type="number" min="0.01" step="0.01" placeholder="0,00" />
+                <input v-model.number="formTarget" class="field-input field-input--suffixed" type="number" min="0.01" step="0.01" :placeholder="tr('0,00')" />
                 <span class="input-suffix">€</span>
               </span>
             </label>
             <label class="field">
-              <span class="field-label">Atingir até <span class="field-optional">(opcional)</span></span>
+              <span class="field-label">{{ tr('Atingir até') }} <span class="field-optional">{{ tr('(opcional)') }}</span></span>
               <input v-model="formTargetDate" class="field-input" type="date" />
             </label>
           </div>
           <div class="form-actions">
-            <UiButton variant="secondary" :disabled="saving" @click="resetForm">Cancelar</UiButton>
+            <UiButton variant="secondary" :disabled="saving" @click="resetForm">{{ tr('Cancelar') }}</UiButton>
             <UiButton variant="primary" :loading="saving" @click="submitForm">
-              {{ editingId ? 'Guardar alterações' : 'Criar objetivo' }}
+              {{ editingId ? tr('Guardar alterações') : tr('Criar objetivo') }}
             </UiButton>
           </div>
         </section>
@@ -499,7 +500,7 @@ watch(() => route.query.action, (action) => {
         <!-- ═══ ATIVOS ═══ -->
         <section v-if="showActive" id="sec-ativos" class="section">
           <h2 class="section-title">
-            Ativos
+            {{ tr('Ativos##estado') }}
             <span v-if="!loading" class="section-count">{{ activeObjectives.length }}</span>
           </h2>
 
@@ -508,13 +509,13 @@ watch(() => route.query.action, (action) => {
           <EmptyState
             v-else-if="activeObjectives.length === 0 && !formOpen"
             class="empty-card"
-            title="Ainda não tem objetivos ativos"
-            description="Crie um objetivo de poupança para começar a acompanhar o progresso."
+            :title="tr('Ainda não tem objetivos ativos')"
+            :description="tr('Crie um objetivo de poupança para começar a acompanhar o progresso.')"
           >
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
             </template>
-            <UiButton variant="secondary" @click="openCreateForm()">Criar primeiro objetivo</UiButton>
+            <UiButton variant="secondary" @click="openCreateForm()">{{ tr('Criar primeiro objetivo') }}</UiButton>
           </EmptyState>
 
           <div v-else-if="activeObjectives.length > 0" class="goals-grid">
@@ -525,30 +526,30 @@ watch(() => route.query.action, (action) => {
                 </span>
                 <div class="goal-title">
                   <h3 class="goal-name" :title="goal.name">{{ goal.name }}</h3>
-                  <p class="goal-sub">Prioridade {{ goal.sortOrder }}</p>
+                  <p class="goal-sub">{{ tr('Prioridade {0}', [goal.sortOrder]) }}</p>
                 </div>
-                <span v-if="goal.canFinalize" class="ui-badge ui-badge--success">Atingido</span>
-                <ActionMenu :items="activeActions(goal)" :aria-label="`Ações de ${goal.name}`" />
+                <span v-if="goal.canFinalize" class="ui-badge ui-badge--success">{{ tr('Atingido') }}</span>
+                <ActionMenu :items="activeActions(goal)" :aria-label="tr('Ações de {0}', [goal.name])" />
               </header>
 
               <div class="goal-amounts">
                 <span class="ui-amount goal-amount-main">{{ formatCurrency(goal.allocatedAmount) }}</span>
-                <span class="goal-amount-target">de {{ formatCurrency(goal.targetAmount) }}</span>
+                <span class="goal-amount-target">{{ tr('de {0}', [formatCurrency(goal.targetAmount)]) }}</span>
               </div>
 
               <div class="goal-progress">
-                <ProgressMeter :value="goal.progressPercent" :label="`Progresso de ${goal.name}`" />
+                <ProgressMeter :value="goal.progressPercent" :label="tr('Progresso de {0}', [goal.name])" />
                 <span class="goal-pct">{{ formatPercent(goal.progressPercent) }}</span>
               </div>
 
               <dl class="goal-meta">
                 <div>
-                  <dt>Em falta</dt>
+                  <dt>{{ tr('Em falta') }}</dt>
                   <dd class="ui-amount">{{ formatCurrency(Math.max(0, goal.targetAmount - goal.allocatedAmount)) }}</dd>
                 </div>
                 <div>
-                  <dt>Prazo</dt>
-                  <dd>{{ goal.targetDate ? formatDate(goal.targetDate) : 'Sem prazo' }}</dd>
+                  <dt>{{ tr('Prazo') }}</dt>
+                  <dd>{{ goal.targetDate ? formatDate(goal.targetDate) : tr('Sem prazo') }}</dd>
                 </div>
               </dl>
 
@@ -560,7 +561,7 @@ watch(() => route.query.action, (action) => {
                 :disabled="saving"
                 @click="finalizeObjective(goal)"
               >
-                Marcar como concluído
+                {{ tr('Marcar como concluído') }}
               </UiButton>
             </article>
           </div>
@@ -569,15 +570,15 @@ watch(() => route.query.action, (action) => {
         <!-- ═══ CONCLUÍDOS ═══ -->
         <section v-if="!loading && showHistory" id="sec-concluidos" class="section">
           <h2 class="section-title">
-            Concluídos
+            {{ tr('Concluídos') }}
             <span class="section-count">{{ historyObjectives.length }}</span>
           </h2>
 
           <EmptyState
             v-if="historyObjectives.length === 0"
             class="empty-card"
-            title="Sem objetivos concluídos"
-            description="Quando concluir um objetivo ativo, ele aparece aqui."
+            :title="tr('Sem objetivos concluídos')"
+            :description="tr('Quando concluir um objetivo ativo, ele aparece aqui.')"
             compact
           >
             <template #icon>
@@ -593,25 +594,25 @@ watch(() => route.query.action, (action) => {
                 </span>
                 <div class="goal-title">
                   <h3 class="goal-name" :title="item.name">{{ item.name }}</h3>
-                  <p class="goal-sub">Concluído a {{ formatDate(item.completedAt) }}</p>
+                  <p class="goal-sub">{{ tr('Concluído a {0}', [formatDate(item.completedAt)]) }}</p>
                 </div>
-                <span v-if="item.liquidatedAt" class="ui-badge">Liquidado</span>
-                <span v-else class="ui-badge ui-badge--success">Concluído</span>
-                <ActionMenu :items="historyActions(item)" :aria-label="`Ações de ${item.name}`" />
+                <span v-if="item.liquidatedAt" class="ui-badge">{{ tr('Liquidado') }}</span>
+                <span v-else class="ui-badge ui-badge--success">{{ tr('Concluído') }}</span>
+                <ActionMenu :items="historyActions(item)" :aria-label="tr('Ações de {0}', [item.name])" />
               </header>
 
               <div class="goal-amounts">
                 <span class="ui-amount goal-amount-main">{{ formatCurrency(item.targetAmount) }}</span>
-                <span class="goal-amount-target">{{ item.liquidatedAt ? 'já gasto' : 'reservado' }}</span>
+                <span class="goal-amount-target">{{ item.liquidatedAt ? tr('já gasto') : 'reservado' }}</span>
               </div>
 
               <dl class="goal-meta">
                 <div>
-                  <dt>Prazo</dt>
-                  <dd>{{ item.targetDate ? formatDate(item.targetDate) : 'Sem prazo' }}</dd>
+                  <dt>{{ tr('Prazo') }}</dt>
+                  <dd>{{ item.targetDate ? formatDate(item.targetDate) : tr('Sem prazo') }}</dd>
                 </div>
                 <div v-if="item.liquidatedAt">
-                  <dt>Liquidado a</dt>
+                  <dt>{{ tr('Liquidado a') }}</dt>
                   <dd>{{ formatDate(item.liquidatedAt) }}</dd>
                 </div>
               </dl>
@@ -623,10 +624,10 @@ watch(() => route.query.action, (action) => {
 
     <ConfirmDeleteModal
       :open="!!objectiveToDelete"
-      title="Eliminar objetivo"
+      :title="tr('Eliminar objetivo')"
       :message="
         objectiveToDelete
-          ? `Tem a certeza que quer eliminar «${objectiveToDelete.name}»? Esta ação não pode ser desfeita.`
+          ? tr('Tem a certeza que quer eliminar «{0}»? Esta ação não pode ser desfeita.', [objectiveToDelete.name])
           : ''
       "
       :loading="saving"

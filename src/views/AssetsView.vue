@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DECIMAL, LOCALE, tr } from '@/i18n'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { ref, onMounted, computed } from 'vue'
@@ -44,13 +45,13 @@ function onRangeChange(r: { from: string; to: string; preset: string }) {
 }
 // Texto do período na linha da variação do hero (presets do DateRangePicker).
 const PRESET_TEXT: Record<string, string> = {
-  month: 'este mês',
-  '30d': 'em 30 dias',
-  '3m': 'em 3 meses',
-  year: 'este ano',
-  all: 'desde o início',
+  month: tr('este mês'),
+  '30d': tr('em 30 dias'),
+  '3m': tr('em 3 meses'),
+  year: tr('este ano'),
+  all: tr('desde o início'),
 }
-const periodLabel = computed(() => PRESET_TEXT[rangePreset.value] ?? 'no período')
+const periodLabel = computed(() => PRESET_TEXT[rangePreset.value] ?? tr('no período'))
 
 const canAccess = computed(() => subscriptionStore.canAccessAssets)
 
@@ -163,7 +164,7 @@ function assetReturn(asset: Asset) {
 }
 
 function formatCurrency(value: number): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, style: 'currency', currency: 'EUR' }).format(value)
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING, style: 'currency', currency: 'EUR' }).format(value)
 }
 
 function formatSigned(value: number): string {
@@ -171,7 +172,7 @@ function formatSigned(value: number): string {
 }
 
 function formatPct(pct: number): string {
-  return `${pct >= 0 ? '+' : ''}${pct.toFixed(2).replace('.', ',')}%`
+  return `${pct >= 0 ? '+' : ''}${pct.toFixed(2).replace('.', DECIMAL)}%`
 }
 
 /* ── Ações ── */
@@ -185,7 +186,7 @@ async function handleCreate(payload: CreateAssetRequest) {
   try {
     await assetsStore.createAsset(payload)
     createModalOpen.value = false
-    toast.success('Ativo adicionado')
+    toast.success(tr('Ativo adicionado'))
   } catch {
     // erro na store
   } finally {
@@ -204,13 +205,13 @@ function openAsset(asset: Asset) {
     <PageSkeleton v-if="!householdStore.household && householdStore.loading" variant="hero" />
 
     <template v-else>
-      <PageHeader title="Bens e valores">
+      <PageHeader :title="tr('Bens e valores')">
         <template v-if="canAccess && assetsStore.assets.length > 0" #actions>
           <UiButton variant="primary" @click="openCreateModal">
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
             </template>
-            Adicionar
+            {{ tr('Adicionar') }}
           </UiButton>
         </template>
       </PageHeader>
@@ -220,12 +221,12 @@ function openAsset(asset: Asset) {
       <!-- Gating -->
       <PlanUpsellCard
         v-else-if="!canAccess"
-        title="Bens e valores nos planos Pro e Couple"
-        description="Registe imóveis, arte, veículos e outros bens, e veja como valorizam ao longo do tempo no seu património."
+        :title="tr('Bens e valores nos planos Pro e Couple')"
+        :description="tr('Registe imóveis, arte, veículos e outros bens, e veja como valorizam ao longo do tempo no seu património.')"
         :features="[
-          'Adicione ativos com custo e data de aquisição',
-          'Registe avaliações quando quiser e acompanhe a performance',
-          'O valor atual entra no seu Património Total',
+          tr('Adicione ativos com custo e data de aquisição'),
+          tr('Registe avaliações quando quiser e acompanhe a performance'),
+          tr('O valor atual entra no seu Património Total'),
         ]"
       >
         <template #icon>
@@ -239,13 +240,13 @@ function openAsset(asset: Asset) {
         <!-- Empty -->
         <UiCard v-if="assetsStore.assets.length === 0">
           <EmptyState
-            title="Ainda não tem bens registados"
-            description="Adicione o seu primeiro ativo para começar a acompanhar o seu valor."
+            :title="tr('Ainda não tem bens registados')"
+            :description="tr('Adicione o seu primeiro ativo para começar a acompanhar o seu valor.')"
           >
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 13L2 9z"/><path d="M2 9h20"/><path d="m10 3 2 6"/><path d="m14 3-2 6"/></svg>
             </template>
-            <UiButton variant="secondary" @click="openCreateModal">Adicionar ativo</UiButton>
+            <UiButton variant="secondary" @click="openCreateModal">{{ tr('Adicionar ativo') }}</UiButton>
           </EmptyState>
         </UiCard>
 
@@ -255,7 +256,7 @@ function openAsset(asset: Asset) {
             :points="chartPoints"
             :current-value="totalValue"
             :current-cost="totalCost"
-            cost-label="Custo"
+            :cost-label="tr('Custo')"
             :period-label="periodLabel"
             :year-ticks="chartYearTicks"
           >
@@ -263,7 +264,7 @@ function openAsset(asset: Asset) {
               <DateRangePicker initial-preset="year" align="right" @change="onRangeChange" />
             </template>
             <template #footer>
-              <HeroStat label="Custo de aquisição" :value="formatCurrency(totalCost)" />
+              <HeroStat :label="tr('Custo de aquisição')" :value="formatCurrency(totalCost)" />
             </template>
           </ValueHeroCard>
 
@@ -271,7 +272,7 @@ function openAsset(asset: Asset) {
           <UiCard flush>
             <template #header>
               <div class="table-head">
-                <h2 class="table-title">Ativos</h2>
+                <h2 class="table-title">{{ tr('Ativos') }}</h2>
                 <span class="ui-badge">{{ assetsStore.assets.length }}</span>
               </div>
             </template>
@@ -279,19 +280,19 @@ function openAsset(asset: Asset) {
               <table class="ui-table assets-table">
                 <thead>
                   <tr>
-                    <th>Ativo</th>
-                    <th class="col-cat">Categoria</th>
-                    <th class="num col-cost">Custo</th>
+                    <th>{{ tr('Ativo') }}</th>
+                    <th class="col-cat">{{ tr('Categoria') }}</th>
+                    <th class="num col-cost">{{ tr('Custo') }}</th>
                     <th class="num">
                       <button type="button" class="sort-btn" @click="toggleSort">
-                        Valor atual
+                        {{ tr('Valor atual') }}
                         <svg
                           xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
                           :class="{ 'sort-up': sortDir === 'asc' }"
                         ><polyline points="6 9 12 15 18 9"/></svg>
                       </button>
                     </th>
-                    <th class="num">Variação</th>
+                    <th class="num">{{ tr('Variação') }}</th>
                     <th class="col-chev" aria-hidden="true"></th>
                   </tr>
                 </thead>
