@@ -114,6 +114,7 @@ export {
   isMappingValid, resolveMapping, buildGenericImport, FIELD_DEFS,
 } from './generic'
 export type { ColumnMapping, FieldKey, FieldDef, BuildResult, SideInfo } from './generic'
+export { mergeImports } from './merge'
 export { parseNumber, parseDate } from './shared'
 export { aggregateFxFee, explicitFeePercent, shouldSuggestFee, FX_FEE_RULES } from './fxFee'
 export type { TableAdapter } from './tableAdapter'
