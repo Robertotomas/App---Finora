@@ -9,7 +9,7 @@ import { investmentsApi } from '@/api/investments'
 import { useInvestmentsStore } from '@/stores/investments'
 import { useToast } from '@/composables/useToast'
 import {
-  parseStatement, importWithMapping, detectSideMode, saveMapping, shouldSuggestFee, isMappingValid, FIELD_DEFS,
+  parseStatement, importWithMapping, detectSideMode, saveMapping, loadSavedMapping, mergeImports, shouldSuggestFee, isMappingValid, FIELD_DEFS,
 } from '@/utils/brokerImport'
 import { EXPORT_GUIDES } from '@/utils/brokerImport/exportGuides'
 import type { ColumnMapping, FieldKey, NormalizedImport, TableAdapter, TableData, FxFeeEstimate } from '@/utils/brokerImport'
@@ -24,7 +24,23 @@ const toast = useToast()
 type Step = 'pick' | 'mapping' | 'preview'
 const step = ref<Step>('pick')
 
-const file = ref<File | null>(null)
+/** Um ficheiro escolhido e o resultado da leitura. */
+interface Entry {
+  file: File
+  status: 'ready' | 'mapping' | 'error'
+  message?: string
+  data?: NormalizedImport
+  table: TableData | null
+  mapping: ColumnMapping
+  adapter: TableAdapter | null
+  label: string
+  /** O utilizador pediu para mapear à mão (não reaplicar o mapeamento memorizado). */
+  manual?: boolean
+  /** Leitura automática anterior ao mapeamento à mão (para poder voltar atrás). */
+  detected?: Pick<Entry, 'data' | 'adapter' | 'label'>
+}
+const entries = ref<Entry[]>([])
+const readingName = ref('')
 const normalized = ref<NormalizedImport | null>(null)
 const previewing = ref(false)
 const importing = ref(false)
@@ -32,11 +48,12 @@ const preview = ref<InvestmentImportResult | null>(null)
 const error = ref<string | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 
-// Estado do mapeador (genérico, ou corretora detetada cujas colunas não foram todas reconhecidas)
-const table = ref<TableData | null>(null)
+// Ficheiro em mapeamento + estado do mapeador (genérico, ou corretora detetada cujas colunas não foram todas reconhecidas)
+const mappingEntry = ref<Entry | null>(null)
+const table = computed(() => mappingEntry.value?.table ?? null)
 const mapping = ref<ColumnMapping>({})
-const mappingAdapter = ref<TableAdapter | null>(null)
-const mappingLabel = ref('')
+const mappingAdapter = computed(() => mappingEntry.value?.adapter ?? null)
+const mappingLabel = computed(() => mappingEntry.value?.label ?? '')
 
 // Taxa de conversão: definição atual do agregado + checkbox "Usar X%" (só aplicada ao importar).
 const currentFee = ref<number | null>(null)
@@ -54,16 +71,14 @@ const rows = computed(() => table.value?.rows ?? [])
 
 function reset() {
   step.value = 'pick'
-  file.value = null
+  entries.value = []
   normalized.value = null
   preview.value = null
   error.value = null
   previewing.value = false
   importing.value = false
-  table.value = null
+  mappingEntry.value = null
   mapping.value = {}
-  mappingAdapter.value = null
-  mappingLabel.value = ''
   applyFee.value = false
 }
 
@@ -77,42 +92,46 @@ function pickFile() {
   fileInput.value?.click()
 }
 async function onFileChange(e: Event) {
-  const f = (e.target as HTMLInputElement).files?.[0]
-  if (f) await loadFile(f)
+  const input = e.target as HTMLInputElement
+  const files = [...(input.files ?? [])]
+  input.value = '' // permite voltar a escolher o mesmo ficheiro
+  await loadFiles(files)
 }
 async function onDrop(e: DragEvent) {
-  const f = e.dataTransfer?.files?.[0]
-  if (f) await loadFile(f)
+  await loadFiles([...(e.dataTransfer?.files ?? [])])
 }
 
-async function loadFile(f: File) {
-  if (!/\.(xlsx|xls|csv)$/i.test(f.name)) {
-    error.value = 'Escolha um ficheiro Excel (.xlsx) ou CSV.'
-    return
+async function readFile(f: File): Promise<Entry> {
+  const base = { file: f, table: null, mapping: {}, adapter: null, label: '' }
+  if (!/\.(xlsx|xls|csv)$/i.test(f.name)) return { ...base, status: 'error', message: 'Escolha um ficheiro Excel (.xlsx) ou CSV.' }
+  const outcome = await parseStatement(f)
+  if (outcome.kind === 'error') return { ...base, status: 'error', message: outcome.message }
+  if (outcome.kind === 'mapping') {
+    return { ...base, status: 'mapping', table: outcome.table, mapping: outcome.mapping, adapter: outcome.adapter, label: outcome.brokerLabel }
   }
-  file.value = f
+  return { ...base, status: 'ready', table: outcome.table, data: outcome.data, label: outcome.data.brokerLabel }
+}
+
+const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
+
+/** Junta os ficheiros aos que já estavam carregados (só saem com o ✕). */
+async function loadFiles(chosen: File[]) {
+  if (previewing.value || importing.value) return
+  const files = chosen.filter((f) => !entries.value.some((e) => sameFile(e.file, f)))
+  if (files.length === 0) return
   error.value = null
-  preview.value = null
   previewing.value = true
   // Em paralelo: a taxa atual do agregado (para comparar com a detetada). Tolerante a falhas.
   const feePromise = store.fetchSettings().then((v) => { currentFee.value = v }).catch(() => {})
   try {
-    const outcome = await parseStatement(f)
-    if (outcome.kind === 'error') {
-      error.value = outcome.message
-      return
+    const read: Entry[] = []
+    for (const f of files) {
+      readingName.value = f.name
+      read.push(await readFile(f))
     }
-    table.value = outcome.table
-    if (outcome.kind === 'mapping') {
-      mapping.value = outcome.mapping
-      mappingAdapter.value = outcome.adapter
-      mappingLabel.value = outcome.brokerLabel
-      step.value = 'mapping'
-      return
-    }
-    normalized.value = outcome.data
+    entries.value = [...entries.value, ...read]
     await feePromise
-    await runPreview()
+    await advance()
   } catch {
     error.value = 'Não foi possível ler o ficheiro. Tente novamente.'
   } finally {
@@ -120,14 +139,62 @@ async function loadFile(f: File) {
   }
 }
 
+/** Próximo passo: mapear o ficheiro que ainda precisa ou, se já não houver, pré-visualizar tudo junto. */
+async function advance() {
+  for (const e of entries.value) {
+    if (e.status !== 'mapping' || !e.table) continue
+    // Mesmas colunas de um ficheiro já mapeado (ex.: um por ano) → não voltar a perguntar.
+    const saved = e.manual ? null : loadSavedMapping(e.table.headers)
+    const data = saved && isMappingValid(saved) ? importWithMapping(e.table, saved, e.adapter) : null
+    if (data?.trades.length) {
+      e.data = data
+      e.status = 'ready'
+      continue
+    }
+    mappingEntry.value = e
+    mapping.value = e.mapping
+    preview.value = null
+    error.value = null
+    step.value = 'mapping'
+    return
+  }
+
+  const ready = entries.value.filter((e) => e.status === 'ready' && e.data)
+  if (ready.length === 0) {
+    error.value = entries.value.length === 1
+      ? entries.value[0].message ?? null
+      : entries.value.length > 1 ? 'Não foi possível ler nenhum dos ficheiros escolhidos.' : null
+    entries.value = []
+    step.value = 'pick'
+    return
+  }
+  normalized.value = mergeImports(ready.map((e) => ({ name: e.file.name, data: e.data! })))
+  applyFee.value = false
+  await runPreview()
+}
+
 /** "Não é esta corretora?" → mapeamento manual (genérico, sem os extras do adaptador). */
-function mapManually() {
-  if (!table.value) return
-  mappingAdapter.value = null
-  mappingLabel.value = ''
-  preview.value = null
-  error.value = null
-  step.value = 'mapping'
+async function mapManually(e: Entry) {
+  const detected = { data: e.data, adapter: e.adapter, label: e.label }
+  Object.assign(e, { status: 'mapping', adapter: null, label: '', data: undefined, manual: true, detected })
+  await advance()
+}
+
+/** Sair do mapeamento: repõe a leitura automática, se havia; senão deixa o ficheiro de fora. */
+async function leaveMapping() {
+  const e = mappingEntry.value
+  if (!e) return
+  if (e.detected) {
+    Object.assign(e, { ...e.detected, status: 'ready', manual: false, detected: undefined })
+    await advance()
+  } else {
+    await removeEntry(e)
+  }
+}
+
+async function removeEntry(e: Entry) {
+  entries.value = entries.value.filter((x) => x !== e)
+  await advance()
 }
 
 /* ── Mapeamento ── */
@@ -157,15 +224,16 @@ const sideBySign = computed(() => rows.value.length > 0 && detectSideMode(rows.v
 const mappingValid = computed(() => isMappingValid(mapping.value))
 
 async function confirmMapping() {
-  if (!mappingValid.value || !table.value) return
-  const data = importWithMapping(table.value, mapping.value, mappingAdapter.value)
+  const e = mappingEntry.value
+  if (!mappingValid.value || !e?.table) return
+  const data = importWithMapping(e.table, mapping.value, e.adapter)
   if (data.trades.length === 0) {
     error.value = 'Não foi possível extrair compras/vendas com este mapeamento. Verifique as colunas.'
     return
   }
-  saveMapping(table.value.headers, mapping.value)
-  normalized.value = data
-  await runPreview()
+  saveMapping(e.table.headers, mapping.value)
+  Object.assign(e, { status: 'ready', data, mapping: mapping.value })
+  await advance()
 }
 
 const hasNewData = computed(
@@ -186,13 +254,14 @@ async function runPreview() {
   if (!n) return
   previewing.value = true
   error.value = null
+  step.value = 'preview'
   try {
     const { data } = await send(n, true)
     preview.value = data
-    step.value = 'preview'
     if (data.error) error.value = data.error
   } catch {
     error.value = 'Falha ao processar. Tente novamente.'
+    preview.value = null // a anterior já não corresponde aos ficheiros; a lista fica, para tentar de novo
   } finally {
     previewing.value = false
   }
@@ -227,14 +296,19 @@ async function confirmImport() {
   }
 }
 
-/* ── Corretora detetada ── */
-const brokerLabel = computed(() => normalized.value?.brokerLabel ?? '')
-const isDetected = computed(() => !!normalized.value && normalized.value.broker !== 'generic')
-const counts = computed(() => ({
-  trades: normalized.value?.trades.length ?? 0,
-  deposits: normalized.value?.deposits.length ?? 0,
-  dividends: normalized.value?.dividends.length ?? 0,
-}))
+/* ── Ficheiros lidos ── */
+const single = computed(() => (entries.value.length === 1 ? entries.value[0] : null))
+function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`
+}
+function countsText(d: NormalizedImport): string {
+  return [
+    plural(d.trades.length, 'operação', 'operações'),
+    plural(d.deposits.length, 'depósito', 'depósitos'),
+    plural(d.dividends.length, 'dividendo', 'dividendos'),
+  ].join(' · ')
+}
+const brokerDomain = (d?: NormalizedImport) => EXPORT_GUIDES.find((g) => g.id === d?.broker)?.domain || null
 const warnings = computed(() => normalized.value?.warnings ?? [])
 
 /* ── Taxa de conversão detetada (explícita no extrato, ou inferida no servidor) ── */
@@ -273,22 +347,23 @@ function fmtDate(iso: string): string {
     @close="handleClose"
   >
     <div class="imp">
+      <input ref="fileInput" type="file" multiple accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="imp-file" @change="onFileChange" />
       <!-- Passo 1: escolher ficheiro -->
       <template v-if="step === 'pick'">
         <p class="imp-intro">
           Carregue o extrato de transações da sua corretora em <strong>Excel (.xlsx)</strong> ou <strong>CSV</strong>.
+          Pode escolher vários ficheiros de uma vez.
         </p>
 
         <div class="imp-drop" :class="{ busy: previewing }" @click="pickFile" @dragover.prevent @drop.prevent="onDrop">
-          <input ref="fileInput" type="file" accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="imp-file" @change="onFileChange" />
           <template v-if="previewing">
             <div class="spinner"></div>
-            <p>A ler “{{ file?.name }}”…</p>
+            <p>A ler “{{ readingName }}”…</p>
           </template>
           <template v-else>
             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-            <p class="imp-drop-title">Selecionar ficheiro</p>
-            <p class="imp-drop-sub">Excel (.xlsx) ou CSV — arraste para aqui</p>
+            <p class="imp-drop-title">Selecionar ficheiros</p>
+            <p class="imp-drop-sub">Excel (.xlsx) ou CSV — arraste um ou vários para aqui</p>
           </template>
         </div>
 
@@ -313,6 +388,7 @@ function fmtDate(iso: string): string {
 
       <!-- Passo 2: mapeamento de colunas (genérico) -->
       <template v-else-if="step === 'mapping'">
+        <p v-if="entries.length > 1" class="imp-note">Ficheiro: <strong>{{ mappingEntry?.file.name }}</strong></p>
         <p v-if="mappingLabel && mappingAdapter" class="imp-intro">
           Detetámos um extrato da <strong>{{ mappingLabel }}</strong>, mas não reconhecemos todas as colunas.
           Associe-as aos campos — auto-preenchemos o que reconhecemos.
@@ -344,20 +420,37 @@ function fmtDate(iso: string): string {
       </template>
 
       <!-- Passo 3: pré-visualização -->
-      <template v-else-if="step === 'preview' && preview">
-        <div v-if="isDetected" class="imp-broker">
-          <p class="imp-broker-label">Detetámos: <strong>{{ brokerLabel }}</strong></p>
-          <button v-if="table && table.headers.length" type="button" class="imp-link" @click="mapManually">
-            Não é esta corretora? Mapear colunas manualmente
-          </button>
-        </div>
+      <template v-else-if="step === 'preview'">
+        <ul class="imp-files" aria-label="Ficheiros escolhidos">
+          <li v-for="(e, i) in entries" :key="i" class="imp-file-row">
+            <BrandLogo :domain="brokerDomain(e.data)" :size="24" />
+            <div class="imp-row-main">
+              <span class="imp-file-name" :title="e.file.name">{{ e.file.name }}</span>
+              <span v-if="e.data" class="imp-row-meta">{{ e.data.brokerLabel }} · {{ countsText(e.data) }}</span>
+              <button
+                v-if="e.data && e.data.broker !== 'generic' && e.table?.headers.length" type="button" class="imp-link imp-file-map"
+                :disabled="previewing || importing" @click="mapManually(e)"
+              >Não é esta corretora?</button>
+              <span v-if="e.status === 'error'" class="imp-file-error">{{ e.message }} Este ficheiro não será importado.</span>
+            </div>
+            <button
+              type="button" class="imp-file-remove" :disabled="previewing || importing"
+              :aria-label="`Retirar ${e.file.name}`" title="Retirar" @click="removeEntry(e)"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </li>
+        </ul>
+        <button
+          type="button" class="imp-add" :disabled="previewing || importing"
+          @click="pickFile" @dragover.prevent @drop.prevent="onDrop"
+        >
+          <span v-if="previewing" class="spinner spinner--sm" aria-hidden="true"></span>
+          <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          {{ previewing ? 'A ler…' : 'Adicionar mais ficheiros' }}
+        </button>
 
-        <p class="imp-counts">
-          No ficheiro: {{ counts.trades }} {{ counts.trades === 1 ? 'operação' : 'operações' }}
-          · {{ counts.deposits }} {{ counts.deposits === 1 ? 'depósito' : 'depósitos' }}
-          · {{ counts.dividends }} {{ counts.dividends === 1 ? 'dividendo' : 'dividendos' }}
-        </p>
-
+        <template v-if="preview">
         <div class="imp-summary">
           <div class="imp-stat">
             <span class="imp-stat-num">{{ preview.detected }}</span>
@@ -374,8 +467,8 @@ function fmtDate(iso: string): string {
         </div>
 
         <p v-if="preview.skipped > 0" class="imp-note">
-          {{ preview.skipped }} {{ preview.skipped === 1 ? 'transação já existia' : 'transações já existiam' }}
-          e {{ preview.skipped === 1 ? 'foi ignorada' : 'foram ignoradas' }}.
+          {{ preview.skipped }} {{ preview.skipped === 1 ? 'transação repetida foi ignorada' : 'transações repetidas foram ignoradas' }}:
+          já {{ preview.skipped === 1 ? 'existia' : 'existiam' }} na sua conta{{ single ? '' : ' ou em mais do que um dos ficheiros' }}.
         </p>
         <p v-if="preview.hasUnparsedRows" class="modal-note modal-note--warning">
           Algumas linhas não foram reconhecidas. Confirme os valores antes de importar.
@@ -432,6 +525,8 @@ function fmtDate(iso: string): string {
           </div>
         </div>
 
+        </template>
+
         <p v-if="error" class="imp-error">{{ error }}</p>
 
       </template>
@@ -442,12 +537,14 @@ function fmtDate(iso: string): string {
         <UiButton variant="secondary" :disabled="previewing" @click="handleClose">Fechar</UiButton>
       </template>
       <template v-else-if="step === 'mapping'">
-        <UiButton variant="secondary" :disabled="previewing" @click="reset">Voltar</UiButton>
+        <UiButton v-if="entries.length === 1 || mappingEntry?.detected" variant="secondary" :disabled="previewing" @click="leaveMapping">Voltar</UiButton>
+        <UiButton v-else variant="secondary" :disabled="previewing" @click="leaveMapping">Ignorar ficheiro</UiButton>
         <UiButton :loading="previewing" :disabled="!mappingValid" @click="confirmMapping">Continuar</UiButton>
       </template>
-      <template v-else-if="step === 'preview' && preview">
-        <UiButton variant="secondary" :disabled="importing" @click="reset">Escolher outro</UiButton>
-        <UiButton :loading="importing" :disabled="!hasNewData && !(applyFee && showFeeNotice)" @click="confirmImport">
+      <template v-else-if="step === 'preview'">
+        <UiButton variant="secondary" :disabled="importing || previewing" @click="handleClose">Cancelar</UiButton>
+        <UiButton v-if="!preview" :loading="previewing" @click="runPreview">Tentar de novo</UiButton>
+        <UiButton v-else :loading="importing" :disabled="previewing || (!hasNewData && !(applyFee && showFeeNotice))" @click="confirmImport">
           <template v-if="!hasNewData">Guardar taxa</template>
           <template v-else-if="preview.created > 0">Importar {{ preview.created }} {{ preview.created === 1 ? 'nova' : 'novas' }}</template>
           <template v-else>Importar</template>
@@ -593,21 +690,6 @@ function fmtDate(iso: string): string {
 }
 
 /* Pré-visualização */
-.imp-broker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-}
-.imp-broker-label {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-}
-.imp-broker-label strong {
-  color: var(--color-text-strong);
-}
 .imp-link {
   padding: 0;
   border: 0;
@@ -621,12 +703,80 @@ function fmtDate(iso: string): string {
 .imp-link:hover {
   text-decoration: underline;
 }
-.imp-counts {
-  margin: calc(-1 * var(--space-2)) 0 0;
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-muted);
+.imp-files {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
+.imp-file-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+.imp-file-row + .imp-file-row {
+  border-top: 1px solid var(--color-border-subtle);
+}
+.imp-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-strong);
+}
+.imp-file-map {
+  align-self: flex-start;
+}
+.imp-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  border: 1.5px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.imp-add:hover:not(:disabled) {
+  background: var(--color-selected);
+  color: var(--color-selected-text);
+}
+.imp-add:disabled {
+  cursor: default;
+}
+.imp-file-error {
+  font-size: var(--text-xs);
+  color: var(--color-danger);
+}
+.imp-file-remove {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.imp-file-remove:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+  color: var(--color-text-strong);
+}
+
 .imp-fee {
   display: flex;
   flex-direction: column;
@@ -783,6 +933,11 @@ function fmtDate(iso: string): string {
   border-top-color: var(--color-primary-text);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
+}
+.spinner--sm {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
 }
 @keyframes spin {
   to {

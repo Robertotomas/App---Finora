@@ -24,7 +24,7 @@ export const EXPORT_GUIDES: ExportGuide[] = [
       'Entre na XTB no computador e abra o separador “Histórico da conta”.',
       'Escolha “Operações em numerário”.',
       'Em “De” e “Para”, indique o período, desde a abertura da conta até hoje, e deixe todos os tipos.',
-      'Exporte o relatório em Excel.',
+      'Clique em “Exportar” e guarde o ficheiro.',
     ],
     note: 'As “Posições fechadas” não servem: só as “Operações em numerário” trazem compras, vendas, depósitos e dividendos.',
   },
@@ -38,7 +38,7 @@ export const EXPORT_GUIDES: ExportGuide[] = [
       'Escolha o período e selecione ordens, transações e dividendos.',
       'Confirme e descarregue o ficheiro.',
     ],
-    note: 'Cada ficheiro cobre no máximo 1 ano. Exporte um por ano e importe-os um de cada vez: os repetidos são ignorados.',
+    note: 'Cada ficheiro cobre no máximo 1 ano. Exporte um por ano e selecione-os todos de uma vez: os repetidos são ignorados.',
   },
   {
     id: 'degiro',
@@ -50,7 +50,7 @@ export const EXPORT_GUIDES: ExportGuide[] = [
       'Clique em Exportar e escolha CSV.',
       'Repita com o Extrato de conta (“Account statement”).',
     ],
-    note: 'São dois ficheiros: Transações traz as compras e vendas; Extrato de conta traz os depósitos e dividendos. Importe os dois, um de cada vez.',
+    note: 'São dois ficheiros: Transações traz as compras e vendas; Extrato de conta traz os depósitos e dividendos. Selecione os dois de uma vez.',
   },
   {
     id: 'ibkr',
