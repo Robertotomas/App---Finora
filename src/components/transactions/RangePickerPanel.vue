@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 /**
  * Seletor de período (botão + painel com atalhos e dois calendários) dos separadores de Movimentos.
  * Puramente visual: o estado (datas, mês visível, passo de seleção) vive na vista, que passa
@@ -27,13 +28,13 @@ const emit = defineEmits<{
   pick: [y: number, m: number, d: number]
 }>()
 
-const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
-const WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
+const MONTHS = [tr('Janeiro'), tr('Fevereiro'), tr('Março'), tr('Abril'), tr('Maio'), tr('Junho'), tr('Julho'), tr('Agosto'), tr('Setembro'), tr('Outubro'), tr('Novembro'), tr('Dezembro')]
+const WEEKDAYS = [tr('Seg'), tr('Ter'), tr('Qua'), tr('Qui'), tr('Sex'), tr('Sáb'), tr('Dom')]
 const PRESETS = [
-  { key: 'month', label: 'Este mês' },
-  { key: '30d', label: '30 dias' },
-  { key: '3m', label: '3 meses' },
-  { key: 'year', label: 'Este ano' },
+  { key: 'month', label: tr('Este mês') },
+  { key: '30d', label: tr('30 dias') },
+  { key: '3m', label: tr('3 meses') },
+  { key: 'year', label: tr('Este ano') },
 ]
 </script>
 
@@ -68,12 +69,12 @@ const PRESETS = [
             class="rp-cal"
           >
             <div class="rp-cal-head">
-              <button v-if="cal.side === 'l'" type="button" class="rp-nav" aria-label="Mês anterior" @click="emit('prev')">
+              <button v-if="cal.side === 'l'" type="button" class="rp-nav" :aria-label="tr('Mês anterior')" @click="emit('prev')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
               </button>
               <span v-else class="rp-nav-spacer"></span>
               <span class="rp-cal-title">{{ MONTHS[cal.m] }} {{ cal.y }}</span>
-              <button v-if="cal.side === 'r'" type="button" class="rp-nav" aria-label="Mês seguinte" @click="emit('next')">
+              <button v-if="cal.side === 'r'" type="button" class="rp-nav" :aria-label="tr('Mês seguinte')" @click="emit('next')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
               </button>
               <span v-else class="rp-nav-spacer"></span>

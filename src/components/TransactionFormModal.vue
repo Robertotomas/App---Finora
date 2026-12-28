@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { ref, computed, watch } from 'vue'
 import BaseModal from './BaseModal.vue'
 import BaseSelect from './BaseSelect.vue'
@@ -79,8 +80,8 @@ function accountFor(id: string | number): Account | undefined {
   return props.accounts.find((a) => a.id === id)
 }
 const entityTypeOptions = [
-  { value: TransactionEntityType.Entity as number, label: 'Entidade' },
-  { value: TransactionEntityType.Person as number, label: 'Pessoa' }
+  { value: TransactionEntityType.Entity as number, label: tr('Entidade') },
+  { value: TransactionEntityType.Person as number, label: tr('Pessoa') }
 ]
 const memberOptions = computed(() =>
   props.members.map((m) => ({ value: m.id, label: `${m.firstName} ${m.lastName}` }))
@@ -129,15 +130,15 @@ watch(type, () => {
 
 function validate(): boolean {
   const e: Record<string, string> = {}
-  if (!accountId.value) e.accountId = 'Selecione uma conta'
-  if (!amount.value || amount.value === 0) e.amount = 'Indique o montante'
-  if (!date.value) e.date = 'Data é obrigatória'
+  if (!accountId.value) e.accountId = tr('Selecione uma conta')
+  if (!amount.value || amount.value === 0) e.amount = tr('Indique o montante')
+  if (!date.value) e.date = tr('Data é obrigatória')
   if (props.isTransfer || type.value === TransactionType.Transfer) {
-    if (!destinationAccountId.value) e.destinationAccountId = 'Selecione a conta de destino'
-    if (destinationAccountId.value === accountId.value) e.destinationAccountId = 'A conta de destino deve ser diferente'
+    if (!destinationAccountId.value) e.destinationAccountId = tr('Selecione a conta de destino')
+    if (destinationAccountId.value === accountId.value) e.destinationAccountId = tr('A conta de destino deve ser diferente')
   }
   if (props.isCouple && type.value !== TransactionType.Transfer && !props.isTransfer && !responsibleUserId.value) {
-    e.responsible = 'Selecione o responsável'
+    e.responsible = tr('Selecione o responsável')
   }
   errors.value = e
   return Object.keys(e).length === 0
@@ -172,9 +173,9 @@ const isTransferMode = computed(() => props.isTransfer || type.value === Transac
 
 const modalTitle = computed(() => {
   if (isEdit.value) {
-    return isTransferMode.value ? 'Editar transferência' : 'Editar movimento'
+    return isTransferMode.value ? tr('Editar transferência') : tr('Editar movimento')
   }
-  return isTransferMode.value ? 'Nova transferência' : 'Novo movimento'
+  return isTransferMode.value ? tr('Nova transferência') : tr('Novo movimento')
 })
 </script>
 
@@ -189,11 +190,11 @@ const modalTitle = computed(() => {
       <!-- Transfer mode: source & destination accounts -->
       <template v-if="isTransferMode">
         <div class="form-group">
-          <label>Conta de origem</label>
+          <label>{{ tr('Conta de origem') }}</label>
           <BaseSelect
             :model-value="accountId"
             :options="accountOptions"
-            placeholder="Selecione uma conta"
+            :placeholder="tr('Selecione uma conta')"
             :error="!!errors.accountId"
             @update:model-value="(v) => (accountId = String(v))"
           >
@@ -210,11 +211,11 @@ const modalTitle = computed(() => {
         </div>
 
         <div class="form-group">
-          <label>Conta de destino</label>
+          <label>{{ tr('Conta de destino') }}</label>
           <BaseSelect
             :model-value="destinationAccountId"
             :options="destinationAccountOptions"
-            placeholder="Selecione uma conta"
+            :placeholder="tr('Selecione uma conta')"
             :error="!!errors.destinationAccountId"
             @update:model-value="(v) => (destinationAccountId = String(v))"
           >
@@ -232,7 +233,7 @@ const modalTitle = computed(() => {
 
         <div class="form-row">
           <div class="form-group">
-            <label for="tx-amount-t">Montante</label>
+            <label for="tx-amount-t">{{ tr('Montante') }}</label>
             <div class="amount-wrap">
               <input
                 id="tx-amount-t"
@@ -241,27 +242,27 @@ const modalTitle = computed(() => {
                 step="0.01"
                 class="input amount-input"
                 :class="{ 'input-error': errors.amount }"
-                placeholder="0,00"
+                :placeholder="tr('0,00')"
               />
               <span class="amount-suffix">€</span>
             </div>
             <span v-if="errors.amount" class="error-text">{{ errors.amount }}</span>
           </div>
           <div class="form-group">
-            <label for="tx-date-t">Data</label>
+            <label for="tx-date-t">{{ tr('Data') }}</label>
             <DatePicker id="tx-date-t" v-model="date" editable :error="!!errors.date" />
             <span v-if="errors.date" class="error-text">{{ errors.date }}</span>
           </div>
         </div>
 
         <div class="form-group">
-          <label for="tx-desc-t">Descrição</label>
+          <label for="tx-desc-t">{{ tr('Descrição') }}</label>
           <input
             id="tx-desc-t"
             v-model="description"
             type="text"
             class="input"
-            placeholder="Ex: Poupança"
+            :placeholder="tr('Ex: Poupança')"
             maxlength="16"
           />
         </div>
@@ -270,11 +271,11 @@ const modalTitle = computed(() => {
       <!-- Normal mode: account + type/category -->
       <template v-else>
         <div class="form-group">
-          <label>Conta</label>
+          <label>{{ tr('Conta') }}</label>
           <BaseSelect
             :model-value="accountId"
             :options="accountOptions"
-            placeholder="Selecione uma conta"
+            :placeholder="tr('Selecione uma conta')"
             :error="!!errors.accountId"
             @update:model-value="(v) => (accountId = String(v))"
           >
@@ -291,7 +292,7 @@ const modalTitle = computed(() => {
         </div>
 
         <div class="form-group">
-          <label>Tipo</label>
+          <label>{{ tr('Tipo') }}</label>
           <div class="type-toggle">
             <button
               type="button"
@@ -299,7 +300,7 @@ const modalTitle = computed(() => {
               :class="{ 'active-expense': type === TransactionType.Expense }"
               @click="type = TransactionType.Expense"
             >
-              Despesa
+              {{ tr('Despesa') }}
             </button>
             <button
               type="button"
@@ -307,26 +308,26 @@ const modalTitle = computed(() => {
               :class="{ 'active-income': type === TransactionType.Income }"
               @click="type = TransactionType.Income"
             >
-              Receita
+              {{ tr('Receita') }}
             </button>
           </div>
         </div>
 
         <div class="form-group">
-          <label for="tx-name">Nome</label>
+          <label for="tx-name">{{ tr('Nome') }}</label>
           <input
             id="tx-name"
             v-model="description"
             type="text"
             class="input"
-            placeholder="Ex: Supermercado"
+            :placeholder="tr('Ex: Supermercado')"
             maxlength="16"
           />
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label for="tx-amount">Montante</label>
+            <label for="tx-amount">{{ tr('Montante') }}</label>
             <div class="amount-wrap">
               <input
                 id="tx-amount"
@@ -335,21 +336,21 @@ const modalTitle = computed(() => {
                 step="0.01"
                 class="input amount-input"
                 :class="{ 'input-error': errors.amount }"
-                placeholder="0,00"
+                :placeholder="tr('0,00')"
               />
               <span class="amount-suffix">€</span>
             </div>
             <span v-if="errors.amount" class="error-text">{{ errors.amount }}</span>
           </div>
           <div class="form-group">
-            <label for="tx-date">Data</label>
+            <label for="tx-date">{{ tr('Data') }}</label>
             <DatePicker id="tx-date" v-model="date" editable :error="!!errors.date" />
             <span v-if="errors.date" class="error-text">{{ errors.date }}</span>
           </div>
         </div>
 
         <div class="form-group">
-          <label>Categoria</label>
+          <label>{{ tr('Categoria') }}</label>
           <CategorySelect
             :model-value="category"
             :type="type === TransactionType.Income ? 'income' : 'expense'"
@@ -359,7 +360,7 @@ const modalTitle = computed(() => {
 
         <div class="form-row form-row--entity">
           <div class="form-group">
-            <label>Tipo de entidade</label>
+            <label>{{ tr('Tipo de entidade') }}</label>
             <BaseSelect
               :model-value="entityType"
               :options="entityTypeOptions"
@@ -368,14 +369,14 @@ const modalTitle = computed(() => {
           </div>
           <div class="form-group">
             <label for="tx-entity-name">
-              {{ entityType === TransactionEntityType.Person ? 'Nome da pessoa' : 'Entidade' }}
+              {{ entityType === TransactionEntityType.Person ? tr('Nome da pessoa') : tr('Entidade') }}
             </label>
             <BrandAutocomplete
               v-if="entityType !== TransactionEntityType.Person"
               id="tx-entity-name"
               v-model="entityName"
               scope="all"
-              placeholder="Ex: Continente"
+              :placeholder="tr('Ex: Continente')"
               :maxlength="200"
             />
             <input
@@ -384,7 +385,7 @@ const modalTitle = computed(() => {
               v-model="entityName"
               type="text"
               class="input"
-              placeholder="Ex: João Silva"
+              :placeholder="tr('Ex: João Silva')"
               maxlength="200"
             />
           </div>
@@ -392,11 +393,11 @@ const modalTitle = computed(() => {
       </template>
 
       <div v-if="isCouple && members.length > 0 && !isTransferMode" class="form-group">
-        <label>Responsável pelo movimento</label>
+        <label>{{ tr('Responsável pelo movimento') }}</label>
         <BaseSelect
           :model-value="responsibleUserId"
           :options="memberOptions"
-          placeholder="Selecione o responsável"
+          :placeholder="tr('Selecione o responsável')"
           :error="!!errors.responsible"
           @update:model-value="(v) => (responsibleUserId = String(v))"
         />
@@ -406,9 +407,9 @@ const modalTitle = computed(() => {
     </form>
 
     <template #footer>
-      <UiButton variant="secondary" :disabled="loading" @click="handleClose">Cancelar</UiButton>
+      <UiButton variant="secondary" :disabled="loading" @click="handleClose">{{ tr('Cancelar') }}</UiButton>
       <UiButton type="submit" form="transaction-form" :loading="loading">
-        {{ isEdit ? 'Guardar' : 'Criar' }}
+        {{ isEdit ? tr('Guardar') : tr('Criar') }}
       </UiButton>
     </template>
   </BaseModal>

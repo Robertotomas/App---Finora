@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import PasswordInput from '@/components/PasswordInput.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -82,10 +83,10 @@ onMounted(async () => {
           inviteeEmailMasked: data.inviteeEmailMasked,
         }
       } else {
-        error.value = 'Este link de convite não é válido ou expirou.'
+        error.value = tr('Este link de convite não é válido ou expirou.')
       }
     } catch {
-      error.value = 'Não foi possível validar o convite.'
+      error.value = tr('Não foi possível validar o convite.')
     } finally {
       inviteValidating.value = false
     }
@@ -114,13 +115,13 @@ async function handleSubmit() {
   } catch (e: unknown) {
     const err = e as { rateLimited?: boolean; rateLimitMessage?: string; response?: { data?: { message?: string; errors?: Record<string, string[]> } } }
     if (err.rateLimited) {
-      error.value = err.rateLimitMessage || 'Demasiados pedidos. Tente novamente dentro de 1 minuto.'
+      error.value = err.rateLimitMessage || tr('Demasiados pedidos. Tente novamente dentro de 1 minuto.')
     } else {
       const data = err.response?.data
       if (data?.errors) {
         error.value = Object.values(data.errors).flat().join(' ')
       } else {
-        error.value = data?.message || 'Erro ao registar. Tente novamente.'
+        error.value = data?.message || tr('Erro ao registar. Tente novamente.')
       }
     }
   } finally {
@@ -134,12 +135,12 @@ async function resendConfirmation() {
   resendNotice.value = ''
   try {
     await authApi.resendEmailConfirmation(pendingEmail.value)
-    resendNotice.value = 'Enviámos um novo email de confirmação.'
+    resendNotice.value = tr('Enviámos um novo email de confirmação.')
   } catch (e: unknown) {
     const err = e as { rateLimited?: boolean; rateLimitMessage?: string }
     resendNotice.value = err.rateLimited
-      ? (err.rateLimitMessage || 'Demasiados pedidos. Tente novamente dentro de 1 minuto.')
-      : 'Não foi possível reenviar agora. Tente novamente daqui a pouco.'
+      ? (err.rateLimitMessage || tr('Demasiados pedidos. Tente novamente dentro de 1 minuto.'))
+      : tr('Não foi possível reenviar agora. Tente novamente daqui a pouco.')
   } finally {
     resending.value = false
   }
@@ -158,55 +159,54 @@ async function resendConfirmation() {
           <div class="auth-state-icon" aria-hidden="true">
             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
           </div>
-          <h1 class="auth-state-title">Confirme o seu email</h1>
+          <h1 class="auth-state-title">{{ tr('Confirme o seu email') }}</h1>
           <p class="auth-state-text">
-            Enviámos um link de confirmação para <strong>{{ pendingEmail }}</strong>.
-            Abra-o para ativar a conta e poder iniciar sessão.
+            {{ tr('Enviámos um link de confirmação para') }} <strong>{{ pendingEmail }}</strong>{{ tr('. Abra-o para ativar a conta e poder iniciar sessão.') }}
           </p>
         </div>
         <button type="button" class="auth-btn" :disabled="resending" @click="resendConfirmation">
-          {{ resending ? 'A reenviar...' : 'Reenviar email de confirmação' }}
+          {{ resending ? tr('A reenviar...') : tr('Reenviar email de confirmação') }}
         </button>
         <p v-if="resendNotice" class="auth-notice confirm-resend-notice" role="status">{{ resendNotice }}</p>
         <p class="auth-footer">
-          Já confirmou? <RouterLink to="/login">Iniciar sessão</RouterLink>
+          {{ tr('Já confirmou?') }} <RouterLink to="/login">{{ tr('Iniciar sessão') }}</RouterLink>
         </p>
       </div>
 
       <div v-else class="auth-left-inner">
         <div class="auth-intro">
-          <h1 class="auth-intro-title">Criar conta</h1>
-          <p class="auth-intro-welcome">Comece a organizar as suas finanças em poucos minutos.</p>
-          <p v-if="inviteValidating" class="auth-intro-welcome">A validar convite…</p>
+          <h1 class="auth-intro-title">{{ tr('Criar conta') }}</h1>
+          <p class="auth-intro-welcome">{{ tr('Comece a organizar as suas finanças em poucos minutos.') }}</p>
+          <p v-if="inviteValidating" class="auth-intro-welcome">{{ tr('A validar convite…') }}</p>
           <p v-else-if="inviteInfo" class="auth-invite-banner">
-            Convite de <strong>{{ inviteInfo.inviterName || 'alguém' }}</strong>
+            {{ tr('Convite de') }} <strong>{{ inviteInfo.inviterName || tr('alguém') }}</strong>
             <span v-if="inviteInfo.householdName"> · {{ inviteInfo.householdName }}</span>
             <br />
-            <span class="auth-invite-email-hint">Use o email convidado: {{ inviteInfo.inviteeEmailMasked }}</span>
+            <span class="auth-invite-email-hint">{{ tr('Use o email convidado: {0}', [inviteInfo.inviteeEmailMasked]) }}</span>
           </p>
         </div>
         <form @submit.prevent="handleSubmit">
           <div v-if="error" class="auth-error" role="alert">{{ error }}</div>
           <div class="auth-field">
-            <label for="firstName">Nome</label>
-            <input id="firstName" v-model="firstName" type="text" required autocomplete="given-name" placeholder="Introduza o nome" />
+            <label for="firstName">{{ tr('Nome##próprio') }}</label>
+            <input id="firstName" v-model="firstName" type="text" required autocomplete="given-name" :placeholder="tr('Introduza o nome')" />
           </div>
           <div class="auth-field">
-            <label for="lastName">Apelido</label>
-            <input id="lastName" v-model="lastName" type="text" required autocomplete="family-name" placeholder="Introduza o apelido" />
+            <label for="lastName">{{ tr('Apelido') }}</label>
+            <input id="lastName" v-model="lastName" type="text" required autocomplete="family-name" :placeholder="tr('Introduza o apelido')" />
           </div>
           <div class="auth-field">
-            <label for="email">Email</label>
-            <input id="email" v-model="email" type="email" required autocomplete="email" placeholder="Introduza o e-mail" />
+            <label for="email">{{ tr('Email') }}</label>
+            <input id="email" v-model="email" type="email" required autocomplete="email" :placeholder="tr('Introduza o e-mail')" />
           </div>
           <div class="auth-field">
-            <label for="password">Palavra-passe</label>
-            <PasswordInput id="password" v-model="password" autocomplete="new-password" placeholder="Introduza a palavra-passe" />
+            <label for="password">{{ tr('Palavra-passe') }}</label>
+            <PasswordInput id="password" v-model="password" autocomplete="new-password" :placeholder="tr('Introduza a palavra-passe')" />
             <ul v-if="password.length > 0" class="pw-rules">
-              <li :class="{ ok: passwordRules.minLength }">Mínimo 8 caracteres</li>
-              <li :class="{ ok: passwordRules.hasUpper }">Uma letra maiúscula</li>
-              <li :class="{ ok: passwordRules.hasLower }">Uma letra minúscula</li>
-              <li :class="{ ok: passwordRules.hasNumber }">Um número</li>
+              <li :class="{ ok: passwordRules.minLength }">{{ tr('Mínimo 8 caracteres') }}</li>
+              <li :class="{ ok: passwordRules.hasUpper }">{{ tr('Uma letra maiúscula') }}</li>
+              <li :class="{ ok: passwordRules.hasLower }">{{ tr('Uma letra minúscula') }}</li>
+              <li :class="{ ok: passwordRules.hasNumber }">{{ tr('Um número') }}</li>
             </ul>
           </div>
           <div class="terms-row">
@@ -216,25 +216,25 @@ async function resendConfirmation() {
               :class="{ checked: acceptedTerms }"
               role="checkbox"
               :aria-checked="acceptedTerms"
-              aria-label="Li e aceito os Termos e Condições"
+              :aria-label="tr('Li e aceito os Termos e Condições')"
               @click="onTermsCheckboxClick"
             >
               <svg v-if="acceptedTerms" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
             </button>
             <span class="terms-text">
-              Li e aceito os
-              <button type="button" class="auth-link-btn terms-link" @click="termsModalOpen = true">Termos e Condições</button>
+              {{ tr('Li e aceito os') }}
+              <button type="button" class="auth-link-btn terms-link" @click="termsModalOpen = true">{{ tr('Termos e Condições') }}</button>
               e a
-              <button type="button" class="auth-link-btn terms-link" @click="privacyModalOpen = true">Política de Privacidade</button>
+              <button type="button" class="auth-link-btn terms-link" @click="privacyModalOpen = true">{{ tr('Política de Privacidade') }}</button>
             </span>
           </div>
-          <p v-if="!bothRead" class="terms-help">Abra e leia os dois documentos até ao fim para poder aceitar.</p>
+          <p v-if="!bothRead" class="terms-help">{{ tr('Abra e leia os dois documentos até ao fim para poder aceitar.') }}</p>
           <button type="submit" class="auth-btn" :disabled="loading || !passwordValid || !acceptedTerms">
-            {{ loading ? 'A registar...' : 'Registar' }}
+            {{ loading ? tr('A registar...') : tr('Registar') }}
           </button>
         </form>
         <p class="auth-footer">
-          Já tem conta? <RouterLink to="/login">Entrar</RouterLink>
+          {{ tr('Já tem conta?') }} <RouterLink to="/login">{{ tr('Entrar') }}</RouterLink>
         </p>
       </div>
     </div>

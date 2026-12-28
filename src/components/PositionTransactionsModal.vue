@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DECIMAL, LOCALE, tr } from '@/i18n'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { computed } from 'vue'
 import BaseModal from './BaseModal.vue'
@@ -24,20 +25,20 @@ const txs = computed(() => props.holding?.transactions ?? [])
 
 function fmtPrice(v: number): string {
   // Preços/comissões na moeda do instrumento (conforme o ticker).
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, style: 'currency', currency: props.holding?.currency || 'EUR' }).format(v)
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING, style: 'currency', currency: props.holding?.currency || 'EUR' }).format(v)
 }
 function fmtEur(v: number): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, style: 'currency', currency: 'EUR' }).format(v)
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING, style: 'currency', currency: 'EUR' }).format(v)
 }
 function fmtQty(v: number): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, maximumFractionDigits: 6 }).format(v)
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING, maximumFractionDigits: 6 }).format(v)
 }
 function fmtDate(iso: string): string {
   const d = new Date(iso)
-  return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  return isNaN(d.getTime()) ? '—' : d.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 function fmtPct(pct: number): string {
-  return `${pct >= 0 ? '+' : ''}${pct.toFixed(2).replace('.', ',')}%`
+  return `${pct >= 0 ? '+' : ''}${pct.toFixed(2).replace('.', DECIMAL)}%`
 }
 </script>
 
@@ -58,19 +59,19 @@ function fmtPct(pct: number): string {
 
       <div class="pt-summary">
         <div class="pt-kpi">
-          <span class="pt-kpi-label">Quantidade</span>
+          <span class="pt-kpi-label">{{ tr('Quantidade') }}</span>
           <span class="pt-kpi-value">{{ fmtQty(holding.quantity) }}</span>
         </div>
         <div class="pt-kpi">
-          <span class="pt-kpi-label">Custo médio</span>
+          <span class="pt-kpi-label">{{ tr('Custo médio') }}</span>
           <span class="pt-kpi-value">{{ fmtPrice(holding.averageCost) }}</span>
         </div>
         <div class="pt-kpi">
-          <span class="pt-kpi-label">Valor</span>
+          <span class="pt-kpi-label">{{ tr('Valor') }}</span>
           <span class="pt-kpi-value">{{ holding.currentValueEur !== null ? fmtEur(holding.currentValueEur) : '—' }}</span>
         </div>
         <div class="pt-kpi">
-          <span class="pt-kpi-label">Retorno</span>
+          <span class="pt-kpi-label">{{ tr('Retorno') }}</span>
           <span
             class="pt-kpi-value"
             :class="holding.returnEur === null ? '' : holding.returnEur >= 0 ? 'pos' : 'neg'"
@@ -82,12 +83,12 @@ function fmtPct(pct: number): string {
 
       <!-- Transações -->
       <div class="pt-tx-head">
-        <span class="ui-label">Transações</span>
+        <span class="ui-label">{{ tr('Transações') }}</span>
         <UiButton variant="secondary" size="sm" @click="emit('add')">
           <template #icon>
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
           </template>
-          Adicionar
+          {{ tr('Adicionar') }}
         </UiButton>
       </div>
 
@@ -95,11 +96,11 @@ function fmtPct(pct: number): string {
         <table class="ui-table pt-table">
           <thead>
             <tr>
-              <th>Data</th>
-              <th>Op.</th>
-              <th class="num">Qtd.</th>
-              <th class="num">Preço</th>
-              <th class="num">Comissão</th>
+              <th>{{ tr('Data') }}</th>
+              <th>{{ tr('Op.') }}</th>
+              <th class="num">{{ tr('Qtd.') }}</th>
+              <th class="num">{{ tr('Preço') }}</th>
+              <th class="num">{{ tr('Comissão') }}</th>
               <th class="act"></th>
             </tr>
           </thead>
@@ -116,10 +117,10 @@ function fmtPct(pct: number): string {
               <td class="num">{{ fmtPrice(t.commission) }}</td>
               <td class="act">
                 <div class="row-actions">
-                  <UiButton variant="ghost" size="sm" icon-only title="Editar" aria-label="Editar transação" @click="emit('edit', t)">
+                  <UiButton variant="ghost" size="sm" icon-only :title="tr('Editar')" :aria-label="tr('Editar transação')" @click="emit('edit', t)">
                     <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                   </UiButton>
-                  <UiButton variant="danger-ghost" size="sm" icon-only title="Eliminar" aria-label="Eliminar transação" @click="emit('remove', t)">
+                  <UiButton variant="danger-ghost" size="sm" icon-only :title="tr('Eliminar')" :aria-label="tr('Eliminar transação')" @click="emit('remove', t)">
                     <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
                   </UiButton>
                 </div>
@@ -131,8 +132,8 @@ function fmtPct(pct: number): string {
     </div>
 
     <template #footer>
-      <UiButton variant="danger-ghost" class="pt-remove-pos" @click="emit('removePosition')">Eliminar posição inteira</UiButton>
-      <UiButton variant="secondary" @click="emit('close')">Fechar</UiButton>
+      <UiButton variant="danger-ghost" class="pt-remove-pos" @click="emit('removePosition')">{{ tr('Eliminar posição inteira') }}</UiButton>
+      <UiButton variant="secondary" @click="emit('close')">{{ tr('Fechar') }}</UiButton>
     </template>
   </BaseModal>
 </template>

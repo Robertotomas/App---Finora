@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { subscriptionApi } from '@/api/subscription'
@@ -74,7 +75,7 @@ export const useSubscriptionStore = defineStore('subscription', () => {
         return data
       } catch (e: unknown) {
         const err = e as { response?: { data?: { message?: string } } }
-        error.value = err.response?.data?.message ?? 'Erro ao carregar subscrição.'
+        error.value = err.response?.data?.message ?? tr('Erro ao carregar subscrição.')
         throw e
       } finally {
         loading.value = false
@@ -103,7 +104,7 @@ export const useSubscriptionStore = defineStore('subscription', () => {
       window.location.href = data.url
     } catch (e: unknown) {
       const err = e as { response?: { data?: { message?: string } } }
-      error.value = err.response?.data?.message ?? 'Não foi possível iniciar o pagamento.'
+      error.value = err.response?.data?.message ?? tr('Não foi possível iniciar o pagamento.')
       throw e
     }
   }
@@ -116,7 +117,7 @@ export const useSubscriptionStore = defineStore('subscription', () => {
       window.location.href = data.url
     } catch (e: unknown) {
       const err = e as { response?: { data?: { message?: string } } }
-      error.value = err.response?.data?.message ?? 'Não foi possível abrir o portal de subscrição.'
+      error.value = err.response?.data?.message ?? tr('Não foi possível abrir o portal de subscrição.')
       throw e
     }
   }
@@ -190,6 +191,7 @@ export const useSubscriptionStore = defineStore('subscription', () => {
     () => limits.value.investmentsEnabled ?? limits.value.objectivesEnabled,
   )
   const canInvite = computed(() => limits.value.canInvite)
+  const canManageBilling = computed(() => limits.value.canManageBilling ?? true)
 
   return {
     subscription,
@@ -209,6 +211,7 @@ export const useSubscriptionStore = defineStore('subscription', () => {
     canAccessAssets,
     canAccessInvestments,
     canInvite,
+    canManageBilling,
     fetchSubscription,
     fetchPlans,
     startCheckout,

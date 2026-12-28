@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 defineProps<{
   title: string
   description: string
@@ -26,7 +27,7 @@ defineProps<{
       </li>
     </ul>
 
-    <router-link :to="{ name: 'subscricao' }" class="upsell-card-cta">{{ ctaLabel ?? 'Ver planos' }}</router-link>
+    <router-link :to="{ name: 'subscricao' }" class="upsell-card-cta">{{ ctaLabel ?? tr('Ver planos') }}</router-link>
   </div>
 </template>
 

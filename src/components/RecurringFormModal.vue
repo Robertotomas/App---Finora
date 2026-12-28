@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DECIMAL, tr } from '@/i18n'
 import { ref, computed, watch, nextTick } from 'vue'
 import BaseModal from './BaseModal.vue'
 import BaseSelect from './BaseSelect.vue'
@@ -68,7 +69,7 @@ const errors = ref<Record<string, string>>({})
 
 /** Dia do mês em que acontece (1-31); nos meses com menos dias, o último dia. */
 const dayOfMonth = ref(1)
-const dayOptions = Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: `Dia ${i + 1}` }))
+const dayOptions = Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: tr('Dia {0}', [i + 1]) }))
 
 const isEdit = computed(() => !!props.recurring)
 const isPeriodic = computed(() => frequency.value !== RecurringFrequency.Monthly)
@@ -98,8 +99,8 @@ const destinationAccountOptions = computed(() =>
   destinationOptions.value.map((a) => ({ value: a.id, label: a.name }))
 )
 const entityTypeOptions = [
-  { value: TransactionEntityType.Entity as number, label: 'Entidade' },
-  { value: TransactionEntityType.Person as number, label: 'Pessoa' }
+  { value: TransactionEntityType.Entity as number, label: tr('Entidade') },
+  { value: TransactionEntityType.Person as number, label: tr('Pessoa') }
 ]
 
 watch(
@@ -149,14 +150,14 @@ watch(type, () => {
 
 function validate(): boolean {
   const e: Record<string, string> = {}
-  if (!accountId.value) e.accountId = 'Selecione uma conta'
-  if (!amount.value || amount.value === 0) e.amount = 'Indique o montante'
+  if (!accountId.value) e.accountId = tr('Selecione uma conta')
+  if (!amount.value || amount.value === 0) e.amount = tr('Indique o montante')
   if (isTransferMode.value) {
-    if (!destinationAccountId.value) e.destinationAccountId = 'Selecione a conta de destino'
-    if (destinationAccountId.value === accountId.value) e.destinationAccountId = 'A conta de destino deve ser diferente'
+    if (!destinationAccountId.value) e.destinationAccountId = tr('Selecione a conta de destino')
+    if (destinationAccountId.value === accountId.value) e.destinationAccountId = tr('A conta de destino deve ser diferente')
   }
   if (showResponsible.value && !responsibleUserId.value) {
-    e.responsible = 'Selecione o responsável'
+    e.responsible = tr('Selecione o responsável')
   }
   errors.value = e
   return Object.keys(e).length === 0
@@ -266,21 +267,21 @@ function handleClose() {
 
 const amountLabel = computed(() => {
   switch (frequency.value) {
-    case RecurringFrequency.Quarterly: return 'Montante por trimestre'
-    case RecurringFrequency.SemiAnnual: return 'Montante por semestre'
-    case RecurringFrequency.Annual: return 'Montante anual'
-    default: return 'Montante'
+    case RecurringFrequency.Quarterly: return tr('Montante por trimestre')
+    case RecurringFrequency.SemiAnnual: return tr('Montante por semestre')
+    case RecurringFrequency.Annual: return tr('Montante anual')
+    default: return tr('Montante')
   }
 })
 
 const referenceMonthTooltip = computed(() => {
   switch (frequency.value) {
     case RecurringFrequency.Quarterly:
-      return 'É o primeiro mês em que o pagamento sai. Os seguintes repetem-se de 3 em 3 meses.'
+      return tr('É o primeiro mês em que o pagamento sai. Os seguintes repetem-se de 3 em 3 meses.')
     case RecurringFrequency.SemiAnnual:
-      return 'É o primeiro mês em que o pagamento sai. O outro é 6 meses depois.'
+      return tr('É o primeiro mês em que o pagamento sai. O outro é 6 meses depois.')
     default:
-      return 'É o mês em que o pagamento sai.'
+      return tr('É o mês em que o pagamento sai.')
   }
 })
 
@@ -288,20 +289,20 @@ const frequencyHint = computed(() => {
   if (!isPeriodic.value || !amount.value) return ''
   if (spread.value) {
     const occ = recurringOccurrencesPerYear(frequency.value)
-    const monthly = (Number(amount.value) * occ / 12).toFixed(2)
-    return `≈ ${monthly} €/mês (diluído)`
+    const monthly = (Number(amount.value) * occ / 12).toFixed(2).replace('.', DECIMAL)
+    return tr('≈ {0} €/mês (diluído)', [monthly])
   }
   const labels = recurringPaymentMonths(frequency.value, referenceMonth.value)
     .map((m) => shortMonthLabel(m))
     .join(', ')
-  return `${Number(amount.value).toFixed(2)} € em ${labels}`
+  return tr('{0} € em {1}', [Number(amount.value).toFixed(2).replace('.', DECIMAL), labels])
 })
 
 const modalTitle = computed(() => {
   if (isEdit.value) {
-    return isTransferMode.value ? 'Editar transferência recorrente' : 'Editar movimento recorrente'
+    return isTransferMode.value ? tr('Editar transferência recorrente') : tr('Editar movimento recorrente')
   }
-  return isTransferMode.value ? 'Nova transferência recorrente' : 'Novo movimento recorrente'
+  return isTransferMode.value ? tr('Nova transferência recorrente') : tr('Novo movimento recorrente')
 })
 </script>
 
@@ -315,7 +316,7 @@ const modalTitle = computed(() => {
     <form id="recurring-form" class="modal-form" @submit.prevent="handleSubmit">
       <!-- Frequência -->
       <div class="form-group">
-        <label>Frequência</label>
+        <label>{{ tr('Frequência') }}</label>
         <div class="type-toggle type-toggle--freq">
           <button
             type="button"
@@ -323,7 +324,7 @@ const modalTitle = computed(() => {
             :class="{ 'active-neutral': frequency === RecurringFrequency.Monthly }"
             @click="frequency = RecurringFrequency.Monthly"
           >
-            Mensal
+            {{ tr('Mensal') }}
           </button>
           <button
             type="button"
@@ -331,7 +332,7 @@ const modalTitle = computed(() => {
             :class="{ 'active-neutral': frequency === RecurringFrequency.Quarterly }"
             @click="frequency = RecurringFrequency.Quarterly"
           >
-            Trimestral
+            {{ tr('Trimestral') }}
           </button>
           <button
             type="button"
@@ -339,7 +340,7 @@ const modalTitle = computed(() => {
             :class="{ 'active-neutral': frequency === RecurringFrequency.SemiAnnual }"
             @click="frequency = RecurringFrequency.SemiAnnual"
           >
-            Semestral
+            {{ tr('Semestral') }}
           </button>
           <button
             type="button"
@@ -347,21 +348,21 @@ const modalTitle = computed(() => {
             :class="{ 'active-neutral': frequency === RecurringFrequency.Annual }"
             @click="frequency = RecurringFrequency.Annual"
           >
-            Anual
+            {{ tr('Anual') }}
           </button>
         </div>
       </div>
 
       <!-- Dia do mês -->
       <div class="form-group">
-        <label>Dia do mês</label>
+        <label>{{ tr('Dia do mês') }}</label>
         <BaseSelect
           :model-value="dayOfMonth"
           :options="dayOptions"
           @update:model-value="(v) => (dayOfMonth = Number(v))"
         />
         <span v-if="dayOfMonth > 28" class="field-hint">
-          Nos meses com menos dias, acontece no último dia do mês.
+          {{ tr('Nos meses com menos dias, acontece no último dia do mês.') }}
         </span>
       </div>
 
@@ -370,18 +371,17 @@ const modalTitle = computed(() => {
         <div class="form-group">
           <label class="checkbox-row">
             <input type="checkbox" v-model="spread" />
-            <span>Diluir pelos 12 meses</span>
+            <span>{{ tr('Diluir pelos 12 meses') }}</span>
           </label>
           <span class="field-hint">
-            Distribui o montante igualmente por todos os meses no orçamento. Desmarque para o lançar
-            apenas no mês em que sai.
+            {{ tr('Distribui o montante igualmente por todos os meses no orçamento. Desmarque para o lançar apenas no mês em que sai.') }}
           </span>
         </div>
 
         <div v-if="!spread" class="form-group">
           <div class="label-row">
-            <label>Mês de referência</label>
-            <span class="info-tip" tabindex="0" role="button" aria-label="O que é o mês de referência?">
+            <label>{{ tr('Mês de referência') }}</label>
+            <span class="info-tip" tabindex="0" role="button" :aria-label="tr('O que é o mês de referência?')">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg>
               <span class="info-tooltip" role="tooltip">{{ referenceMonthTooltip }}</span>
             </span>
@@ -397,11 +397,11 @@ const modalTitle = computed(() => {
       <!-- Transferência -->
       <template v-if="isTransferMode">
         <div class="form-group">
-          <label>Conta de origem</label>
+          <label>{{ tr('Conta de origem') }}</label>
           <BaseSelect
             :model-value="accountId"
             :options="accountOptions"
-            placeholder="Selecione uma conta"
+            :placeholder="tr('Selecione uma conta')"
             :error="!!errors.accountId"
             @update:model-value="(v) => (accountId = String(v))"
           >
@@ -418,11 +418,11 @@ const modalTitle = computed(() => {
         </div>
 
         <div class="form-group">
-          <label>Conta de destino</label>
+          <label>{{ tr('Conta de destino') }}</label>
           <BaseSelect
             :model-value="destinationAccountId"
             :options="destinationAccountOptions"
-            placeholder="Selecione uma conta"
+            :placeholder="tr('Selecione uma conta')"
             :error="!!errors.destinationAccountId"
             @update:model-value="(v) => (destinationAccountId = String(v))"
           >
@@ -448,7 +448,7 @@ const modalTitle = computed(() => {
               step="0.01"
               class="input amount-input"
               :class="{ 'input-error': errors.amount }"
-              placeholder="0,00"
+              :placeholder="tr('0,00')"
             />
             <span class="amount-suffix">€</span>
           </div>
@@ -457,13 +457,13 @@ const modalTitle = computed(() => {
         </div>
 
         <div class="form-group">
-          <label for="rec-desc-t">Descrição</label>
+          <label for="rec-desc-t">{{ tr('Descrição') }}</label>
           <input
             id="rec-desc-t"
             v-model="description"
             type="text"
             class="input"
-            placeholder="Ex: Poupança"
+            :placeholder="tr('Ex: Poupança')"
             maxlength="16"
           />
         </div>
@@ -472,11 +472,11 @@ const modalTitle = computed(() => {
       <!-- Receita / Despesa -->
       <template v-else>
         <div class="form-group">
-          <label>Conta</label>
+          <label>{{ tr('Conta') }}</label>
           <BaseSelect
             :model-value="accountId"
             :options="accountOptions"
-            placeholder="Selecione uma conta"
+            :placeholder="tr('Selecione uma conta')"
             :error="!!errors.accountId"
             @update:model-value="(v) => (accountId = String(v))"
           >
@@ -493,7 +493,7 @@ const modalTitle = computed(() => {
         </div>
 
         <div class="form-group">
-          <label>Tipo</label>
+          <label>{{ tr('Tipo') }}</label>
           <div class="type-toggle">
             <button
               type="button"
@@ -501,7 +501,7 @@ const modalTitle = computed(() => {
               :class="{ 'active-expense': type === TransactionType.Expense }"
               @click="type = TransactionType.Expense"
             >
-              Despesa
+              {{ tr('Despesa') }}
             </button>
             <button
               type="button"
@@ -509,19 +509,19 @@ const modalTitle = computed(() => {
               :class="{ 'active-income': type === TransactionType.Income }"
               @click="type = TransactionType.Income"
             >
-              Receita
+              {{ tr('Receita') }}
             </button>
           </div>
         </div>
 
         <div class="form-group">
-          <label for="rec-name">Nome</label>
+          <label for="rec-name">{{ tr('Nome') }}</label>
           <input
             id="rec-name"
             v-model="description"
             type="text"
             class="input"
-            placeholder="Ex: Netflix"
+            :placeholder="tr('Ex: Netflix')"
             maxlength="16"
           />
         </div>
@@ -536,7 +536,7 @@ const modalTitle = computed(() => {
               step="0.01"
               class="input amount-input"
               :class="{ 'input-error': errors.amount }"
-              placeholder="0,00"
+              :placeholder="tr('0,00')"
             />
             <span class="amount-suffix">€</span>
           </div>
@@ -545,7 +545,7 @@ const modalTitle = computed(() => {
         </div>
 
         <div class="form-group">
-          <label>Categoria</label>
+          <label>{{ tr('Categoria') }}</label>
           <CategorySelect
             :model-value="category"
             :type="type === TransactionType.Income ? 'income' : 'expense'"
@@ -555,7 +555,7 @@ const modalTitle = computed(() => {
 
         <div class="form-row form-row--entity">
           <div class="form-group">
-            <label>Tipo de entidade</label>
+            <label>{{ tr('Tipo de entidade') }}</label>
             <BaseSelect
               :model-value="entityType"
               :options="entityTypeOptions"
@@ -564,14 +564,14 @@ const modalTitle = computed(() => {
           </div>
           <div class="form-group">
             <label for="rec-entity-name">
-              {{ entityType === TransactionEntityType.Person ? 'Nome da pessoa' : 'Entidade' }}
+              {{ entityType === TransactionEntityType.Person ? tr('Nome da pessoa') : tr('Entidade') }}
             </label>
             <BrandAutocomplete
               v-if="entityType !== TransactionEntityType.Person"
               id="rec-entity-name"
               v-model="entityName"
               scope="all"
-              placeholder="Ex: Netflix"
+              :placeholder="tr('Ex: Netflix')"
               :maxlength="200"
             />
             <input
@@ -580,7 +580,7 @@ const modalTitle = computed(() => {
               v-model="entityName"
               type="text"
               class="input"
-              placeholder="Ex: João Silva"
+              :placeholder="tr('Ex: João Silva')"
               maxlength="200"
             />
           </div>
@@ -588,11 +588,11 @@ const modalTitle = computed(() => {
       </template>
 
       <div v-if="showResponsible" class="form-group">
-        <label>Responsável pela recorrente</label>
+        <label>{{ tr('Responsável pela recorrente') }}</label>
         <BaseSelect
           :model-value="responsibleUserId"
           :options="memberOptions"
-          placeholder="Selecione o responsável"
+          :placeholder="tr('Selecione o responsável')"
           :error="!!errors.responsible"
           @update:model-value="(v) => (responsibleUserId = String(v))"
         />
@@ -600,31 +600,31 @@ const modalTitle = computed(() => {
       </div>
 
       <fieldset v-if="showApplyFrom" ref="applyFromEl" class="apply-from">
-        <legend>Aplicar a alteração a partir de</legend>
+        <legend>{{ tr('Aplicar a alteração a partir de') }}</legend>
         <label v-if="canApplyThis" class="apply-option">
           <input v-model="applyChoice" type="radio" value="this" name="apply-from" />
-          <span>Este mês ({{ monthName(thisMonth.month) }})</span>
+          <span>{{ tr('Este mês ({0})', [monthName(thisMonth.month)]) }}</span>
         </label>
         <label v-if="canApplyNext" class="apply-option">
           <input v-model="applyChoice" type="radio" value="next" name="apply-from" />
-          <span>Próximo mês ({{ monthName(nextMonth.month) }})</span>
+          <span>{{ tr('Próximo mês ({0})', [monthName(nextMonth.month)]) }}</span>
         </label>
         <label class="apply-option">
           <input v-model="applyChoice" type="radio" value="all" name="apply-from" />
-          <span>Todos os meses <span class="apply-sub">— corrigir um erro</span></span>
+          <span>{{ tr('Todos os meses') }} <span class="apply-sub">{{ tr('— corrigir um erro') }}</span></span>
         </label>
         <p class="hint">
           {{ applyChoice === 'all'
-            ? 'Os meses que já passaram também mudam.'
-            : 'Os meses anteriores ficam com os valores antigos.' }}
+            ? tr('Os meses que já passaram também mudam.')
+            : tr('Os meses anteriores ficam com os valores antigos.') }}
         </p>
       </fieldset>
     </form>
 
     <template #footer>
-      <UiButton variant="secondary" :disabled="loading" @click="handleClose">Cancelar</UiButton>
+      <UiButton variant="secondary" :disabled="loading" @click="handleClose">{{ tr('Cancelar') }}</UiButton>
       <UiButton type="submit" form="recurring-form" :loading="loading">
-        {{ isEdit ? 'Guardar' : 'Criar' }}
+        {{ isEdit ? tr('Guardar') : tr('Criar') }}
       </UiButton>
     </template>
   </BaseModal>

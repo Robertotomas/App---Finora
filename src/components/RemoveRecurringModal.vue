@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LOCALE, tr } from '@/i18n'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { ref, computed, watch } from 'vue'
 import BaseModal from './BaseModal.vue'
@@ -23,8 +24,8 @@ const emit = defineEmits<{
 }>()
 
 const MONTH_NAMES = [
-  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'
+  tr('janeiro'), tr('fevereiro'), tr('março'), tr('abril'), tr('maio'), tr('junho'),
+  tr('julho'), tr('agosto'), tr('setembro'), tr('outubro'), tr('novembro'), tr('dezembro')
 ]
 
 const step = ref<'choose' | 'confirm'>('choose')
@@ -42,9 +43,9 @@ const nextMonthLabel = MONTH_NAMES[new Date(now.getFullYear(), now.getMonth() + 
 
 const explanation = computed(() => {
   if (chosen.value === 'current') {
-    return `Deixa de ser contabilizada já a partir de ${currentMonthLabel} (este mês) — sai logo desta lista. Os meses anteriores em que esteve ativa mantêm-se inalterados.`
+    return tr('Deixa de ser contabilizada já a partir de {0} (este mês) — sai logo desta lista. Os meses anteriores em que esteve ativa mantêm-se inalterados.', [currentMonthLabel])
   }
-  return `Ainda conta em ${currentMonthLabel} (este mês) e deixa de ser contabilizada a partir de ${nextMonthLabel}. Por isso continua a aparecer na lista deste mês.`
+  return tr('Ainda conta em {0} (este mês) e deixa de ser contabilizada a partir de {1}. Por isso continua a aparecer na lista deste mês.', [currentMonthLabel, nextMonthLabel])
 })
 
 function choose(option: 'current' | 'next') {
@@ -58,7 +59,7 @@ function confirm() {
 }
 
 function formatAmount(amount: number, type: TransactionType): string {
-  const formatted = new Intl.NumberFormat('pt-PT', { ...PT_GROUPING,
+  const formatted = new Intl.NumberFormat(LOCALE, { ...PT_GROUPING,
     style: 'currency',
     currency: 'EUR',
     minimumFractionDigits: 2
@@ -70,25 +71,25 @@ function formatAmount(amount: number, type: TransactionType): string {
 <template>
   <BaseModal
     v-if="open && recurring"
-    title="Retirar conta recorrente"
+    :title="tr('Retirar conta recorrente')"
     size="sm"
     @close="$emit('close')"
   >
     <!-- Passo 1: escolher a opção -->
     <template v-if="step === 'choose'">
       <p class="modal-message">
-        Como deseja retirar
+        {{ tr('Como deseja retirar') }}
         <strong>{{ recurring ? `${TRANSACTION_CATEGORY_LABELS[recurring.category]} (${formatAmount(recurring.amount, recurring.type)})` : '' }}</strong>?
       </p>
       <div class="options">
         <button type="button" class="option-btn" :disabled="loading" @click="choose('current')">
-          <span class="option-title">A partir deste mês</span>
-          <span class="option-desc">Deixa de ser contabilizada já neste mês e nos próximos</span>
+          <span class="option-title">{{ tr('A partir deste mês') }}</span>
+          <span class="option-desc">{{ tr('Deixa de ser contabilizada já neste mês e nos próximos') }}</span>
           <svg class="option-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
         </button>
         <button type="button" class="option-btn" :disabled="loading" @click="choose('next')">
-          <span class="option-title">A partir do próximo mês</span>
-          <span class="option-desc">Conta este mês, mas deixa de contar nos próximos</span>
+          <span class="option-title">{{ tr('A partir do próximo mês') }}</span>
+          <span class="option-desc">{{ tr('Conta este mês, mas deixa de contar nos próximos') }}</span>
           <svg class="option-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
         </button>
       </div>
@@ -97,17 +98,17 @@ function formatAmount(amount: number, type: TransactionType): string {
     <!-- Passo 2: confirmar com explicação -->
     <template v-else>
       <div class="confirm-box">
-        <p class="confirm-heading">{{ chosen === 'current' ? 'A partir deste mês' : 'A partir do próximo mês' }}</p>
+        <p class="confirm-heading">{{ chosen === 'current' ? tr('A partir deste mês') : tr('A partir do próximo mês') }}</p>
         <p class="confirm-text">{{ explanation }}</p>
       </div>
       <p v-if="error" class="remove-error">{{ error }}</p>
     </template>
 
     <template #footer>
-      <UiButton v-if="step === 'choose'" variant="secondary" @click="$emit('close')">Cancelar</UiButton>
+      <UiButton v-if="step === 'choose'" variant="secondary" @click="$emit('close')">{{ tr('Cancelar') }}</UiButton>
       <template v-else>
-        <UiButton variant="secondary" :disabled="loading" @click="step = 'choose'">Voltar</UiButton>
-        <UiButton variant="danger" :loading="loading" @click="confirm">Confirmar</UiButton>
+        <UiButton variant="secondary" :disabled="loading" @click="step = 'choose'">{{ tr('Voltar') }}</UiButton>
+        <UiButton variant="danger" :loading="loading" @click="confirm">{{ tr('Confirmar') }}</UiButton>
       </template>
     </template>
   </BaseModal>

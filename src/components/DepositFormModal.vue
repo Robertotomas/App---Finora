@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LOCALE, tr } from '@/i18n'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { ref, computed, watch } from 'vue'
 import BaseModal from './BaseModal.vue'
@@ -36,7 +37,7 @@ function todayLocal(): string {
 
 // Opção "não debitar" + contas ativas.
 const accountOptions = computed(() => [
-  { value: '', label: 'Não debitar (só registar)' },
+  { value: '', label: tr('Não debitar (só registar)') },
   ...props.accounts
     .filter((a) => !a.isArchived)
     .map((a) => ({ value: a.id, label: a.name })),
@@ -63,8 +64,8 @@ watch(
 
 function validate(): boolean {
   const e: Record<string, string> = {}
-  if (!date.value) e.date = 'A data é obrigatória'
-  if (amount.value === null || amount.value <= 0) e.amount = 'Indique o montante'
+  if (!date.value) e.date = tr('A data é obrigatória')
+  if (amount.value === null || amount.value <= 0) e.amount = tr('Indique o montante')
   errors.value = e
   return Object.keys(e).length === 0
 }
@@ -84,21 +85,21 @@ function handleClose() {
 </script>
 
 <template>
-  <BaseModal v-if="open" :title="isEdit ? 'Editar depósito' : 'Adicionar depósito'" @close="handleClose">
+  <BaseModal v-if="open" :title="isEdit ? tr('Editar depósito') : tr('Adicionar depósito')" @close="handleClose">
     <form id="deposit-form" class="modal-form" @submit.prevent="handleSubmit">
       <div class="form-group">
-        <label>Data</label>
+        <label>{{ tr('Data') }}</label>
         <DatePicker max="today"
           :model-value="date"
           :error="!!errors.date"
-          placeholder="Selecione uma data"
+          :placeholder="tr('Selecione uma data')"
           @update:model-value="(v) => (date = v)"
         />
         <span v-if="errors.date" class="error-text">{{ errors.date }}</span>
       </div>
 
       <div class="form-group">
-        <label for="dep-amount">Montante</label>
+        <label for="dep-amount">{{ tr('Montante') }}</label>
         <div class="amount-wrap">
           <input
             id="dep-amount"
@@ -107,7 +108,7 @@ function handleClose() {
             step="0.01"
             class="input amount-input"
             :class="{ 'input-error': errors.amount }"
-            placeholder="0,00"
+            :placeholder="tr('0,00')"
           />
           <span class="amount-suffix">€</span>
         </div>
@@ -115,28 +116,25 @@ function handleClose() {
       </div>
 
       <div class="form-group">
-        <label>Debitar da conta</label>
+        <label>{{ tr('Debitar da conta') }}</label>
         <BaseSelect
           :model-value="accountId"
           :options="accountOptions"
-          placeholder="Não debitar (só registar)"
+          :placeholder="tr('Não debitar (só registar)')"
           @update:model-value="(v) => (accountId = String(v))"
         />
         <span v-if="selectedAccount" class="hint">
-          O saldo de "{{ selectedAccount.name }}" desce
-          {{ amount ? amount.toLocaleString('pt-PT', { ...PT_GROUPING, style: 'currency', currency: 'EUR' }) : 'o montante' }}.
-          O Património não muda: o valor passa para os fundos livres da corretora.
+          {{ tr('O saldo de "{0}" desce {1}. O Património não muda: o valor passa para os fundos livres da corretora.', [selectedAccount.name, amount ? amount.toLocaleString(LOCALE, { ...PT_GROUPING, style: 'currency', currency: 'EUR' }) : tr('o montante')]) }}
         </span>
         <span v-else class="hint hint--warn">
-          Sem conta: o valor conta como dinheiro novo no Património. Se saiu de uma conta registada,
-          escolha-a para não ser contado a dobrar.
+          {{ tr('Sem conta: o valor conta como dinheiro novo no Património. Se saiu de uma conta registada, escolha-a para não ser contado a dobrar.') }}
         </span>
       </div>
     </form>
 
     <template #footer>
-      <UiButton variant="secondary" :disabled="loading" @click="handleClose">Cancelar</UiButton>
-      <UiButton type="submit" form="deposit-form" :loading="loading">{{ isEdit ? 'Guardar' : 'Adicionar' }}</UiButton>
+      <UiButton variant="secondary" :disabled="loading" @click="handleClose">{{ tr('Cancelar') }}</UiButton>
+      <UiButton type="submit" form="deposit-form" :loading="loading">{{ isEdit ? tr('Guardar') : tr('Adicionar') }}</UiButton>
     </template>
   </BaseModal>
 </template>

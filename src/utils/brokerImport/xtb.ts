@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { InstrumentType, InvestmentOperation } from '@/types/investment'
 import type { BrokerTrade, BrokerDeposit, BrokerDividend, BrokerCashMovement } from '@/types/investment'
 import type { BrokerFxSample, NormalizedImport, StatementContext } from './types'
@@ -151,7 +152,7 @@ function xtbCashKind(type: string): BrokerCashMovement['kind'] {
 
 export function parseXtbRows(rows: unknown[][]): NormalizedImport {
   const headerIdx = rows.findIndex((r) => String(r[0]).trim() === 'ID' && String(r[1]).trim() === 'Type')
-  if (headerIdx < 0) throw new Error('Formato inesperado: cabeçalho de operações não encontrado.')
+  if (headerIdx < 0) throw new Error(tr('Formato inesperado: cabeçalho de operações não encontrado.'))
 
   const data = rows.slice(headerIdx + 1).filter((r) => r[0] != null && String(r[0]).trim() !== '')
   const items: BrokerTrade[] = []
@@ -253,7 +254,7 @@ export function parseXtbRows(rows: unknown[][]): NormalizedImport {
   }
 
   const warnings: string[] = []
-  if (failed > 0) warnings.push(`${failed} ${failed === 1 ? 'operação não foi reconhecida' : 'operações não foram reconhecidas'}.`)
+  if (failed > 0) warnings.push(`${failed} ${failed === 1 ? tr('operação não foi reconhecida') : tr('operações não foram reconhecidas')}.`)
 
   return {
     broker: 'xtb',

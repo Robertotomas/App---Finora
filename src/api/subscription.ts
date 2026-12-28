@@ -6,6 +6,7 @@ import type {
   PaidPlan,
   PlansResponse,
   SubscriptionMe,
+  WithdrawalOffer,
 } from '@/types/subscription'
 
 export const subscriptionApi = {
@@ -21,6 +22,13 @@ export const subscriptionApi = {
 
   portal: () =>
     api.post<CheckoutUrlResponse>('/api/subscription/portal'),
+
+  getWithdrawal: () =>
+    api.get<WithdrawalOffer>('/api/subscription/withdrawal'),
+
+  // Desistir nos primeiros 14 dias: reembolso total e fim imediato do plano.
+  withdraw: () =>
+    api.post<WithdrawalOffer>('/api/subscription/withdraw'),
 
   // Reconcile the local plan with Stripe (called on return from Checkout).
   sync: () =>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { computed } from 'vue'
 import { Line } from 'vue-chartjs'
 import { compressLongView } from './compressLongView'
@@ -103,7 +104,7 @@ const chartData = computed(() => {
     labels: pts.map((p) => p.date),
     datasets: [
       {
-        ...lineDataset(c.primary, pts.map((p) => p.balance), { label: 'Saldo', tension: 0.15 }),
+        ...lineDataset(c.primary, pts.map((p) => p.balance), { label: tr('Saldo'), tension: 0.15 }),
         // Não cortar os pontos na fronteira: a bola do último ponto (hoje) fica inteira.
         clip: false as const,
       },
@@ -171,7 +172,7 @@ function onMouseLeave() {
 
 <template>
   <div class="net-worth-chart" @mouseleave="onMouseLeave">
-    <div v-if="points.length === 0" class="chart-empty">Sem dados para mostrar</div>
+    <div v-if="points.length === 0" class="chart-empty">{{ tr('Sem dados para mostrar') }}</div>
     <Line v-else :key="chartKey" :data="chartData" :options="chartOptions" :plugins="plugins" />
   </div>
 </template>

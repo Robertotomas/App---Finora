@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DECIMAL, tr } from '@/i18n'
 import { ref, watch } from 'vue'
 import BaseModal from './BaseModal.vue'
 import UiButton from './ui/UiButton.vue'
@@ -20,7 +21,7 @@ const text = ref('')
 const error = ref('')
 
 function formatPercent(v: number): string {
-  return v > 0 ? String(v).replace('.', ',') : ''
+  return v > 0 ? String(v).replace('.', DECIMAL) : ''
 }
 
 watch(
@@ -44,7 +45,7 @@ function parsePercent(raw: string): number | null {
 function handleSubmit() {
   const v = parsePercent(text.value)
   if (v === null || v < 0 || v > MAX_BROKER_FX_FEE_PERCENT) {
-    error.value = `Indique uma percentagem entre 0 e ${MAX_BROKER_FX_FEE_PERCENT}`
+    error.value = tr('Indique uma percentagem entre 0 e {0}', [MAX_BROKER_FX_FEE_PERCENT])
     return
   }
   error.value = ''
@@ -57,15 +58,14 @@ function handleClose() {
 </script>
 
 <template>
-  <BaseModal v-if="open" title="Taxa de conversão da corretora" size="sm" @close="handleClose">
+  <BaseModal v-if="open" :title="tr('Taxa de conversão da corretora')" size="sm" @close="handleClose">
     <form id="broker-fx-fee-form" class="modal-form" @submit.prevent="handleSubmit">
       <p class="fee-intro">
-        Percentagem que a sua corretora cobra para converter moeda estrangeira em euros (ex.: XTB 0,5%).
-        O valor das posições noutras moedas passa a ser o que receberia em euros ao vender, como a corretora mostra.
+        {{ tr('Percentagem que a sua corretora cobra para converter moeda estrangeira em euros (ex.: XTB 0,5%). O valor das posições noutras moedas passa a ser o que receberia em euros ao vender, como a corretora mostra.') }}
       </p>
 
       <div class="form-group">
-        <label for="broker-fx-fee">Taxa de conversão</label>
+        <label for="broker-fx-fee">{{ tr('Taxa de conversão') }}</label>
         <div class="amount-wrap">
           <input
             id="broker-fx-fee"
@@ -75,18 +75,18 @@ function handleClose() {
             autocomplete="off"
             class="input amount-input"
             :class="{ 'input-error': error }"
-            placeholder="0,00"
+            :placeholder="tr('0,00')"
           />
           <span class="amount-suffix">%</span>
         </div>
         <span v-if="error" class="error-text">{{ error }}</span>
-        <span v-else class="hint">Entre 0 e {{ MAX_BROKER_FX_FEE_PERCENT }}%. Deixe vazio ou 0 para não aplicar taxa.</span>
+        <span v-else class="hint">{{ tr('Entre 0 e {0}%. Deixe vazio ou 0 para não aplicar taxa.', [MAX_BROKER_FX_FEE_PERCENT]) }}</span>
       </div>
     </form>
 
     <template #footer>
-      <UiButton variant="secondary" :disabled="loading" @click="handleClose">Cancelar</UiButton>
-      <UiButton type="submit" form="broker-fx-fee-form" :loading="loading">Guardar</UiButton>
+      <UiButton variant="secondary" :disabled="loading" @click="handleClose">{{ tr('Cancelar') }}</UiButton>
+      <UiButton type="submit" form="broker-fx-fee-form" :loading="loading">{{ tr('Guardar') }}</UiButton>
     </template>
   </BaseModal>
 </template>

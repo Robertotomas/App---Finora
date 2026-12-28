@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { computed } from 'vue'
 import { Bar } from 'vue-chartjs'
 import {
@@ -49,8 +50,8 @@ const chartData = computed(() => {
   return {
     labels: props.data.map((d) => d.label),
     datasets: [
-      { label: 'Receitas', data: props.data.map((d) => d.income), ...bar(c.income) },
-      { label: 'Despesas', data: props.data.map((d) => d.expenses), ...bar(c.expense) },
+      { label: tr('Receitas'), data: props.data.map((d) => d.income), ...bar(c.income) },
+      { label: tr('Despesas'), data: props.data.map((d) => d.expenses), ...bar(c.expense) },
     ],
   }
 })
@@ -94,11 +95,11 @@ const options = computed(() => {
 <template>
   <div class="chart-wrap">
     <div class="chart-legend">
-      <span class="leg-item"><span class="leg-dot leg-income"></span>Receitas</span>
-      <span class="leg-item"><span class="leg-dot leg-expense"></span>Despesas</span>
+      <span class="leg-item"><span class="leg-dot leg-income"></span>{{ tr('Receitas') }}</span>
+      <span class="leg-item"><span class="leg-dot leg-expense"></span>{{ tr('Despesas') }}</span>
     </div>
     <div class="chart-container">
-      <div v-if="data.length === 0" class="chart-empty">Sem dados para mostrar</div>
+      <div v-if="data.length === 0" class="chart-empty">{{ tr('Sem dados para mostrar') }}</div>
       <Bar v-else :key="chartKey" :data="chartData" :options="options" />
     </div>
   </div>

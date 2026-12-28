@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
 const props = withDefaults(
@@ -18,27 +19,27 @@ const props = withDefaults(
     yearToDateButton?: string
   }>(),
   {
-    allMonthsInYearTitle: 'Ano completo',
-    allMonthsInYearButton: 'Ano completo (todos os meses)',
+    allMonthsInYearTitle: tr('Ano completo'),
+    allMonthsInYearButton: tr('Ano completo (todos os meses)'),
     monthNames: () => [
       '',
-      'Janeiro',
-      'Fevereiro',
-      'Março',
-      'Abril',
-      'Maio',
-      'Junho',
-      'Julho',
-      'Agosto',
-      'Setembro',
-      'Outubro',
-      'Novembro',
-      'Dezembro',
+      tr('Janeiro'),
+      tr('Fevereiro'),
+      tr('Março'),
+      tr('Abril'),
+      tr('Maio'),
+      tr('Junho'),
+      tr('Julho'),
+      tr('Agosto'),
+      tr('Setembro'),
+      tr('Outubro'),
+      tr('Novembro'),
+      tr('Dezembro'),
     ],
     allowAllMonths: false,
     allowAllYears: false,
     allowYearToDate: false,
-    yearToDateButton: 'Início do ano até agora',
+    yearToDateButton: tr('Início do ano até agora'),
   }
 )
 
@@ -72,7 +73,7 @@ onMounted(() => document.addEventListener('click', onDocClick, true))
 onUnmounted(() => document.removeEventListener('click', onDocClick, true))
 
 const displayLabel = computed(() => {
-    if (year.value === 0) return 'Todos os períodos'
+    if (year.value === 0) return tr('Todos os períodos')
   if (month.value === -1) return `${props.yearToDateButton} · ${year.value}`
   if (month.value === 0) return `${props.allMonthsInYearTitle} · ${year.value}`
   return `${props.monthNames[month.value]} ${year.value}`
@@ -184,7 +185,7 @@ function chooseAllPeriods() {
       type="button"
       class="nav-arrow"
       :disabled="!canPrev"
-      aria-label="Período anterior"
+      :aria-label="tr('Período anterior')"
       @click="prev"
     >
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -209,7 +210,7 @@ function chooseAllPeriods() {
       type="button"
       class="nav-arrow"
       :disabled="!canNext"
-      aria-label="Período seguinte"
+      :aria-label="tr('Período seguinte')"
       @click="next"
     >
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -218,9 +219,9 @@ function chooseAllPeriods() {
     </button>
 
     <Transition name="panel">
-      <div v-show="panelOpen" class="nav-panel" role="dialog" aria-label="Escolher mês e ano" @click.stop>
+      <div v-show="panelOpen" class="nav-panel" role="dialog" :aria-label="tr('Escolher mês e ano')" @click.stop>
         <div class="panel-section">
-          <p class="panel-heading">Ano</p>
+          <p class="panel-heading">{{ tr('Ano') }}</p>
           <div class="year-chips">
             <button
               v-for="y in yearsPositive.slice().reverse()"
@@ -239,13 +240,13 @@ function chooseAllPeriods() {
               :class="{ active: year === 0 }"
               @click="chooseAllPeriods"
             >
-              Todos os períodos
+              {{ tr('Todos os períodos') }}
             </button>
           </div>
         </div>
 
         <div v-if="year !== 0" class="panel-section">
-          <p class="panel-heading">Mês</p>
+          <p class="panel-heading">{{ tr('Mês') }}</p>
           <div class="month-grid">
             <button
               v-for="m in 12"

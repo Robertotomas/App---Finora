@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LOCALE, tr } from '@/i18n'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { ref, computed, watch } from 'vue'
 import BaseModal from './BaseModal.vue'
@@ -53,7 +54,7 @@ const net = computed(() => Math.max(0, (Number(gross.value) || 0) - (Number(tax.
 
 function fmt(v: number): string {
   try {
-    return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, style: 'currency', currency: currency.value || 'EUR' }).format(v)
+    return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING, style: 'currency', currency: currency.value || 'EUR' }).format(v)
   } catch {
     return `${v} ${currency.value}`
   }
@@ -90,11 +91,11 @@ function selectHolding(v: string | number) {
 
 function validate(): boolean {
   const e: Record<string, string> = {}
-  if (!holdingId.value) e.holding = 'Escolha o ativo'
-  if (!date.value) e.date = 'A data é obrigatória'
-  if (gross.value === null || !(gross.value > 0)) e.gross = 'Indique o montante bruto'
-  if (tax.value !== null && tax.value < 0) e.tax = 'O imposto não pode ser negativo'
-  else if (tax.value !== null && gross.value !== null && tax.value > gross.value) e.tax = 'O imposto não pode ser maior do que o bruto'
+  if (!holdingId.value) e.holding = tr('Escolha o ativo')
+  if (!date.value) e.date = tr('A data é obrigatória')
+  if (gross.value === null || !(gross.value > 0)) e.gross = tr('Indique o montante bruto')
+  if (tax.value !== null && tax.value < 0) e.tax = tr('O imposto não pode ser negativo')
+  else if (tax.value !== null && gross.value !== null && tax.value > gross.value) e.tax = tr('O imposto não pode ser maior do que o bruto')
   errors.value = e
   return Object.keys(e).length === 0
 }
@@ -116,14 +117,14 @@ function handleClose() {
 </script>
 
 <template>
-  <BaseModal v-if="open" :title="isEdit ? 'Editar dividendo' : 'Adicionar dividendo'" @close="handleClose">
+  <BaseModal v-if="open" :title="isEdit ? tr('Editar dividendo') : tr('Adicionar dividendo')" @close="handleClose">
     <form id="dividend-form" class="modal-form" @submit.prevent="handleSubmit">
       <div class="form-group">
-        <label>Ativo</label>
+        <label>{{ tr('Ativo') }}</label>
         <BaseSelect
           :model-value="holdingId"
           :options="holdingOptions"
-          placeholder="Escolha o ativo"
+          :placeholder="tr('Escolha o ativo')"
           :error="!!errors.holding"
           @update:model-value="selectHolding"
         />
@@ -132,17 +133,17 @@ function handleClose() {
 
       <div class="form-row">
         <div class="form-group">
-          <label>Data</label>
+          <label>{{ tr('Data') }}</label>
           <DatePicker max="today"
             :model-value="date"
             :error="!!errors.date"
-            placeholder="Selecione uma data"
+            :placeholder="tr('Selecione uma data')"
             @update:model-value="(v) => (date = v)"
           />
           <span v-if="errors.date" class="error-text">{{ errors.date }}</span>
         </div>
         <div class="form-group">
-          <label>Moeda</label>
+          <label>{{ tr('Moeda') }}</label>
           <BaseSelect
             :model-value="currency"
             :options="currencyOptions"
@@ -153,7 +154,7 @@ function handleClose() {
 
       <div class="form-row">
         <div class="form-group">
-          <label for="div-gross">Montante bruto</label>
+          <label for="div-gross">{{ tr('Montante bruto') }}</label>
           <div class="amount-wrap">
             <input
               id="div-gross"
@@ -163,14 +164,14 @@ function handleClose() {
               min="0"
               class="input amount-input"
               :class="{ 'input-error': errors.gross }"
-              placeholder="0,00"
+              :placeholder="tr('0,00')"
             />
             <span class="amount-suffix">{{ currency }}</span>
           </div>
           <span v-if="errors.gross" class="error-text">{{ errors.gross }}</span>
         </div>
         <div class="form-group">
-          <label for="div-tax">Imposto retido</label>
+          <label for="div-tax">{{ tr('Imposto retido') }}</label>
           <div class="amount-wrap">
             <input
               id="div-tax"
@@ -180,7 +181,7 @@ function handleClose() {
               min="0"
               class="input amount-input"
               :class="{ 'input-error': errors.tax }"
-              placeholder="0,00"
+              :placeholder="tr('0,00')"
             />
             <span class="amount-suffix">{{ currency }}</span>
           </div>
@@ -189,14 +190,13 @@ function handleClose() {
       </div>
 
       <span class="hint">
-        Líquido recebido: <strong>{{ fmt(net) }}</strong>. Conta para o retorno total dos investimentos
-        (não mexe nos saldos das contas).
+        {{ tr('Líquido recebido:') }} <strong>{{ fmt(net) }}</strong>{{ tr('. Conta para o retorno total dos investimentos (não mexe nos saldos das contas).') }}
       </span>
     </form>
 
     <template #footer>
-      <UiButton variant="secondary" :disabled="loading" @click="handleClose">Cancelar</UiButton>
-      <UiButton type="submit" form="dividend-form" :loading="loading">{{ isEdit ? 'Guardar' : 'Adicionar' }}</UiButton>
+      <UiButton variant="secondary" :disabled="loading" @click="handleClose">{{ tr('Cancelar') }}</UiButton>
+      <UiButton type="submit" form="dividend-form" :loading="loading">{{ isEdit ? tr('Guardar') : tr('Adicionar') }}</UiButton>
     </template>
   </BaseModal>
 </template>

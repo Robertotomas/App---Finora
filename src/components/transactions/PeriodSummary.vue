@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 /**
  * Resumo compacto do período (Movimentos / Resumo / Recorrentes):
  * linha do período + Saldo em destaque + Receitas e Despesas ao lado. Cores neutras.
@@ -15,19 +16,19 @@ const emit = defineEmits<{ extraClick: [] }>()
 </script>
 
 <template>
-  <section class="period-summary" aria-label="Resumo do período">
+  <section class="period-summary" :aria-label="tr('Resumo do período')">
     <p class="ps-period">{{ period }}</p>
     <div class="ps-row">
       <div class="ps-item ps-item--main">
-        <span class="ui-label">Saldo</span>
+        <span class="ui-label">{{ tr('Saldo') }}</span>
         <span class="ps-value ps-value--main">{{ balance }}</span>
       </div>
       <div class="ps-item">
-        <span class="ui-label">Receitas</span>
+        <span class="ui-label">{{ tr('Receitas') }}</span>
         <span class="ps-value">{{ income }}</span>
       </div>
       <div class="ps-item">
-        <span class="ui-label">Despesas</span>
+        <span class="ui-label">{{ tr('Despesas') }}</span>
         <span class="ps-value">{{ expenses }}</span>
       </div>
       <button

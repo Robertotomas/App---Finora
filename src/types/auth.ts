@@ -1,3 +1,5 @@
+import type { Lang } from '@/i18n'
+
 export type Gender = 'Male' | 'Female' | 0 | 1
 
 export interface User {
@@ -9,6 +11,8 @@ export interface User {
   householdId?: string
   /** IANA timezone (e.g. Europe/Lisbon) for monthly report scheduling */
   timeZoneId?: string | null
+  /** Idioma da conta: app, emails e relatórios. */
+  language?: Lang
   /** Parceiro convidado por link/OTP (plano Couple) */
   isCoupleGuest?: boolean
   /** Se uniste por OTP: se os dados do agregado anterior foram migrados; omitido no registo só por link */
@@ -79,6 +83,7 @@ export function userFromProfileResponse(data: unknown): User {
     gender,
     householdId: hid != null && hid !== '' ? String(hid) : undefined,
     timeZoneId: tz != null && String(tz) !== '' ? String(tz) : null,
+    language: pick('language') === 'en' ? 'en' : pick('language') === 'pt' ? 'pt' : undefined,
     isCoupleGuest: guest === true,
     coupleJoinDataMigrated:
       migrated === null || migrated === undefined

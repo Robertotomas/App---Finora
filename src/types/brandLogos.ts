@@ -4,6 +4,8 @@
  * Apenas camada visual; o entityName/account.name continua a ser texto livre.
  */
 
+import { tr } from '@/i18n'
+
 export type BrandType = 'bank' | 'store' | 'other'
 
 export interface Brand {
@@ -838,10 +840,10 @@ export interface Country {
 /** Países suportados no seletor de instituições (banco). */
 export const COUNTRIES: Country[] = [
   { code: 'pt', name: 'Portugal' },
-  { code: 'es', name: 'Espanha' },
-  { code: 'fr', name: 'França' },
-  { code: 'de', name: 'Alemanha' },
-  { code: 'gb', name: 'Reino Unido' },
+  { code: 'es', name: tr('Espanha') },
+  { code: 'fr', name: tr('França') },
+  { code: 'de', name: tr('Alemanha') },
+  { code: 'gb', name: tr('Reino Unido') },
 ]
 
 /** Emoji da bandeira gerado a partir do código ISO (sem emojis no ficheiro). */

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import type { ExpenseByCategory } from '@/types/dashboard'
 import CategoryDoughnut from './CategoryDoughnut.vue'
 
@@ -10,7 +11,7 @@ defineProps<{
 <template>
   <div class="chart-container">
     <CategoryDoughnut v-if="data.length > 0" :items="data" color-mode="category" />
-    <div v-else class="chart-empty">Sem dados para mostrar</div>
+    <div v-else class="chart-empty">{{ tr('Sem dados para mostrar') }}</div>
   </div>
 </template>
 

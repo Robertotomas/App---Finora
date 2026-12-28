@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DECIMAL, LOCALE, tr } from '@/i18n'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -116,26 +117,26 @@ const rows = computed(() =>
 
 /* ── Formatação ── */
 function fmtEur(v: number): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, style: 'currency', currency: 'EUR' }).format(v)
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING, style: 'currency', currency: 'EUR' }).format(v)
 }
 function fmtSignedEur(v: number): string {
   return `${v >= 0 ? '+' : '−'}${fmtEur(Math.abs(v))}`
 }
 function fmtPct(v: number): string {
-  return `${v >= 0 ? '+' : ''}${v.toFixed(2).replace('.', ',')}%`
+  return `${v >= 0 ? '+' : ''}${v.toFixed(2).replace('.', DECIMAL)}%`
 }
 function signClass(v: number): string {
   return v >= 0 ? 'ui-amount--pos' : 'ui-amount--neg'
 }
 function fmtPrice(v: number, currency?: string): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, style: 'currency', currency: currency || holding.value?.currency || 'EUR' }).format(v)
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING, style: 'currency', currency: currency || holding.value?.currency || 'EUR' }).format(v)
 }
 function fmtQty(v: number): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, maximumFractionDigits: 6 }).format(v)
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING, maximumFractionDigits: 6 }).format(v)
 }
 function fmtDate(iso: string): string {
   const d = new Date(iso)
-  return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })
+  return isNaN(d.getTime()) ? '—' : d.toLocaleDateString(LOCALE, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 const subtitle = computed(() => {
@@ -145,13 +146,13 @@ const subtitle = computed(() => {
 })
 
 const positionMenu = computed<ActionMenuItem[]>(() => [
-  { label: 'Eliminar posição', danger: true, onSelect: () => (positionDeleteOpen.value = true) },
+  { label: tr('Eliminar posição'), danger: true, onSelect: () => (positionDeleteOpen.value = true) },
 ])
 
 function txMenu(t: InvestmentTransaction): ActionMenuItem[] {
   return [
-    { label: 'Editar', onSelect: () => openEdit(t) },
-    { label: 'Eliminar', danger: true, onSelect: () => (txToDelete.value = t) },
+    { label: tr('Editar'), onSelect: () => openEdit(t) },
+    { label: tr('Eliminar'), danger: true, onSelect: () => (txToDelete.value = t) },
   ]
 }
 
@@ -185,7 +186,7 @@ async function handleFormSubmit(payload: AddTransactionRequest) {
       await investmentsStore.addTransaction(payload)
     }
     formModalOpen.value = false
-    toast.success(editing ? 'Transação atualizada' : 'Transação adicionada')
+    toast.success(editing ? tr('Transação atualizada') : tr('Transação adicionada'))
     fetchHistory()
   } catch {
     // erro na store
@@ -201,7 +202,7 @@ async function confirmDeleteTx() {
   try {
     await investmentsStore.deleteTransaction(id, txToDelete.value.id)
     txToDelete.value = null
-    toast.success('Transação eliminada')
+    toast.success(tr('Transação eliminada'))
     if (!investmentsStore.holdings.some((h) => h.id === id)) router.push({ name: 'investimentos' })
     else fetchHistory()
   } catch {
@@ -216,7 +217,7 @@ async function confirmDeletePosition() {
   actionLoading.value = true
   try {
     await investmentsStore.deleteHolding(holding.value.id)
-    toast.success('Posição eliminada')
+    toast.success(tr('Posição eliminada'))
     router.push({ name: 'investimentos' })
   } catch {
     // erro na store
@@ -231,14 +232,14 @@ async function confirmDeletePosition() {
     <template v-if="loading || !holding">
       <router-link :to="{ name: 'investimentos' }" class="back-link back-link--standalone">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
-        Voltar
+        {{ tr('Voltar') }}
       </router-link>
 
       <PageSkeleton v-if="loading" variant="hero" />
 
       <UiCard v-else>
-        <EmptyState title="Posição não encontrada" description="Esta posição pode ter sido eliminada.">
-          <UiButton variant="secondary" @click="router.push({ name: 'investimentos' })">Voltar aos investimentos</UiButton>
+        <EmptyState :title="tr('Posição não encontrada')" :description="tr('Esta posição pode ter sido eliminada.')">
+          <UiButton variant="secondary" @click="router.push({ name: 'investimentos' })">{{ tr('Voltar aos investimentos') }}</UiButton>
         </EmptyState>
       </UiCard>
     </template>
@@ -248,16 +249,16 @@ async function confirmDeletePosition() {
         <template #back>
           <router-link :to="{ name: 'investimentos' }" class="back-link">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
-            Voltar
+            {{ tr('Voltar') }}
           </router-link>
         </template>
         <template #actions>
-          <ActionMenu :items="positionMenu" aria-label="Ações da posição" />
+          <ActionMenu :items="positionMenu" :aria-label="tr('Ações da posição')" />
           <UiButton @click="openAdd">
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
             </template>
-            Adicionar transação
+            {{ tr('Adicionar transação') }}
           </UiButton>
         </template>
       </PageHeader>
@@ -270,8 +271,8 @@ async function confirmDeletePosition() {
           :points="historyPoints"
           :current-value="currentValue"
           :current-cost="holding.investedEur"
-          cost-label="Investido"
-          period-label="desde o início"
+          :cost-label="tr('Investido')"
+          :period-label="tr('desde o início')"
           :year-ticks="chartYearTicks"
           :loading="historyLoading"
         >
@@ -281,8 +282,8 @@ async function confirmDeletePosition() {
           <template #empty>
             <EmptyState
               compact
-              title="Sem gráfico ainda"
-              description="O gráfico aparece quando houver histórico de cotações suficiente."
+              :title="tr('Sem gráfico ainda')"
+              :description="tr('O gráfico aparece quando houver histórico de cotações suficiente.')"
             >
               <template #icon>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
@@ -290,45 +291,45 @@ async function confirmDeletePosition() {
             </EmptyState>
           </template>
           <template #footer>
-            <HeroStat label="Investido" :value="fmtEur(holding.investedEur)" />
-            <HeroStat label="Quantidade" :value="fmtQty(holding.quantity)" />
-            <HeroStat label="Preço médio" :value="fmtPrice(holding.averageCost)" />
+            <HeroStat :label="tr('Investido')" :value="fmtEur(holding.investedEur)" />
+            <HeroStat :label="tr('Quantidade')" :value="fmtQty(holding.quantity)" />
+            <HeroStat :label="tr('Preço médio')" :value="fmtPrice(holding.averageCost)" />
           </template>
         </ValueHeroCard>
 
         <!-- Side -->
         <div class="side-col">
-          <UiCard title="Insights">
+          <UiCard :title="tr('Insights')">
             <dl class="dl">
               <div class="dl-row">
-                <dt>Custo total</dt>
+                <dt>{{ tr('Custo total') }}</dt>
                 <dd>{{ fmtEur(holding.investedEur) }}</dd>
               </div>
               <div class="dl-row">
-                <dt>Quantidade</dt>
+                <dt>{{ tr('Quantidade') }}</dt>
                 <dd>{{ fmtQty(holding.quantity) }}</dd>
               </div>
               <div class="dl-row">
-                <dt>Peso na carteira</dt>
-                <dd>{{ weight !== null ? weight.toFixed(2).replace('.', ',') + '%' : '—' }}</dd>
+                <dt>{{ tr('Peso na carteira') }}</dt>
+                <dd>{{ weight !== null ? weight.toFixed(2).replace('.', DECIMAL) + '%' : '—' }}</dd>
               </div>
               <div v-if="holding.returnEur !== null && holding.quantity > 1e-9" class="dl-row">
-                <dt>Não realizado</dt>
+                <dt>{{ tr('Não realizado') }}</dt>
                 <dd><span class="ui-amount" :class="signClass(holding.returnEur)">{{ fmtSignedEur(holding.returnEur) }}</span></dd>
               </div>
-              <div v-if="hasRealized" class="dl-row" title="Receita líquida das vendas menos o custo médio das unidades vendidas">
-                <dt>Ganho realizado</dt>
+              <div v-if="hasRealized" class="dl-row" :title="tr('Receita líquida das vendas menos o custo médio das unidades vendidas')">
+                <dt>{{ tr('Ganho realizado') }}</dt>
                 <dd>
                   <span class="ui-amount" :class="signClass(holding.realizedGainEur)">{{ fmtSignedEur(holding.realizedGainEur) }}</span>
                   <span v-if="realizedPct !== null" class="dd-sub">{{ fmtPct(realizedPct) }}</span>
                 </dd>
               </div>
-              <div v-if="hasDividends" class="dl-row" title="Dividendos líquidos de retenção na fonte">
-                <dt>Dividendos recebidos</dt>
+              <div v-if="hasDividends" class="dl-row" :title="tr('Dividendos líquidos de retenção na fonte')">
+                <dt>{{ tr('Dividendos recebidos') }}</dt>
                 <dd><span class="ui-amount ui-amount--pos">{{ fmtEur(holding.dividendsEur) }}</span></dd>
               </div>
-              <div v-if="(hasRealized || hasDividends) && holding.totalReturnEur !== null" class="dl-row" title="Não realizado + ganho realizado + dividendos">
-                <dt>Retorno total</dt>
+              <div v-if="(hasRealized || hasDividends) && holding.totalReturnEur !== null" class="dl-row" :title="tr('Não realizado + ganho realizado + dividendos')">
+                <dt>{{ tr('Retorno total') }}</dt>
                 <dd>
                   <span class="ui-amount" :class="signClass(holding.totalReturnEur)">{{ fmtSignedEur(holding.totalReturnEur) }}</span>
                   <span v-if="holding.totalReturnPct !== null" class="dd-sub">{{ fmtPct(holding.totalReturnPct) }}</span>
@@ -337,22 +338,22 @@ async function confirmDeletePosition() {
             </dl>
           </UiCard>
 
-          <UiCard title="Detalhes">
+          <UiCard :title="tr('Detalhes')">
             <dl class="dl">
               <div class="dl-row">
-                <dt>Categoria</dt>
+                <dt>{{ tr('Categoria') }}</dt>
                 <dd>{{ INSTRUMENT_TYPE_LABELS[holding.type] }}</dd>
               </div>
               <div class="dl-row">
-                <dt>Preço médio</dt>
+                <dt>{{ tr('Preço médio') }}</dt>
                 <dd>{{ fmtPrice(holding.averageCost) }}</dd>
               </div>
               <div class="dl-row">
-                <dt>Preço atual</dt>
+                <dt>{{ tr('Preço atual') }}</dt>
                 <dd>{{ holding.currentPrice !== null ? fmtPrice(holding.currentPrice, holding.priceCurrency) : '—' }}</dd>
               </div>
               <div class="dl-row">
-                <dt>Valor de mercado</dt>
+                <dt>{{ tr('Valor de mercado') }}</dt>
                 <dd>{{ holding.currentValueEur !== null ? fmtEur(holding.currentValueEur) : '—' }}</dd>
               </div>
             </dl>
@@ -364,22 +365,22 @@ async function confirmDeletePosition() {
       <UiCard
         class="tx-card"
         flush
-        title="Transações"
-        :subtitle="`${rows.length} ${rows.length === 1 ? 'transação' : 'transações'}`"
+        :title="tr('Transações')"
+        :subtitle="`${rows.length} ${rows.length === 1 ? tr('transação') : tr('transações')}`"
       >
-        <EmptyState v-if="rows.length === 0" compact title="Sem transações" description="Adicione uma compra ou venda desta posição." />
+        <EmptyState v-if="rows.length === 0" compact :title="tr('Sem transações')" :description="tr('Adicione uma compra ou venda desta posição.')" />
         <div v-else class="ui-table-wrap">
           <table class="ui-table">
             <thead>
               <tr>
-                <th>Data</th>
-                <th>Tipo</th>
-                <th>Mercado</th>
-                <th class="num">Qtd.</th>
-                <th class="num">Preço</th>
-                <th class="num">Total</th>
-                <th class="num">Comissão</th>
-                <th class="col-act"><span class="sr-only">Ações</span></th>
+                <th>{{ tr('Data') }}</th>
+                <th>{{ tr('Tipo') }}</th>
+                <th>{{ tr('Mercado') }}</th>
+                <th class="num">{{ tr('Qtd.') }}</th>
+                <th class="num">{{ tr('Preço') }}</th>
+                <th class="num">{{ tr('Total') }}</th>
+                <th class="num">{{ tr('Comissão') }}</th>
+                <th class="col-act"><span class="sr-only">{{ tr('Ações') }}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -396,7 +397,7 @@ async function confirmDeletePosition() {
                 <td class="num"><span class="ui-amount">{{ fmtPrice(t.quantity * t.unitPrice) }}</span></td>
                 <td class="num" :class="{ muted: !t.commission }">{{ t.commission ? fmtPrice(t.commission) : '—' }}</td>
                 <td class="col-act">
-                  <ActionMenu :items="txMenu(t)" aria-label="Ações da transação" />
+                  <ActionMenu :items="txMenu(t)" :aria-label="tr('Ações da transação')" />
                 </td>
               </tr>
             </tbody>
@@ -416,8 +417,8 @@ async function confirmDeletePosition() {
 
     <ConfirmDeleteModal
       :open="txToDelete !== null"
-      title="Eliminar transação"
-      message="Tem a certeza que deseja eliminar esta transação?"
+      :title="tr('Eliminar transação')"
+      :message="tr('Tem a certeza que deseja eliminar esta transação?')"
       :loading="actionLoading"
       @close="txToDelete = null"
       @confirm="confirmDeleteTx"
@@ -425,8 +426,8 @@ async function confirmDeletePosition() {
 
     <ConfirmDeleteModal
       :open="positionDeleteOpen"
-      title="Eliminar posição"
-      :message="holding ? `Tem a certeza que deseja eliminar ${holding.symbol} e todas as suas transações?` : ''"
+      :title="tr('Eliminar posição')"
+      :message="holding ? tr('Tem a certeza que deseja eliminar {0} e todas as suas transações?', [holding.symbol]) : ''"
       :loading="actionLoading"
       @close="positionDeleteOpen = false"
       @confirm="confirmDeletePosition"

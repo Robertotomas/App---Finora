@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { LOCALE, tr } from '@/i18n'
+import { PT_GROUPING } from '@/utils/numberFormat'
 // Painel direito das páginas de autenticação (split-screen).
 // Alterna entre dois cartões: Individual (Património Total, gráfico real NetWorthChart) e
 // Casal (despesas do mês por membro + responsável em cada movimento — o diferencial do produto).
@@ -11,9 +13,11 @@ import UserAvatar from '@/components/ui/UserAvatar.vue'
 type Slide = 'solo' | 'couple'
 const SLIDES: Slide[] = ['solo', 'couple']
 const SUBTITLES: Record<Slide, string> = {
-  solo: 'Acompanhe o seu património, movimentos e objetivos num só lugar.',
-  couple: 'Partilhe as finanças com quem vive consigo e saiba sempre quem pagou o quê.',
+  solo: tr('Acompanhe o seu património, movimentos e objetivos num só lugar.'),
+  couple: tr('Partilhe as finanças com quem vive consigo e saiba sempre quem pagou o quê.'),
 }
+const eur = (v: number) => new Intl.NumberFormat(LOCALE, { ...PT_GROUPING, style: 'currency', currency: 'EUR' }).format(v)
+
 const ROTATE_MS = 7000
 
 const active = ref<Slide>('solo')
@@ -39,13 +43,13 @@ onUnmounted(() => {
 
 // Cartão Casal: despesas de junho por membro + últimos movimentos com o responsável.
 const members = [
-  { first: 'Ana', last: 'Silva', amount: '1 184,40 €', percent: 58 },
-  { first: 'Rui', last: 'Costa', amount: '857,60 €', percent: 42 },
+  { first: 'Ana', last: 'Silva', amount: eur(1184.40), percent: 58 },
+  { first: 'Rui', last: 'Costa', amount: eur(857.60), percent: 42 },
 ]
 const coupleMovements = [
-  { name: 'Continente', category: 'Supermercado', amount: '−84,20 €', who: members[0] },
-  { name: 'EDP', category: 'Eletricidade', amount: '−62,35 €', who: members[1] },
-  { name: 'Restaurante', category: 'Restauração', amount: '−46,00 €', who: members[1] },
+  { name: 'Continente', category: tr('Supermercado'), amount: '−' + eur(84.20), who: members[0] },
+  { name: 'EDP', category: tr('Eletricidade'), amount: '−' + eur(62.35), who: members[1] },
+  { name: tr('Restaurante'), category: tr('Restauração'), amount: '−' + eur(46.00), who: members[1] },
 ]
 
 // Série de exemplo (~6 meses, tendência de subida) que alimenta o gráfico real.
@@ -78,9 +82,9 @@ const points: DailyBalancePoint[] = [
 ]
 
 const categories = [
-  { name: 'Dinheiro e poupanças', value: '9 850,00 €', percent: '79,11% do total' },
-  { name: 'Ações e fundos', value: '2 100,80 €', percent: '16,87% do total' },
-  { name: 'Outros', value: '500,00 €', percent: '4,02% do total' },
+  { name: tr('Dinheiro e poupanças'), value: eur(9850.00), percent: tr('79,11% do total') },
+  { name: tr('Ações e fundos'), value: eur(2100.80), percent: tr('16,87% do total') },
+  { name: tr('Outros'), value: eur(500.00), percent: tr('4,02% do total') },
 ]
 </script>
 
@@ -88,7 +92,7 @@ const categories = [
   <aside class="auth-right" aria-hidden="true">
     <div class="auth-showcase">
       <div class="auth-showcase-copy">
-        <p class="auth-showcase-title">As suas finanças, sozinho ou a dois.</p>
+        <p class="auth-showcase-title">{{ tr('As suas finanças, sozinho ou a dois.') }}</p>
         <div class="auth-showcase-sub-wrap">
           <p v-for="sl in SLIDES" :key="sl" class="auth-showcase-sub" :class="{ 'is-active': active === sl }">
             {{ SUBTITLES[sl] }}
@@ -102,14 +106,14 @@ const categories = [
         <div class="dash-mock-chrome">
           <span class="dot"></span><span class="dot"></span><span class="dot"></span>
           <span class="dash-mock-periods">
-            <span class="dmp">3M</span><span class="dmp dmp--active">6M</span><span class="dmp">1A</span>
+            <span class="dmp">3M</span><span class="dmp dmp--active">6M</span><span class="dmp">{{ tr('1A') }}</span>
           </span>
         </div>
         <div class="dash-mock-body">
           <div class="dm-hero">
-            <p class="dm-label">Património Total</p>
-            <p class="dm-value">12 450,80 €</p>
-            <p class="dm-trend">▲ 3,2% este mês</p>
+            <p class="dm-label">{{ tr('Património Total') }}</p>
+            <p class="dm-value">{{ eur(12450.80) }}</p>
+            <p class="dm-trend">{{ tr('▲ 3,2% este mês') }}</p>
           </div>
           <div class="dm-chart">
             <NetWorthChart :points="points" currency="EUR" period="6M" />
@@ -130,13 +134,13 @@ const categories = [
       <div class="dash-mock slide" :class="{ 'is-active': active === 'couple' }">
         <div class="dash-mock-chrome">
           <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-          <span class="dm-plan">Plano Casal</span>
+          <span class="dm-plan">{{ tr('Plano Casal') }}</span>
         </div>
         <div class="dash-mock-body">
           <div class="dm-hero">
-            <p class="dm-label">Despesas de junho</p>
-            <p class="dm-value">2 042,00 €</p>
-            <p class="dm-sub">Repartidas por membro</p>
+            <p class="dm-label">{{ tr('Despesas de junho') }}</p>
+            <p class="dm-value">{{ eur(2042.00) }}</p>
+            <p class="dm-sub">{{ tr('Repartidas por membro') }}</p>
           </div>
 
           <div class="dm-split">
@@ -155,7 +159,7 @@ const categories = [
             </div>
           </div>
 
-          <p class="dm-section">Últimos movimentos</p>
+          <p class="dm-section">{{ tr('Últimos movimentos') }}</p>
           <div class="dm-rows">
             <div v-for="mv in coupleMovements" :key="mv.name" class="dm-row">
               <span class="dm-mv">

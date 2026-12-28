@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LOCALE, tr } from '@/i18n'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
@@ -81,23 +82,23 @@ watch(() => routeRef.query.action, (action) => {
 })
 
 const PAGE_COPY = {
-  dashboard: { title: 'Resumo' },
-  movements: { title: 'Movimentos' },
-  recurring: { title: 'Recorrentes' },
+  dashboard: { title: tr('Resumo') },
+  movements: { title: tr('Movimentos') },
+  recurring: { title: tr('Recorrentes') },
 } as const
 const pageCopy = computed(() => PAGE_COPY[activeTab.value])
 
 type TypeFilter = '' | 'income' | 'expense' | 'transfer'
 const TYPE_OPTIONS: { value: TypeFilter; label: string }[] = [
-  { value: '', label: 'Todos' },
-  { value: 'income', label: 'Receitas' },
-  { value: 'expense', label: 'Despesas' },
-  { value: 'transfer', label: 'Transferências' },
+  { value: '', label: tr('Todos') },
+  { value: 'income', label: tr('Receitas') },
+  { value: 'expense', label: tr('Despesas') },
+  { value: 'transfer', label: tr('Transferências') },
 ]
 const SUMMARY_TYPE_OPTIONS: { value: '' | 'income' | 'expense'; label: string }[] = [
-  { value: '', label: 'Todos' },
-  { value: 'income', label: 'Receitas' },
-  { value: 'expense', label: 'Despesas' },
+  { value: '', label: tr('Todos') },
+  { value: 'income', label: tr('Receitas') },
+  { value: 'expense', label: tr('Despesas') },
 ]
 
 /** Record categoria→rótulo (filtros) → opções do FilterDropdown. */
@@ -162,12 +163,12 @@ function pickCategory(val: string) { filterCategory.value = val; catDropOpen.val
 function pickAccount(val: string) { filterAccountId.value = val; accDropOpen.value = false }
 
 const categoryLabel = computed(() => {
-  if (filterCategory.value) return TRANSACTION_CATEGORY_LABELS[Number(filterCategory.value) as TransactionCategory] || 'Categoria'
-  return 'Todas as categorias'
+  if (filterCategory.value) return TRANSACTION_CATEGORY_LABELS[Number(filterCategory.value) as TransactionCategory] || tr('Categoria')
+  return tr('Todas as categorias')
 })
 const accountLabel = computed(() => {
-  if (filterAccountId.value) return accountsStore.accounts.find(a => a.id === filterAccountId.value)?.name || 'Conta'
-  return 'Todas as contas'
+  if (filterAccountId.value) return accountsStore.accounts.find(a => a.id === filterAccountId.value)?.name || tr('Conta')
+  return tr('Todas as contas')
 })
 
 const incomeCategories = INCOME_CATEGORIES
@@ -188,7 +189,7 @@ watch(filterType, () => {
   filterCategory.value = ''
 })
 
-const MONTH_NAMES = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+const MONTH_NAMES = ['', tr('Jan'), tr('Fev'), tr('Mar'), tr('Abr'), tr('Mai'), tr('Jun'), tr('Jul'), tr('Ago'), tr('Set'), tr('Out'), tr('Nov'), tr('Dez')]
 const now = new Date()
 
 /**
@@ -219,7 +220,7 @@ const actionLoading = ref(false)
 
 const limitModalOpen = ref(false)
 const limitModalKind = ref<'plan' | 'primary'>('plan')
-const limitMessage = ref('Atualize o seu plano para continuar.')
+const limitMessage = ref(tr('Atualize o seu plano para continuar.'))
 
 /* Upsell de plano (limite mensal Free atingido) */
 const planUpsellOpen = ref(false)
@@ -266,12 +267,12 @@ function pickSumCategory(val: string) { summaryFilterCategory.value = val; sumCa
 function pickSumAccount(val: string) { summaryFilterAccount.value = val; sumAccDropOpen.value = false }
 
 const sumCategoryLabel = computed(() => {
-  if (summaryFilterCategory.value) return TRANSACTION_CATEGORY_LABELS[Number(summaryFilterCategory.value) as TransactionCategory] || 'Categoria'
-  return 'Todas as categorias'
+  if (summaryFilterCategory.value) return TRANSACTION_CATEGORY_LABELS[Number(summaryFilterCategory.value) as TransactionCategory] || tr('Categoria')
+  return tr('Todas as categorias')
 })
 const sumAccountLabel = computed(() => {
-  if (summaryFilterAccount.value) return accountsStore.accounts.find(a => a.id === summaryFilterAccount.value)?.name || 'Conta'
-  return 'Todas as contas'
+  if (summaryFilterAccount.value) return accountsStore.accounts.find(a => a.id === summaryFilterAccount.value)?.name || tr('Conta')
+  return tr('Todas as contas')
 })
 
 const sumAvailableCategories = computed(() => {
@@ -420,18 +421,18 @@ function pickDay(y: number, m: number, d: number) {
   }
 }
 
-const presetLabels: Record<string, string> = { month: 'Este mês', '30d': '30 dias', '3m': '3 meses', year: 'Este ano' }
+const presetLabels: Record<string, string> = { month: tr('Este mês'), '30d': tr('30 dias'), '3m': tr('3 meses'), year: tr('Este ano') }
 
 const datePickerLabel = computed(() => {
   if (activePreset.value && presetLabels[activePreset.value]) return presetLabels[activePreset.value]
-  if (!summaryDateFrom.value && !summaryDateTo.value) return 'Selecionar período'
+  if (!summaryDateFrom.value && !summaryDateTo.value) return tr('Selecionar período')
   const fmt = (s: string) => {
     const d = new Date(s + 'T00:00:00')
-    return d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })
+    return d.toLocaleDateString(LOCALE, { day: '2-digit', month: 'short', year: 'numeric' })
   }
   if (summaryDateFrom.value && summaryDateTo.value) return `${fmt(summaryDateFrom.value)} – ${fmt(summaryDateTo.value)}`
   if (summaryDateFrom.value) return `${fmt(summaryDateFrom.value)} – ...`
-  return 'Selecionar período'
+  return tr('Selecionar período')
 })
 
 function onDatePickerOutsideClick(e: MouseEvent) {
@@ -547,17 +548,17 @@ function toggleTxDatePicker() {
  * Sem datas → "Todo o período".
  */
 function periodRangeText(from: string, to: string): string {
-  if (!from && !to) return 'Todo o período'
+  if (!from && !to) return tr('Todo o período')
   const thisYear = new Date().getFullYear()
-  const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+  const MONTHS = [tr('jan'), tr('fev'), tr('mar'), tr('abr'), tr('mai'), tr('jun'), tr('jul'), tr('ago'), tr('set'), tr('out'), tr('nov'), tr('dez')]
   // "1 de nov" (o Intl pt-PT abrevia para "1/11", por isso os meses são escritos à mão)
   const fmt = (iso: string) => {
     const d = new Date(iso + 'T00:00:00')
-    const base = `${d.getDate()} de ${MONTHS[d.getMonth()]}`
-    return d.getFullYear() !== thisYear ? `${base} de ${d.getFullYear()}` : base
+    const base = tr('{0} de {1}', [d.getDate(), MONTHS[d.getMonth()]])
+    return d.getFullYear() !== thisYear ? tr('{0} de {1}', [base, d.getFullYear()]) : base
   }
   if (from && to) return `${fmt(from)} a ${fmt(to)}`
-  return from ? `Desde ${fmt(from)}` : `Até ${fmt(to)}`
+  return from ? tr('Desde {0}', [fmt(from)]) : tr('Até {0}', [fmt(to)])
 }
 const summaryPeriodText = computed(() => periodRangeText(summaryDateFrom.value, summaryDateTo.value))
 const txPeriodText = computed(() => periodRangeText(filterFrom.value, filterTo.value))
@@ -565,14 +566,14 @@ const recPeriodText = computed(() => periodRangeText(recFilterFrom.value, recFil
 
 const txDatePickerLabel = computed(() => {
   if (txActivePreset.value && presetLabels[txActivePreset.value]) return presetLabels[txActivePreset.value]
-  if (!filterFrom.value && !filterTo.value) return 'Selecionar período'
+  if (!filterFrom.value && !filterTo.value) return tr('Selecionar período')
   const fmt = (s: string) => {
     const d = new Date(s + 'T00:00:00')
-    return d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })
+    return d.toLocaleDateString(LOCALE, { day: '2-digit', month: 'short', year: 'numeric' })
   }
   if (filterFrom.value && filterTo.value) return `${fmt(filterFrom.value)} – ${fmt(filterTo.value)}`
   if (filterFrom.value) return `${fmt(filterFrom.value)} – ...`
-  return 'Selecionar período'
+  return tr('Selecionar período')
 })
 
 function onTxDatePickerOutsideClick(e: MouseEvent) {
@@ -721,7 +722,7 @@ const summaryExpensesByCategory = computed(() => {
   summaryFiltered.value.filter(t => t.type === TransactionType.Expense).forEach(t => {
     const existing = map.get(t.category)
     if (existing) existing.total += t.amount
-    else map.set(t.category, { name: TRANSACTION_CATEGORY_LABELS[t.category] || 'Outro', total: t.amount })
+    else map.set(t.category, { name: TRANSACTION_CATEGORY_LABELS[t.category] || tr('Outro'), total: t.amount })
   })
   return [...map.entries()].map(([cat, v]) => ({ category: cat, name: v.name, total: v.total })).sort((a, b) => b.total - a.total)
 })
@@ -731,7 +732,7 @@ const summaryIncomeByCategory = computed(() => {
   summaryFiltered.value.filter(t => t.type === TransactionType.Income).forEach(t => {
     const existing = map.get(t.category)
     if (existing) existing.total += t.amount
-    else map.set(t.category, { name: TRANSACTION_CATEGORY_LABELS[t.category] || 'Outro', total: t.amount })
+    else map.set(t.category, { name: TRANSACTION_CATEGORY_LABELS[t.category] || tr('Outro'), total: t.amount })
   })
   return [...map.entries()].map(([cat, v]) => ({ category: cat, name: v.name, total: v.total })).sort((a, b) => b.total - a.total)
 })
@@ -867,7 +868,7 @@ const sankeyExpenseLinksRight = computed<SankeyLink[]>(() => {
 })
 
 function formatCurrencySummary(value: number): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, style: 'currency', currency: 'EUR', minimumFractionDigits: 2 }).format(value)
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING, style: 'currency', currency: 'EUR', minimumFractionDigits: 2 }).format(value)
 }
 
 function accountName(accountId: string): string {
@@ -1022,12 +1023,12 @@ function pickRecCategory(val: string) { recFilterCategory.value = val; recCatDro
 function pickRecAccount(val: string) { recFilterAccount.value = val; recAccDropOpen.value = false }
 
 const recCategoryLabel = computed(() => {
-  if (recFilterCategory.value) return TRANSACTION_CATEGORY_LABELS[Number(recFilterCategory.value) as TransactionCategory] || 'Categoria'
-  return 'Todas as categorias'
+  if (recFilterCategory.value) return TRANSACTION_CATEGORY_LABELS[Number(recFilterCategory.value) as TransactionCategory] || tr('Categoria')
+  return tr('Todas as categorias')
 })
 const recAccountLabel = computed(() => {
-  if (recFilterAccount.value) return accountsStore.accounts.find(a => a.id === recFilterAccount.value)?.name || 'Conta'
-  return 'Todas as contas'
+  if (recFilterAccount.value) return accountsStore.accounts.find(a => a.id === recFilterAccount.value)?.name || tr('Conta')
+  return tr('Todas as contas')
 })
 
 const recAvailableCategories = computed(() => {
@@ -1201,14 +1202,14 @@ function toggleRecDatePicker() {
 
 const recDatePickerLabel = computed(() => {
   if (recActivePreset.value && presetLabels[recActivePreset.value]) return presetLabels[recActivePreset.value]
-  if (!recFilterFrom.value && !recFilterTo.value) return 'Selecionar período'
+  if (!recFilterFrom.value && !recFilterTo.value) return tr('Selecionar período')
   const fmt = (s: string) => {
     const d = new Date(s + 'T00:00:00')
-    return d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })
+    return d.toLocaleDateString(LOCALE, { day: '2-digit', month: 'short', year: 'numeric' })
   }
   if (recFilterFrom.value && recFilterTo.value) return `${fmt(recFilterFrom.value)} – ${fmt(recFilterTo.value)}`
   if (recFilterFrom.value) return `${fmt(recFilterFrom.value)} – ...`
-  return 'Selecionar período'
+  return tr('Selecionar período')
 })
 
 function onRecDatePickerOutsideClick(e: MouseEvent) {
@@ -1374,7 +1375,7 @@ function openCreateModal() {
   if (needsPrimarySelection.value) {
     limitModalKind.value = 'primary'
     limitMessage.value =
-      'Tem mais do que uma conta no plano Free. Vá a Contas e escolha qual fica ativa para movimentos antes de continuar.'
+      tr('Tem mais do que uma conta no plano Free. Vá a Contas e escolha qual fica ativa para movimentos antes de continuar.')
     limitModalOpen.value = true
     return
   }
@@ -1413,7 +1414,7 @@ function openEditModal(tx: Transaction) {
   if (needsPrimarySelection.value) {
     limitModalKind.value = 'primary'
     limitMessage.value =
-      'Tem mais do que uma conta no plano Free. Vá a Contas e escolha a conta principal antes de editar movimentos.'
+      tr('Tem mais do que uma conta no plano Free. Vá a Contas e escolha a conta principal antes de editar movimentos.')
     limitModalOpen.value = true
     return
   }
@@ -1421,7 +1422,7 @@ function openEditModal(tx: Transaction) {
   if (acc && acc.isActiveForPlan === false) {
     limitModalKind.value = 'primary'
     limitMessage.value =
-      'Esta transação está numa conta que não é a principal no plano Free. Só pode editar movimentos na conta principal, ou altere a conta principal em Contas.'
+      tr('Esta transação está numa conta que não é a principal no plano Free. Só pode editar movimentos na conta principal, ou altere a conta principal em Contas.')
     limitModalOpen.value = true
     return
   }
@@ -1462,29 +1463,29 @@ async function handleCreate(payload: CreateTransactionRequest) {
     }
     await fetchWithFilters(false)
     closeCreateModal()
-    toast.success(payload.type === TransactionType.Transfer ? 'Transferência registada' : 'Movimento adicionado')
+    toast.success(payload.type === TransactionType.Transfer ? tr('Transferência registada') : tr('Movimento adicionado'))
   } catch (e: unknown) {
     const err = e as { response?: { status?: number; data?: { code?: string; message?: string } } }
     const code = err.response?.data?.code
     if (err.response?.status === 403 && code === 'PLAN_LIMIT') {
       closeCreateModal()
       planUpsellText.value = payload.type === TransactionType.Income
-        ? 'Atingiu o limite de receitas do plano Free: só pode registar 1 receita por mês.'
-        : 'Atingiu o limite de despesas do plano Free: só pode registar 5 despesas por mês.'
+        ? tr('Atingiu o limite de receitas do plano Free: só pode registar 1 receita por mês.')
+        : tr('Atingiu o limite de despesas do plano Free: só pode registar 5 despesas por mês.')
       planUpsellOpen.value = true
     } else if (err.response?.status === 403 && code === 'FREE_PRIMARY_REQUIRED') {
       closeCreateModal()
       limitModalKind.value = 'primary'
       limitMessage.value =
         err.response?.data?.message ??
-        'Tem mais do que uma conta no plano Free. Escolha a conta principal em Contas antes de adicionar movimentos.'
+        tr('Tem mais do que uma conta no plano Free. Escolha a conta principal em Contas antes de adicionar movimentos.')
       limitModalOpen.value = true
     } else if (err.response?.status === 403 && code === 'FREE_ACCOUNT_LOCKED') {
       closeCreateModal()
       limitModalKind.value = 'primary'
       limitMessage.value =
         err.response?.data?.message ??
-        'No plano Free só pode usar a conta principal para movimentos. Altere a conta principal em Contas.'
+        tr('No plano Free só pode usar a conta principal para movimentos. Altere a conta principal em Contas.')
       limitModalOpen.value = true
     }
   } finally {
@@ -1515,7 +1516,7 @@ async function handleEdit(payload: CreateTransactionRequest) {
       accountsStore.adjustBalance(payload.accountId, applyDelta)
     }
     closeEditModal()
-    toast.success('Movimento atualizado')
+    toast.success(tr('Movimento atualizado'))
   } catch (e: unknown) {
     const err = e as { response?: { status?: number; data?: { code?: string; message?: string } } }
     const code = err.response?.data?.code
@@ -1524,18 +1525,18 @@ async function handleEdit(payload: CreateTransactionRequest) {
       limitModalKind.value = 'primary'
       limitMessage.value =
         err.response?.data?.message ??
-        'Escolha a conta principal em Contas antes de editar movimentos.'
+        tr('Escolha a conta principal em Contas antes de editar movimentos.')
       limitModalOpen.value = true
     } else if (err.response?.status === 403 && code === 'FREE_ACCOUNT_LOCKED') {
       closeEditModal()
       limitModalKind.value = 'primary'
       limitMessage.value =
         err.response?.data?.message ??
-        'No plano Free só pode alterar movimentos na conta principal.'
+        tr('No plano Free só pode alterar movimentos na conta principal.')
       limitModalOpen.value = true
     } else {
       // Sem isto a falha ficava invisível (o aviso da página fica atrás do modal).
-      toast.error('Não foi possível guardar as alterações. Tente novamente.')
+      toast.error(tr('Não foi possível guardar as alterações. Tente novamente.'))
     }
   } finally {
     actionLoading.value = false
@@ -1558,7 +1559,7 @@ async function handleDelete() {
     }
     await fetchWithFilters(false)
     closeDeleteModal()
-    toast.success('Movimento eliminado')
+    toast.success(tr('Movimento eliminado'))
   } catch {
     // Error shown in store
   } finally {
@@ -1567,7 +1568,7 @@ async function handleDelete() {
 }
 
 function formatAmount(amount: number, type: TransactionType): string {
-  const formatted = new Intl.NumberFormat('pt-PT', { ...PT_GROUPING,
+  const formatted = new Intl.NumberFormat(LOCALE, { ...PT_GROUPING,
     style: 'currency',
     currency: 'EUR',
     minimumFractionDigits: 2
@@ -1577,7 +1578,7 @@ function formatAmount(amount: number, type: TransactionType): string {
 }
 
 function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('pt-PT', {
+  return new Date(dateStr).toLocaleDateString(LOCALE, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric'
@@ -1611,7 +1612,7 @@ function openRecurringCreateModal() {
   if (needsPrimarySelection.value) {
     limitModalKind.value = 'primary'
     limitMessage.value =
-      'Tem mais do que uma conta no plano Free. Vá a Contas e escolha a conta principal antes de criar recorrentes.'
+      tr('Tem mais do que uma conta no plano Free. Vá a Contas e escolha a conta principal antes de criar recorrentes.')
     limitModalOpen.value = true
     return
   }
@@ -1635,7 +1636,7 @@ function openRecurringEditModal(r: RecurringTransaction) {
   if (needsPrimarySelection.value) {
     limitModalKind.value = 'primary'
     limitMessage.value =
-      'Tem mais do que uma conta no plano Free. Vá a Contas e escolha a conta principal antes de editar recorrentes.'
+      tr('Tem mais do que uma conta no plano Free. Vá a Contas e escolha a conta principal antes de editar recorrentes.')
     limitModalOpen.value = true
     return
   }
@@ -1643,7 +1644,7 @@ function openRecurringEditModal(r: RecurringTransaction) {
   if (acc && acc.isActiveForPlan === false) {
     limitModalKind.value = 'primary'
     limitMessage.value =
-      'Esta recorrente está numa conta que não é a principal no plano Free. Só pode editar na conta principal, ou altere a conta principal em Contas.'
+      tr('Esta recorrente está numa conta que não é a principal no plano Free. Só pode editar na conta principal, ou altere a conta principal em Contas.')
     limitModalOpen.value = true
     return
   }
@@ -1675,17 +1676,17 @@ async function handleRecurringCreate(payload: CreateRecurringTransactionRequest)
   try {
     await recurringStore.createRecurring(payload)
     closeRecurringCreateModal()
-    toast.success('Recorrente adicionada')
+    toast.success(tr('Recorrente adicionada'))
   } catch (e: unknown) {
     const err = e as { response?: { status?: number; data?: { code?: string; message?: string } } }
     const code = err.response?.data?.code
     if (err.response?.status === 403 && (code === 'PLAN_LIMIT' || code === 'RECURRING_LOCKED')) {
       closeRecurringCreateModal()
       planUpsellText.value = code === 'RECURRING_LOCKED'
-        ? 'As transações recorrentes estão disponíveis nos planos Pro e Couple.'
+        ? tr('As transações recorrentes estão disponíveis nos planos Pro e Couple.')
         : payload.type === TransactionType.Income
-          ? 'Atingiu o limite de receitas do plano Free: só pode registar 1 receita por mês.'
-          : 'Atingiu o limite de despesas do plano Free: só pode registar 5 despesas por mês.'
+          ? tr('Atingiu o limite de receitas do plano Free: só pode registar 1 receita por mês.')
+          : tr('Atingiu o limite de despesas do plano Free: só pode registar 5 despesas por mês.')
       planUpsellOpen.value = true
       return
     }
@@ -1694,7 +1695,7 @@ async function handleRecurringCreate(payload: CreateRecurringTransactionRequest)
       limitModalKind.value = 'primary'
       limitMessage.value =
         err.response?.data?.message ??
-        'Escolha a conta principal em Contas antes de adicionar recorrentes.'
+        tr('Escolha a conta principal em Contas antes de adicionar recorrentes.')
       limitModalOpen.value = true
       return
     }
@@ -1703,7 +1704,7 @@ async function handleRecurringCreate(payload: CreateRecurringTransactionRequest)
       limitModalKind.value = 'primary'
       limitMessage.value =
         err.response?.data?.message ??
-        'No plano Free só pode usar recorrentes na conta principal.'
+        tr('No plano Free só pode usar recorrentes na conta principal.')
       limitModalOpen.value = true
       return
     }
@@ -1719,7 +1720,7 @@ async function handleRecurringEdit(payload: CreateRecurringTransactionRequest) {
   try {
     await recurringStore.updateRecurring(recurringToEdit.value.id, payload)
     closeRecurringEditModal()
-    toast.success('Recorrente atualizada')
+    toast.success(tr('Recorrente atualizada'))
   } catch (e: unknown) {
     const err = e as { response?: { status?: number; data?: { code?: string; message?: string } } }
     const code = err.response?.data?.code
@@ -1728,14 +1729,14 @@ async function handleRecurringEdit(payload: CreateRecurringTransactionRequest) {
       limitModalKind.value = 'primary'
       limitMessage.value =
         err.response?.data?.message ??
-        'Escolha a conta principal em Contas antes de editar recorrentes.'
+        tr('Escolha a conta principal em Contas antes de editar recorrentes.')
       limitModalOpen.value = true
     } else if (err.response?.status === 403 && code === 'FREE_ACCOUNT_LOCKED') {
       closeRecurringEditModal()
       limitModalKind.value = 'primary'
       limitMessage.value =
         err.response?.data?.message ??
-        'No plano Free só pode editar recorrentes na conta principal.'
+        tr('No plano Free só pode editar recorrentes na conta principal.')
       limitModalOpen.value = true
     }
   } finally {
@@ -1749,7 +1750,7 @@ async function handleRecurringRemoveFromCurrentMonth() {
   try {
     await recurringStore.removeRecurring(recurringToRemove.value.id, currentYear, currentMonth)
     closeRecurringRemoveModal()
-    toast.success('Recorrente retirada a partir deste mês')
+    toast.success(tr('Recorrente retirada a partir deste mês'))
   } catch {
     // Error shown in store
   } finally {
@@ -1769,7 +1770,7 @@ async function handleRecurringRemoveFromNextMonth() {
     }
     await recurringStore.removeRecurring(recurringToRemove.value.id, y, m)
     closeRecurringRemoveModal()
-    toast.success('Recorrente retirada a partir do próximo mês')
+    toast.success(tr('Recorrente retirada a partir do próximo mês'))
   } catch {
     // Error shown in store
   } finally {
@@ -1795,8 +1796,8 @@ function isRecurringAccountLocked(r: RecurringTransaction): boolean {
 
 function txMenuItems(tx: Transaction): ActionMenuItem[] {
   return [
-    { label: 'Editar', disabled: isTxAccountLocked(tx), onSelect: () => openEditModal(tx) },
-    { label: 'Eliminar', danger: true, onSelect: () => openDeleteModal(tx) },
+    { label: tr('Editar'), disabled: isTxAccountLocked(tx), onSelect: () => openEditModal(tx) },
+    { label: tr('Eliminar'), danger: true, onSelect: () => openDeleteModal(tx) },
   ]
 }
 
@@ -1811,12 +1812,12 @@ function hasRecurringHistory(r: RecurringTransaction): boolean {
 
 function recurringMenuItems(r: RecurringTransaction): ActionMenuItem[] {
   const items: ActionMenuItem[] = [
-    { label: 'Editar', disabled: isRecurringAccountLocked(r), onSelect: () => openRecurringEditModal(r) },
+    { label: tr('Editar'), disabled: isRecurringAccountLocked(r), onSelect: () => openRecurringEditModal(r) },
   ]
   if (hasRecurringHistory(r)) {
-    items.push({ label: 'Histórico de valores', onSelect: () => { recurringHistoryFor.value = r } })
+    items.push({ label: tr('Histórico de valores'), onSelect: () => { recurringHistoryFor.value = r } })
   }
-  items.push({ label: 'Retirar…', danger: true, onSelect: () => openRecurringRemoveModal(r) })
+  items.push({ label: tr('Retirar…'), danger: true, onSelect: () => openRecurringRemoveModal(r) })
   return items
 }
 
@@ -1843,21 +1844,21 @@ function amountClass(type: TransactionType): string {
           <template #icon>
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
           </template>
-          Adicionar
+          {{ tr('Adicionar') }}
         </UiButton>
       </template>
     </PageHeader>
 
     <UiCard v-if="!householdStore.household && !householdStore.loading">
-      <EmptyState title="Configure primeiro o seu agregado" description="Precisa de um agregado para registar movimentos.">
-        <UiButton variant="secondary" @click="router.push('/overview')">Ir para o painel</UiButton>
+      <EmptyState :title="tr('Configure primeiro o seu agregado')" :description="tr('Precisa de um agregado para registar movimentos.')">
+        <UiButton variant="secondary" @click="router.push('/overview')">{{ tr('Ir para o painel') }}</UiButton>
       </EmptyState>
     </UiCard>
 
     <div v-else-if="householdStore.loading && !householdStore.household" class="skeleton-state"><PageSkeleton variant="table" /></div>
 
     <UiCard v-else-if="householdStore.error && !householdStore.household">
-      <EmptyState title="Não foi possível carregar os dados" description="Tente novamente dentro de momentos." />
+      <EmptyState :title="tr('Não foi possível carregar os dados')" :description="tr('Tente novamente dentro de momentos.')" />
     </UiCard>
 
     <div v-else class="content">
@@ -1898,7 +1899,7 @@ function amountClass(type: TransactionType): string {
                 :label="sumCategoryLabel"
                 :open="sumCatDropOpen"
                 :active="summaryFilterCategory !== ''"
-                all-label="Todas as categorias"
+                :all-label="tr('Todas as categorias')"
                 :options="categoryOptions(sumAvailableCategories)"
                 :selected="summaryFilterCategory"
                 @toggle="toggleSumCatDrop"
@@ -1910,7 +1911,7 @@ function amountClass(type: TransactionType): string {
                 :label="sumAccountLabel"
                 :open="sumAccDropOpen"
                 :active="summaryFilterAccount !== ''"
-                all-label="Todas as contas"
+                :all-label="tr('Todas as contas')"
                 :options="accountOptions"
                 :selected="summaryFilterAccount"
                 @toggle="toggleSumAccDrop"
@@ -1919,17 +1920,17 @@ function amountClass(type: TransactionType): string {
             </div>
             <label class="search-field">
               <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/></svg>
-              <input v-model="summarySearch" type="text" placeholder="Pesquisar movimentos" aria-label="Pesquisar movimentos" />
+              <input v-model="summarySearch" type="text" :placeholder="tr('Pesquisar movimentos')" :aria-label="tr('Pesquisar movimentos')" />
             </label>
           </div>
-          <SegmentedControl v-model="summaryFilterType" :options="SUMMARY_TYPE_OPTIONS" aria-label="Tipo" />
+          <SegmentedControl v-model="summaryFilterType" :options="SUMMARY_TYPE_OPTIONS" :aria-label="tr('Tipo')" />
         </div>
 
         <div class="summary-area">
           <Transition name="fade">
             <div v-if="summaryLoading" class="summary-loading" role="status">
               <div class="spinner"></div>
-              <p>A carregar…</p>
+              <p>{{ tr('A carregar…') }}</p>
             </div>
           </Transition>
 
@@ -1939,15 +1940,15 @@ function amountClass(type: TransactionType): string {
             :balance="formatCurrencySummary(summaryBalance)"
             :income="formatCurrencySummary(summaryTotalIncome)"
             :expenses="formatCurrencySummary(summaryTotalExpenses)"
-            :extra="summaryInvested > 0 ? { label: 'Investimentos', value: formatCurrencySummary(summaryInvested), title: 'Depósitos na corretora neste período. Não contam como despesa.' } : null"
+            :extra="summaryInvested > 0 ? { label: tr('Investimentos'), value: formatCurrencySummary(summaryInvested), title: tr('Depósitos na corretora neste período. Não contam como despesa.') } : null"
             @extra-click="goToDeposits"
           />
 
           <!-- Fluxo por categoria (Sankey) -->
           <UiCard
             v-if="!summaryLoading && summaryFiltered.length > 0 && (summaryIncomeByCategory.length > 0 || summaryExpensesByCategory.length > 0)"
-            title="Fluxo por categoria"
-            subtitle="De onde veio e para onde foi o dinheiro neste período."
+            :title="tr('Fluxo por categoria')"
+            :subtitle="tr('De onde veio e para onde foi o dinheiro neste período.')"
             class="section"
           >
             <div class="sankey" :style="{ height: sankeyHeight + 'px' }">
@@ -1975,7 +1976,7 @@ function amountClass(type: TransactionType): string {
                   <div class="sankey-center-bar"></div>
                   <span class="sankey-center-label">
                     <span class="sankey-center-amount">{{ formatCurrencySummary(summaryTotalIncome) }}</span>
-                    <span class="sankey-center-sub">Total receitas</span>
+                    <span class="sankey-center-sub">{{ tr('Total receitas') }}</span>
                   </span>
                 </div>
               </div>
@@ -2007,22 +2008,22 @@ function amountClass(type: TransactionType): string {
               <table class="ui-table tx-table">
                 <thead>
                   <tr>
-                    <th>Data</th>
-                    <th>Nome</th>
-                    <th>Categoria</th>
-                    <th>Conta</th>
-                    <th v-if="householdStore.isCouple">Responsável</th>
-                    <th class="num">Valor</th>
+                    <th>{{ tr('Data') }}</th>
+                    <th>{{ tr('Nome') }}</th>
+                    <th>{{ tr('Categoria') }}</th>
+                    <th>{{ tr('Conta') }}</th>
+                    <th v-if="householdStore.isCouple">{{ tr('Responsável') }}</th>
+                    <th class="num">{{ tr('Valor') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="tx in summaryPaginated" :key="tx.id">
-                    <td class="td-date">{{ new Date(tx.date).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' }) }}</td>
+                    <td class="td-date">{{ new Date(tx.date).toLocaleDateString(LOCALE, { day: '2-digit', month: 'short' }) }}</td>
                     <td>
                       <span class="name-cell">
                         <TxAvatar :name="tx.entityName || tx.description" :category="tx.category" />
                         <span class="name-text">{{ tx.description || TRANSACTION_CATEGORY_LABELS[tx.category] }}</span>
-                        <span v-if="tx.id.startsWith('recurring-')" class="ui-badge" title="Recorrente contada neste mês">Recorrente</span>
+                        <span v-if="tx.id.startsWith('recurring-')" class="ui-badge" :title="tr('Recorrente contada neste mês')">{{ tr('Recorrente') }}</span>
                       </span>
                     </td>
                     <td><CategoryCell :category="tx.category" iconless /></td>
@@ -2049,7 +2050,7 @@ function amountClass(type: TransactionType): string {
             />
           </UiCard>
           <UiCard v-else-if="!summaryLoading" class="section">
-            <EmptyState title="Sem movimentos neste período" description="Escolha outro período ou ajuste os filtros." />
+            <EmptyState :title="tr('Sem movimentos neste período')" :description="tr('Escolha outro período ou ajuste os filtros.')" />
           </UiCard>
         </div>
       </div>
@@ -2057,8 +2058,8 @@ function amountClass(type: TransactionType): string {
       <!-- ═══ MOVIMENTOS ═══ -->
       <div v-show="activeTab === 'movements'" class="tab-content">
         <div v-if="needsPrimarySelection" class="notice notice--warning">
-          <router-link :to="{ name: 'contas' }" class="notice-link">Escolha a conta principal em Contas</router-link>
-          <span> para poder adicionar ou editar movimentos no plano Free com várias contas.</span>
+          <router-link :to="{ name: 'contas' }" class="notice-link">{{ tr('Escolha a conta principal em Contas') }}</router-link>
+          <span> {{ tr('para poder adicionar ou editar movimentos no plano Free com várias contas.') }}</span>
         </div>
 
         <div class="ui-toolbar">
@@ -2089,7 +2090,7 @@ function amountClass(type: TransactionType): string {
                 :label="categoryLabel"
                 :open="catDropOpen"
                 :active="filterCategory !== ''"
-                all-label="Todas as categorias"
+                :all-label="tr('Todas as categorias')"
                 :options="categoryOptions(availableCategories)"
                 :selected="filterCategory"
                 @toggle="toggleCatDrop"
@@ -2101,7 +2102,7 @@ function amountClass(type: TransactionType): string {
                 :label="accountLabel"
                 :open="accDropOpen"
                 :active="filterAccountId !== ''"
-                all-label="Todas as contas"
+                :all-label="tr('Todas as contas')"
                 :options="accountOptions"
                 :selected="filterAccountId"
                 @toggle="toggleAccDrop"
@@ -2109,7 +2110,7 @@ function amountClass(type: TransactionType): string {
               />
             </div>
           </div>
-          <SegmentedControl :model-value="filterType" :options="TYPE_OPTIONS" aria-label="Tipo de movimento" @update:model-value="pickType" />
+          <SegmentedControl :model-value="filterType" :options="TYPE_OPTIONS" :aria-label="tr('Tipo de movimento')" @update:model-value="pickType" />
         </div>
 
         <PeriodSummary
@@ -2124,23 +2125,23 @@ function amountClass(type: TransactionType): string {
         <UiCard v-else-if="transactionsStore.transactions.length === 0 && movementRows.length === 0">
           <!-- A lista só mostra movimentos reais do período; os totais acima também somam as recorrentes ativas. -->
           <EmptyState
-            title="Sem movimentos neste período"
+            :title="tr('Sem movimentos neste período')"
             :description="recurringInRange.length
-              ? 'Os totais acima incluem as recorrentes ativas neste período, que não aparecem nesta lista.'
-              : 'Adicione um movimento ou escolha outro período.'"
+              ? tr('Os totais acima incluem as recorrentes ativas neste período, que não aparecem nesta lista.')
+              : tr('Adicione um movimento ou escolha outro período.')"
           >
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m21 16-4 4-4-4"/></svg>
             </template>
             <div class="empty-actions">
-              <UiButton variant="secondary" @click="openCreateModal">Adicionar movimento</UiButton>
-              <UiButton v-if="recurringInRange.length" variant="secondary" @click="goToRecurringTab">Ver recorrentes</UiButton>
+              <UiButton variant="secondary" @click="openCreateModal">{{ tr('Adicionar movimento') }}</UiButton>
+              <UiButton v-if="recurringInRange.length" variant="secondary" @click="goToRecurringTab">{{ tr('Ver recorrentes') }}</UiButton>
             </div>
           </EmptyState>
         </UiCard>
 
         <UiCard v-else-if="movementRows.length === 0">
-          <EmptyState title="Nenhum movimento corresponde aos filtros" description="Experimente outro tipo, categoria ou conta." />
+          <EmptyState :title="tr('Nenhum movimento corresponde aos filtros')" :description="tr('Experimente outro tipo, categoria ou conta.')" />
         </UiCard>
 
         <UiCard v-else flush>
@@ -2148,40 +2149,40 @@ function amountClass(type: TransactionType): string {
             <table class="ui-table tx-table">
               <thead>
                 <tr>
-                  <th>Data</th>
-                  <th>Nome</th>
-                  <th>Conta</th>
-                  <th>Categoria</th>
-                  <th>Tipo</th>
-                  <th v-if="householdStore.isCouple">Responsável</th>
-                  <th class="num">Valor</th>
-                  <th class="col-actions"><span class="sr-only">Ações</span></th>
+                  <th>{{ tr('Data') }}</th>
+                  <th>{{ tr('Nome') }}</th>
+                  <th>{{ tr('Conta') }}</th>
+                  <th>{{ tr('Categoria') }}</th>
+                  <th>{{ tr('Tipo') }}</th>
+                  <th v-if="householdStore.isCouple">{{ tr('Responsável') }}</th>
+                  <th class="num">{{ tr('Valor') }}</th>
+                  <th class="col-actions"><span class="sr-only">{{ tr('Ações') }}</span></th>
                 </tr>
               </thead>
               <tbody>
                 <template v-for="row in movementRows" :key="row.key">
-                  <tr v-if="row.kind === 'deposit'" class="deposit-row" title="Dinheiro enviado para a corretora. Não conta como despesa.">
+                  <tr v-if="row.kind === 'deposit'" class="deposit-row" :title="tr('Dinheiro enviado para a corretora. Não conta como despesa.')">
                     <td class="td-date">{{ formatDate(row.dep.date) }}</td>
                     <td>
                       <span class="name-cell">
                         <span class="deposit-icon" aria-hidden="true">
                           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
                         </span>
-                        <span class="name-text">Depósito na corretora</span>
+                        <span class="name-text">{{ tr('Depósito na corretora') }}</span>
                       </span>
                     </td>
                     <td>
                       <span class="cell-stack">
                         <span>{{ getAccountName(row.dep.accountId ?? '') }}</span>
-                        <span class="cell-hint">→ Investimentos</span>
+                        <span class="cell-hint">{{ tr('→ Investimentos') }}</span>
                       </span>
                     </td>
-                    <td>Investimentos</td>
-                    <td><span class="ui-badge ui-badge--warning">Investimento</span></td>
+                    <td>{{ tr('Investimentos') }}</td>
+                    <td><span class="ui-badge ui-badge--warning">{{ tr('Investimento') }}</span></td>
                     <td v-if="householdStore.isCouple" class="td-muted">-</td>
                     <td class="num"><span class="ui-amount">{{ formatAmount(row.dep.amount, TransactionType.Transfer) }}</span></td>
                     <td class="col-actions">
-                      <UiButton variant="ghost" size="sm" @click="goToDeposits">Ver</UiButton>
+                      <UiButton variant="ghost" size="sm" @click="goToDeposits">{{ tr('Ver') }}</UiButton>
                     </td>
                   </tr>
                   <tr v-else>
@@ -2205,7 +2206,7 @@ function amountClass(type: TransactionType): string {
                       <span class="ui-amount" :class="amountClass(row.tx.type)">{{ formatAmount(row.tx.amount, row.tx.type) }}</span>
                     </td>
                     <td class="col-actions">
-                      <ActionMenu :items="txMenuItems(row.tx)" aria-label="Ações do movimento" />
+                      <ActionMenu :items="txMenuItems(row.tx)" :aria-label="tr('Ações do movimento')" />
                     </td>
                   </tr>
                 </template>
@@ -2229,12 +2230,12 @@ function amountClass(type: TransactionType): string {
       <div v-show="activeTab === 'recurring'" class="tab-content">
         <PlanUpsellCard
           v-if="recurringLocked"
-          title="Controle as suas despesas recorrentes"
-          description="Saiba exatamente quanto gasta em subscrições e pagamentos fixos todos os meses."
+          :title="tr('Controle as suas despesas recorrentes')"
+          :description="tr('Saiba exatamente quanto gasta em subscrições e pagamentos fixos todos os meses.')"
           :features="[
-            'Agrupe despesas por categoria e frequência',
-            'Preveja o total de gastos fixos do próximo mês',
-            'Identifique subscrições esquecidas ou duplicadas',
+            tr('Agrupe despesas por categoria e frequência'),
+            tr('Preveja o total de gastos fixos do próximo mês'),
+            tr('Identifique subscrições esquecidas ou duplicadas'),
           ]"
         >
           <template #icon>
@@ -2243,8 +2244,8 @@ function amountClass(type: TransactionType): string {
         </PlanUpsellCard>
         <template v-else>
           <div v-if="needsPrimarySelection" class="notice notice--warning">
-            <router-link :to="{ name: 'contas' }" class="notice-link">Escolha a conta principal em Contas</router-link>
-            <span> para gerir recorrentes no plano Free com várias contas.</span>
+            <router-link :to="{ name: 'contas' }" class="notice-link">{{ tr('Escolha a conta principal em Contas') }}</router-link>
+            <span> {{ tr('para gerir recorrentes no plano Free com várias contas.') }}</span>
           </div>
 
           <div class="ui-toolbar">
@@ -2275,7 +2276,7 @@ function amountClass(type: TransactionType): string {
                   :label="recCategoryLabel"
                   :open="recCatDropOpen"
                   :active="recFilterCategory !== ''"
-                  all-label="Todas as categorias"
+                  :all-label="tr('Todas as categorias')"
                   :options="categoryOptions(recAvailableCategories)"
                   :selected="recFilterCategory"
                   @toggle="toggleRecCatDrop"
@@ -2287,7 +2288,7 @@ function amountClass(type: TransactionType): string {
                   :label="recAccountLabel"
                   :open="recAccDropOpen"
                   :active="recFilterAccount !== ''"
-                  all-label="Todas as contas"
+                  :all-label="tr('Todas as contas')"
                   :options="accountOptions"
                   :selected="recFilterAccount"
                   @toggle="toggleRecAccDrop"
@@ -2295,7 +2296,7 @@ function amountClass(type: TransactionType): string {
                 />
               </div>
             </div>
-            <SegmentedControl :model-value="recFilterType" :options="TYPE_OPTIONS" aria-label="Tipo de recorrente" @update:model-value="pickRecTypeToggle" />
+            <SegmentedControl :model-value="recFilterType" :options="TYPE_OPTIONS" :aria-label="tr('Tipo de recorrente')" @update:model-value="pickRecTypeToggle" />
           </div>
 
           <PeriodSummary
@@ -2308,32 +2309,32 @@ function amountClass(type: TransactionType): string {
           <div v-if="recurringStore.loading && activeRecurring.length === 0" class="skeleton-state"><PageSkeleton variant="table" /></div>
           <UiCard v-else-if="activeRecurring.length === 0">
             <EmptyState
-              title="Sem recorrentes neste período"
-              description="Adicione receitas ou despesas que se repetem, como o salário, a renda ou subscrições."
+              :title="tr('Sem recorrentes neste período')"
+              :description="tr('Adicione receitas ou despesas que se repetem, como o salário, a renda ou subscrições.')"
             >
               <template #icon>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
               </template>
-              <UiButton variant="secondary" @click="openRecurringCreateModal">Adicionar recorrente</UiButton>
+              <UiButton variant="secondary" @click="openRecurringCreateModal">{{ tr('Adicionar recorrente') }}</UiButton>
             </EmptyState>
           </UiCard>
           <UiCard v-else-if="filteredRecurring.length === 0">
-            <EmptyState title="Nenhuma recorrente corresponde aos filtros" description="Experimente outro tipo, categoria ou conta." />
+            <EmptyState :title="tr('Nenhuma recorrente corresponde aos filtros')" :description="tr('Experimente outro tipo, categoria ou conta.')" />
           </UiCard>
           <UiCard v-else flush>
             <div class="ui-table-wrap">
               <table class="ui-table tx-table">
                 <thead>
                   <tr>
-                    <th>Nome</th>
-                    <th>Conta</th>
-                    <th>Categoria</th>
-                    <th>Tipo</th>
-                    <th>Frequência</th>
-                    <th>Início</th>
-                    <th v-if="householdStore.isCouple">Responsável</th>
-                    <th class="num">Valor</th>
-                    <th class="col-actions"><span class="sr-only">Ações</span></th>
+                    <th>{{ tr('Nome') }}</th>
+                    <th>{{ tr('Conta') }}</th>
+                    <th>{{ tr('Categoria') }}</th>
+                    <th>{{ tr('Tipo') }}</th>
+                    <th>{{ tr('Frequência') }}</th>
+                    <th>{{ tr('Início') }}</th>
+                    <th v-if="householdStore.isCouple">{{ tr('Responsável') }}</th>
+                    <th class="num">{{ tr('Valor') }}</th>
+                    <th class="col-actions"><span class="sr-only">{{ tr('Ações') }}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2359,7 +2360,7 @@ function amountClass(type: TransactionType): string {
                       <span class="ui-amount" :class="amountClass(r.type)">{{ formatAmount(r.amount, r.type) }}</span>
                     </td>
                     <td class="col-actions">
-                      <ActionMenu :items="recurringMenuItems(r)" aria-label="Ações da recorrente" />
+                      <ActionMenu :items="recurringMenuItems(r)" :aria-label="tr('Ações da recorrente')" />
                     </td>
                   </tr>
                 </tbody>
@@ -2420,9 +2421,9 @@ function amountClass(type: TransactionType): string {
 
     <ConfirmDeleteModal
       :open="deleteModalOpen"
-      title="Eliminar movimento"
+      :title="tr('Eliminar movimento')"
       :message="transactionToDelete
-        ? `Tem a certeza que deseja eliminar este movimento de ${formatAmount(transactionToDelete.amount, transactionToDelete.type)}?`
+        ? tr('Tem a certeza que deseja eliminar este movimento de {0}?', [formatAmount(transactionToDelete.amount, transactionToDelete.type)])
         : ''"
       :loading="actionLoading"
       @close="closeDeleteModal"
@@ -2473,20 +2474,20 @@ function amountClass(type: TransactionType): string {
 
     <BaseModal
       v-if="limitModalOpen"
-      :title="limitModalKind === 'primary' ? 'Conta principal' : 'Limite do plano Free'"
+      :title="limitModalKind === 'primary' ? tr('Conta principal') : tr('Limite do plano Free')"
       @close="dismissLimitModal"
     >
       <div class="limit-body">
         <p>{{ limitMessage }}</p>
         <div class="limit-actions">
-          <UiButton variant="secondary" @click="dismissLimitModal">Agora não</UiButton>
+          <UiButton variant="secondary" @click="dismissLimitModal">{{ tr('Agora não') }}</UiButton>
           <router-link
             v-if="limitModalKind === 'primary'"
             :to="{ name: 'contas' }"
             class="limit-cta"
             @click="dismissLimitModal"
           >
-            Ir para Contas
+            {{ tr('Ir para Contas') }}
           </router-link>
           <router-link
             v-else
@@ -2494,7 +2495,7 @@ function amountClass(type: TransactionType): string {
             class="limit-cta"
             @click="dismissLimitModal"
           >
-            Ver planos
+            {{ tr('Ver planos') }}
           </router-link>
         </div>
       </div>
@@ -2502,12 +2503,12 @@ function amountClass(type: TransactionType): string {
 
     <PlanUpsellModal
       :open="planUpsellOpen"
-      title="Fazer upgrade do plano"
+      :title="tr('Fazer upgrade do plano')"
       :description="planUpsellText"
       :features="[
-        'Movimentos ilimitados todos os meses',
-        'Receitas e despesas recorrentes',
-        'Objetivos de poupança e relatórios mensais',
+        tr('Movimentos ilimitados todos os meses'),
+        tr('Receitas e despesas recorrentes'),
+        tr('Objetivos de poupança e relatórios mensais'),
       ]"
       @close="planUpsellOpen = false"
     />

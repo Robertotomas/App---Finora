@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import type { NormalizedImport } from './types'
 
 export interface ParsedFile {
@@ -5,8 +6,8 @@ export interface ParsedFile {
   data: NormalizedImport
 }
 
-const DEGIRO_ONLY_TRADES = 'Da DEGIRO só veio o ficheiro de Transações. Para os depósitos e dividendos, importe também o Extrato de conta.'
-const DEGIRO_ONLY_ACCOUNT = 'Da DEGIRO só veio o Extrato de conta. Para as compras e vendas, importe também o ficheiro de Transações.'
+const DEGIRO_ONLY_TRADES = tr('Da DEGIRO só veio o ficheiro de Transações. Para os depósitos e dividendos, importe também o Extrato de conta.')
+const DEGIRO_ONLY_ACCOUNT = tr('Da DEGIRO só veio o Extrato de conta. Para as compras e vendas, importe também o ficheiro de Transações.')
 
 const lastTrade = (d: NormalizedImport) => d.trades.reduce((max, t) => (t.date > max ? t.date : max), '')
 
@@ -34,7 +35,7 @@ export function mergeImports(files: ParsedFile[]): NormalizedImport {
 
   return {
     broker: oneBroker ? all[0].broker : 'generic',
-    brokerLabel: oneBroker ? all[0].brokerLabel : 'Várias corretoras',
+    brokerLabel: oneBroker ? all[0].brokerLabel : tr('Várias corretoras'),
     trades: all.flatMap((d) => d.trades),
     deposits: all.flatMap((d) => d.deposits),
     dividends: all.flatMap((d) => d.dividends),

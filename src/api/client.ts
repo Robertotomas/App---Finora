@@ -1,9 +1,11 @@
+import { lang, tr } from '@/i18n'
 import axios from 'axios'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000',
   headers: {
     'Content-Type': 'application/json',
+    'X-Lang': lang, // idioma das mensagens do servidor
   },
 })
 
@@ -32,7 +34,7 @@ api.interceptors.response.use(
     if (error.response?.status === 429) {
       const data = error.response.data
       error.rateLimited = true
-      error.rateLimitMessage = data?.message || 'Demasiados pedidos. Tente novamente dentro de 1 minuto.'
+      error.rateLimitMessage = data?.message || tr('Demasiados pedidos. Tente novamente dentro de 1 minuto.')
       error.retryAfterSeconds = data?.retryAfterSeconds || 60
       return Promise.reject(error)
     }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DECIMAL, LOCALE, tr } from '@/i18n'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { onMounted, onUnmounted, computed, ref, nextTick, watch } from 'vue'
@@ -34,6 +35,7 @@ import HeroStat from '@/components/charts/HeroStat.vue'
 import IncomeVsExpensesBarChart from '@/components/charts/IncomeVsExpensesBarChart.vue'
 import type { AssetChartPoint } from '@/components/charts/AssetsChart.vue'
 import PlanUpsellModal from '@/components/PlanUpsellModal.vue'
+import TransactionDetailModal from '@/components/TransactionDetailModal.vue'
 import BrandLogo from '@/components/BrandLogo.vue'
 import InstrumentLogo from '@/components/InstrumentLogo.vue'
 import { investmentsApi } from '@/api/investments'
@@ -176,7 +178,7 @@ function formatObjectiveDate(iso: string): string {
   if (!iso) return ''
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString('pt-PT')
+  return d.toLocaleDateString(LOCALE)
 }
 
 const now = new Date()
@@ -199,8 +201,8 @@ async function onPeriodChange() {
 const dashDatePickerOpen = ref(false)
 const dashDatePickerRef = ref<HTMLElement | null>(null)
 const dashActivePreset = ref<string>('month')
-const PICKER_MONTH_NAMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
-const PICKER_WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
+const PICKER_MONTH_NAMES = [tr('Janeiro'), tr('Fevereiro'), tr('Março'), tr('Abril'), tr('Maio'), tr('Junho'), tr('Julho'), tr('Agosto'), tr('Setembro'), tr('Outubro'), tr('Novembro'), tr('Dezembro')]
+const PICKER_WEEKDAYS = [tr('Seg'), tr('Ter'), tr('Qua'), tr('Qui'), tr('Sex'), tr('Sáb'), tr('Dom')]
 
 const dashPickerLeftYear = ref(now.getFullYear())
 const dashPickerLeftMonth = ref(now.getMonth())
@@ -357,18 +359,18 @@ function toggleDashDatePicker() {
   }
 }
 
-const dashPresetLabels: Record<string, string> = { month: 'Este mês', '30d': '30 dias', '3m': '3 meses', year: 'Este ano', all: 'Desde sempre' }
+const dashPresetLabels: Record<string, string> = { month: tr('Este mês'), '30d': tr('30 dias'), '3m': tr('3 meses'), year: tr('Este ano'), all: tr('Desde sempre') }
 
 const dashDatePickerLabel = computed(() => {
   if (dashActivePreset.value && dashPresetLabels[dashActivePreset.value]) return dashPresetLabels[dashActivePreset.value]
-  if (!dashFilterFrom.value && !dashFilterTo.value) return 'Selecionar período'
+  if (!dashFilterFrom.value && !dashFilterTo.value) return tr('Selecionar período')
   const fmt = (s: string) => {
     const d = new Date(s + 'T00:00:00')
-    return d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })
+    return d.toLocaleDateString(LOCALE, { day: '2-digit', month: 'short', year: 'numeric' })
   }
   if (dashFilterFrom.value && dashFilterTo.value) return `${fmt(dashFilterFrom.value)} – ${fmt(dashFilterTo.value)}`
   if (dashFilterFrom.value) return `${fmt(dashFilterFrom.value)} – ...`
-  return 'Selecionar período'
+  return tr('Selecionar período')
 })
 
 function onDashDatePickerOutsideClick(e: MouseEvent) {
@@ -411,11 +413,11 @@ async function loadDashboard() {
       timeout(15000),
     ])
   } catch (e) {
-    const msg = e instanceof Error ? e.message : 'Erro desconhecido'
+    const msg = e instanceof Error ? e.message : tr('Erro desconhecido')
     if (isDev) console.error('[Dashboard] falha ao carregar', msg, dashboard.error.value, householdStore.error)
     loadError.value = msg === 'Timeout'
-      ? 'O servidor está a demorar mais do que o habitual a responder.'
-      : 'Não foi possível carregar os seus dados neste momento.'
+      ? tr('O servidor está a demorar mais do que o habitual a responder.')
+      : tr('Não foi possível carregar os seus dados neste momento.')
   } finally {
     mounted.value = true
   }
@@ -438,13 +440,13 @@ async function retryLoad() {
 /* ── Cabeçalho: saudação (é o título da página) ── */
 const greeting = computed(() => {
   const h = new Date().getHours()
-  const hello = h < 6 ? 'Boa noite' : h < 13 ? 'Bom dia' : h < 20 ? 'Boa tarde' : 'Boa noite'
+  const hello = h < 6 ? tr('Boa noite') : h < 13 ? tr('Bom dia') : h < 20 ? tr('Boa tarde') : tr('Boa noite')
   const first = (authStore.user?.firstName ?? '').trim()
   return first ? `${hello}, ${first}` : hello
 })
 
 function formatCurrency(value: number, currency: string): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING,
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING,
     style: 'currency',
     currency: currency || 'EUR',
     minimumFractionDigits: 2,
@@ -462,16 +464,29 @@ const recentRows = computed(() => {
   return mergeRows(transactionsStore.transactions.slice(0, 5), deps).slice(0, 5)
 })
 
+/** Linha aberta na janela de detalhe (clicar num movimento já não sai do Início). */
+const detailRow = ref<(typeof recentRows.value)[number] | null>(null)
+function openDetail(row: (typeof recentRows.value)[number]) {
+  if (!cardEditMode.value) detailRow.value = row
+}
+function seeAllFromDetail() {
+  const isDeposit = detailRow.value?.kind === 'deposit'
+  detailRow.value = null
+  router.push(isDeposit
+    ? { name: 'investimentos', query: { tab: 'deposits' } }
+    : { name: 'movimentos', query: { tab: 'movements' } })
+}
+
 const expensesForChart = computed<ExpenseByCategory[]>(() => dashboard.expensesForChart?.value ?? [])
 const incomeForChart = computed<IncomeByCategory[]>(() => dashboard.incomeForChart?.value ?? [])
 const periodLabel = computed(() => {
-  if (dashActivePreset.value === 'all') return 'Desde sempre'
-  if (dashActivePreset.value === 'month') return 'Este mês'
-  if (dashActivePreset.value === '30d') return 'Últimos 30 dias'
-  if (dashActivePreset.value === '3m') return 'Últimos 3 meses'
-  if (dashActivePreset.value === 'year') return 'Este ano'
+  if (dashActivePreset.value === 'all') return tr('Desde sempre')
+  if (dashActivePreset.value === 'month') return tr('Este mês')
+  if (dashActivePreset.value === '30d') return tr('Últimos 30 dias')
+  if (dashActivePreset.value === '3m') return tr('Últimos 3 meses')
+  if (dashActivePreset.value === 'year') return tr('Este ano')
   if (dashFilterFrom.value && dashFilterTo.value) {
-    const fmt = (s: string) => new Date(s + 'T00:00:00').toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' })
+    const fmt = (s: string) => new Date(s + 'T00:00:00').toLocaleDateString(LOCALE, { day: '2-digit', month: 'short' })
     return `${fmt(dashFilterFrom.value)} – ${fmt(dashFilterTo.value)}`
   }
   return ''
@@ -586,9 +601,9 @@ const heroGroups = computed(() => {
   }
   const assets = assetsStore.totalCurrentValue
   const rows = [
-    { label: 'Dinheiro e poupanças', value: cash },
-    { label: 'Investimentos', value: invested },
-    { label: 'Bens e valores', value: assets },
+    { label: tr('Dinheiro e poupanças'), value: cash },
+    { label: tr('Investimentos'), value: invested },
+    { label: tr('Bens e valores'), value: assets },
   ]
   const total = rows.reduce((sum, r) => sum + Math.abs(r.value), 0)
   return rows.map((r) => ({ ...r, percent: total > 0 ? (Math.abs(r.value) / total) * 100 : 0 }))
@@ -605,7 +620,7 @@ function categoryColor(i: number): string {
 }
 
 function formatGroupPct(pct: number): string {
-  return `${pct.toLocaleString('pt-PT', { ...PT_GROUPING, minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
+  return `${pct.toLocaleString(LOCALE, { ...PT_GROUPING, minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
 }
 
 const totalAllocatedToObjectives = computed(() => objectivesReserved.value)
@@ -820,11 +835,11 @@ const heroPoints = computed<AssetChartPoint[]>(() => {
 })
 
 const HERO_PERIOD_TEXT: Record<ChartPeriod, string> = {
-  YTD: 'este ano',
-  '3M': 'em 3 meses',
-  '6M': 'em 6 meses',
-  '1A': 'em 1 ano',
-  '5A': 'em 5 anos',
+  YTD: tr('este ano'),
+  '3M': tr('em 3 meses'),
+  '6M': tr('em 6 meses'),
+  '1A': tr('em 1 ano'),
+  '5A': tr('em 5 anos'),
 }
 const heroPeriodLabel = computed(() => HERO_PERIOD_TEXT[chartPeriod.value])
 
@@ -841,7 +856,7 @@ const trendChartMonths = computed(() => {
   return map[trendChartPeriod.value]
 })
 
-const MONTH_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+const MONTH_SHORT = [tr('Jan'), tr('Fev'), tr('Mar'), tr('Abr'), tr('Mai'), tr('Jun'), tr('Jul'), tr('Ago'), tr('Set'), tr('Out'), tr('Nov'), tr('Dez')]
 
 function fillMissingMonths(data: MonthlyTrend[], totalMonths: number): MonthlyTrend[] {
   const now = new Date()
@@ -906,8 +921,8 @@ const periodUpsellOpen = ref(false)
 function isPeriodLocked(p: string): boolean {
   return subscriptionStore.isFree && (p === '1A' || p === '5A')
 }
-const chartPeriodOptions = computed(() => chartPeriods.map((p) => ({ value: p, label: p, locked: isPeriodLocked(p) })))
-const trendPeriodOptions = computed(() => trendChartPeriods.map((p) => ({ value: p, label: p, locked: isPeriodLocked(p) })))
+const chartPeriodOptions = computed(() => chartPeriods.map((p) => ({ value: p, label: tr(p), locked: isPeriodLocked(p) })))
+const trendPeriodOptions = computed(() => trendChartPeriods.map((p) => ({ value: p, label: tr(p), locked: isPeriodLocked(p) })))
 function selectChartPeriod(p: ChartPeriod) {
   if (isPeriodLocked(p)) { periodUpsellOpen.value = true; return }
   chartPeriod.value = p
@@ -974,7 +989,7 @@ function onInvSelect(val: string | null) {
   invSelectedId.value = next
   loadInvestmentsChart()
 }
-const invPeriodOptions = invPeriods.map((p) => ({ value: p, label: p }))
+const invPeriodOptions = invPeriods.map((p) => ({ value: p, label: tr(p) }))
 function selectInvPeriod(p: InvPeriod) {
   if (invPeriod.value === p) return
   invPeriod.value = p
@@ -988,12 +1003,12 @@ onMounted(() => document.addEventListener('click', onInvDropdownOutsideClick, tr
 onUnmounted(() => document.removeEventListener('click', onInvDropdownOutsideClick, true))
 /** Texto do período na linha de variação do cartão ("+X € (+Y%) em 6 meses"). */
 const INV_PERIOD_LABELS: Record<InvPeriod, string> = {
-  YTD: 'este ano',
-  '3M': 'em 3 meses',
-  '6M': 'em 6 meses',
-  '1A': 'em 1 ano',
-  '5A': 'em 5 anos',
-  Tudo: 'desde o início',
+  YTD: tr('este ano'),
+  '3M': tr('em 3 meses'),
+  '6M': tr('em 6 meses'),
+  '1A': tr('em 1 ano'),
+  '5A': tr('em 5 anos'),
+  Tudo: tr('desde o início'),
 }
 const invPeriodLabel = computed(() => INV_PERIOD_LABELS[invPeriod.value])
 
@@ -1023,7 +1038,7 @@ function invFmtSignedEur(v: number): string {
   return `${v >= 0 ? '+' : '−'}${invFmtEur(Math.abs(v))}`
 }
 function invFmtPct(pct: number): string {
-  return `${pct >= 0 ? '+' : ''}${pct.toFixed(2).replace('.', ',')}%`
+  return `${pct >= 0 ? '+' : ''}${pct.toFixed(2).replace('.', DECIMAL)}%`
 }
 
 watch(showInvestmentsCard, (v) => {
@@ -1050,41 +1065,41 @@ const showContent = computed(() =>
     <PageHeader :title="greeting">
       <template v-if="showContent" #actions>
         <template v-if="cardEditMode">
-          <UiButton variant="ghost" size="sm" @click="cancelCardEdit">Cancelar</UiButton>
+          <UiButton variant="ghost" size="sm" @click="cancelCardEdit">{{ tr('Cancelar') }}</UiButton>
           <UiButton variant="primary" size="sm" @click="toggleCardEditMode">
             <template #icon><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></template>
-            Concluído
+            {{ tr('Concluído') }}
           </UiButton>
         </template>
-        <UiButton v-else variant="secondary" size="sm" title="Reorganizar cartões" @click="toggleCardEditMode">
+        <UiButton v-else variant="secondary" size="sm" :title="tr('Reorganizar cartões')" @click="toggleCardEditMode">
           <template #icon><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></template>
-          Editar
+          {{ tr('Editar') }}
         </UiButton>
       </template>
     </PageHeader>
 
     <UiCard v-if="loadError || (dashboard.error.value && mounted && !showContent)" class="state-card">
       <EmptyState
-        title="Não foi possível carregar a visão geral"
-        :description="loadError || 'Ocorreu um problema ao obter os seus dados. Verifique a ligação e tente novamente.'"
+        :title="tr('Não foi possível carregar a visão geral')"
+        :description="loadError || tr('Ocorreu um problema ao obter os seus dados. Verifique a ligação e tente novamente.')"
       >
         <template #icon>
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/><polyline points="21 3 21 9 15 9"/></svg>
         </template>
-        <UiButton variant="primary" :loading="retrying" @click="retryLoad">Tentar novamente</UiButton>
+        <UiButton variant="primary" :loading="retrying" @click="retryLoad">{{ tr('Tentar novamente') }}</UiButton>
       </EmptyState>
     </UiCard>
 
     <UiCard v-else-if="!householdStore.household && !householdStore.loading && mounted" class="state-card">
       <EmptyState
-        title="Configure o seu agregado"
-        description="Para começar a acompanhar as suas finanças, configure primeiro o seu agregado."
+        :title="tr('Configure o seu agregado')"
+        :description="tr('Para começar a acompanhar as suas finanças, configure primeiro o seu agregado.')"
       >
         <template #icon>
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
         </template>
         <router-link v-slot="{ navigate }" to="/household" custom>
-          <UiButton variant="primary" @click="navigate">Configurar agregado</UiButton>
+          <UiButton variant="primary" @click="navigate">{{ tr('Configurar agregado') }}</UiButton>
         </router-link>
       </EmptyState>
     </UiCard>
@@ -1093,7 +1108,7 @@ const showContent = computed(() =>
 
       <!-- ═══ PATRIMÓNIO TOTAL — Hero ═══ -->
       <ValueHeroCard
-        title="Património total"
+        :title="tr('Património total')"
         :points="heroPoints"
         :current-value="currentTotalBalance"
         :current-cost="0"
@@ -1104,8 +1119,8 @@ const showContent = computed(() =>
         :hide-values="hideValues"
       >
         <template #title-extra>
-          <span class="card-info card-info--inline card-info--right" tabindex="0" role="button" aria-label="O que inclui o património total?"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg><span class="card-tooltip" role="tooltip">Soma dos saldos de todas as contas, dos investimentos (incluindo os fundos livres na corretora) e dos bens e valores. O valor reservado para objetivos está incluído (não é descontado).</span></span>
-          <button type="button" class="icon-btn" :title="hideValues ? 'Mostrar valores' : 'Esconder valores'" :aria-label="hideValues ? 'Mostrar valores' : 'Esconder valores'" @click="hideValues = !hideValues">
+          <span class="card-info card-info--inline card-info--right" tabindex="0" role="button" :aria-label="tr('O que inclui o património total?')"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg><span class="card-tooltip" role="tooltip">{{ tr('Soma dos saldos de todas as contas, dos investimentos (incluindo os fundos livres na corretora) e dos bens e valores. O valor reservado para objetivos está incluído (não é descontado).') }}</span></span>
+          <button type="button" class="icon-btn" :title="hideValues ? tr('Mostrar valores') : tr('Esconder valores')" :aria-label="hideValues ? tr('Mostrar valores') : tr('Esconder valores')" @click="hideValues = !hideValues">
             <svg v-if="!hideValues" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
             <svg v-else xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>
           </button>
@@ -1116,7 +1131,7 @@ const showContent = computed(() =>
             :model-value="chartPeriod"
             :options="chartPeriodOptions"
             size="sm"
-            aria-label="Período do gráfico do património"
+            :aria-label="tr('Período do gráfico do património')"
             @update:model-value="selectChartPeriod"
           />
         </template>
@@ -1124,8 +1139,8 @@ const showContent = computed(() =>
         <template #empty>
           <EmptyState
             compact
-            title="Sem dados de evolução"
-            description="A evolução do seu património aparece aqui assim que houver movimentos."
+            :title="tr('Sem dados de evolução')"
+            :description="tr('A evolução do seu património aparece aqui assim que houver movimentos.')"
           >
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg>
@@ -1152,11 +1167,11 @@ const showContent = computed(() =>
               </HeroStat>
               <HeroStat
                 v-if="totalAllocatedToObjectives > 0"
-                label="Reservado para objetivos"
-                hint="Incluído no património total (não é descontado)."
+                :label="tr('Reservado para objetivos')"
+                :hint="tr('Incluído no património total (não é descontado).')"
               >
                 <span>{{ hideValues ? '••••• €' : formatCurrency(totalAllocatedToObjectives, dashboard.currency.value) }}</span>
-                <button type="button" class="icon-btn icon-btn--sm" title="Liquidar objetivos concluídos" aria-label="Liquidar objetivos concluídos" @click="openSettleModal">
+                <button type="button" class="icon-btn icon-btn--sm" :title="tr('Liquidar objetivos concluídos')" :aria-label="tr('Liquidar objetivos concluídos')" @click="openSettleModal">
                   <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg>
                 </button>
               </HeroStat>
@@ -1177,13 +1192,13 @@ const showContent = computed(() =>
           @pointerdown="onCardPointerDown($event, 'accounts')"
         >
           <div class="static-card-header">
-            <h2 class="dash-card-title">Contas bancárias</h2>
+            <h2 class="dash-card-title">{{ tr('Contas bancárias') }}</h2>
             <div class="static-card-header-actions">
-              <span v-if="cardEditMode" class="card-drag-handle" title="Arrastar para reordenar">
+              <span v-if="cardEditMode" class="card-drag-handle" :title="tr('Arrastar para reordenar')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/></svg>
               </span>
               <router-link v-else :to="{ name: 'contas' }" class="see-all">
-                Ver tudo
+                {{ tr('Ver tudo') }}
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
               </router-link>
             </div>
@@ -1212,12 +1227,12 @@ const showContent = computed(() =>
               </span>
             </router-link>
           </div>
-          <EmptyState v-else compact title="Sem contas" description="Veja o saldo das suas contas num só lugar.">
+          <EmptyState v-else compact :title="tr('Sem contas')" :description="tr('Veja o saldo das suas contas num só lugar.')">
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 10h20"/><circle cx="17" cy="15" r="1.5"/></svg>
             </template>
             <router-link v-slot="{ navigate }" to="/accounts?action=new" custom>
-              <UiButton variant="secondary" size="sm" @click="navigate">Adicionar conta</UiButton>
+              <UiButton variant="secondary" size="sm" @click="navigate">{{ tr('Adicionar conta') }}</UiButton>
             </router-link>
           </EmptyState>
         </div>
@@ -1230,13 +1245,13 @@ const showContent = computed(() =>
           @pointerdown="onCardPointerDown($event, 'objectives')"
         >
           <div class="static-card-header">
-            <h2 class="dash-card-title">Objetivos de poupança</h2>
+            <h2 class="dash-card-title">{{ tr('Objetivos de poupança') }}</h2>
             <div class="static-card-header-actions">
-              <span v-if="cardEditMode" class="card-drag-handle" title="Arrastar para reordenar">
+              <span v-if="cardEditMode" class="card-drag-handle" :title="tr('Arrastar para reordenar')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/></svg>
               </span>
               <router-link v-else :to="{ name: 'objetivos' }" class="see-all">
-                Ver tudo
+                {{ tr('Ver tudo') }}
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
               </router-link>
             </div>
@@ -1268,26 +1283,26 @@ const showContent = computed(() =>
                       <div class="objective-fill" :style="{ width: `${Math.min(100, goal.progressPercent)}%` }" />
                     </div>
                     <p class="objective-meta">
-                      <span class="objective-amounts">{{ hideValues ? '••••• / •••••' : `${formatCurrency(goal.allocatedAmount, dashboard.currency.value)} de ${formatCurrency(goal.targetAmount, dashboard.currency.value)}` }}</span>
-                      <span v-if="goal.targetDate">Meta {{ formatObjectiveDate(goal.targetDate) }}</span>
+                      <span class="objective-amounts">{{ hideValues ? '••••• / •••••' : tr('{0} de {1}', [formatCurrency(goal.allocatedAmount, dashboard.currency.value), formatCurrency(goal.targetAmount, dashboard.currency.value)]) }}</span>
+                      <span v-if="goal.targetDate">{{ tr('Meta {0}', [formatObjectiveDate(goal.targetDate)]) }}</span>
                     </p>
                   </router-link>
                 </div>
                 <div v-if="objectivesMoreCount > 0 || objectivesCompletedCount > 0" class="objectives-footer">
                   <span v-if="objectivesMoreCount > 0" class="objectives-more">
-                    +{{ objectivesMoreCount }} {{ objectivesMoreCount === 1 ? 'objetivo ativo' : 'objetivos ativos' }}
+                    +{{ objectivesMoreCount }} {{ objectivesMoreCount === 1 ? tr('objetivo ativo') : tr('objetivos ativos') }}
                   </span>
                   <span v-if="objectivesCompletedCount > 0" class="ui-badge ui-badge--brand">
                     <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                    {{ objectivesCompletedCount }} {{ objectivesCompletedCount === 1 ? 'concluído' : 'concluídos' }}
+                    {{ objectivesCompletedCount }} {{ objectivesCompletedCount === 1 ? tr('concluído') : tr('concluídos') }}
                   </span>
                 </div>
               </div>
               <EmptyState
                 v-else-if="objectivesLoaded"
                 compact
-                title="Sem objetivos ativos"
-                description="Defina objetivos de poupança para acompanhar o seu progresso."
+                :title="tr('Sem objetivos ativos')"
+                :description="tr('Defina objetivos de poupança para acompanhar o seu progresso.')"
               >
                 <template #icon>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
@@ -1298,18 +1313,18 @@ const showContent = computed(() =>
                   :to="{ name: 'objetivos', query: { action: 'new' } }"
                   custom
                 >
-                  <UiButton variant="secondary" size="sm" @click="navigate">Criar objetivo</UiButton>
+                  <UiButton variant="secondary" size="sm" @click="navigate">{{ tr('Criar objetivo') }}</UiButton>
                 </router-link>
                 <router-link v-else v-slot="{ navigate }" :to="{ name: 'subscricao' }" custom>
-                  <UiButton variant="secondary" size="sm" @click="navigate">Ver planos</UiButton>
+                  <UiButton variant="secondary" size="sm" @click="navigate">{{ tr('Ver planos') }}</UiButton>
                 </router-link>
               </EmptyState>
             </div>
             <div v-if="!subscriptionStore.canAccessObjectives && objectivesPreview.length > 0" class="objectives-lock">
               <div class="objectives-lock-panel">
-                <p class="objectives-lock-text">Atualize o plano para ver os seus objetivos</p>
+                <p class="objectives-lock-text">{{ tr('Atualize o plano para ver os seus objetivos') }}</p>
                 <router-link v-slot="{ navigate }" :to="{ name: 'subscricao' }" custom>
-                  <UiButton variant="primary" size="sm" @click="navigate">Ver planos</UiButton>
+                  <UiButton variant="primary" size="sm" @click="navigate">{{ tr('Ver planos') }}</UiButton>
                 </router-link>
               </div>
             </div>
@@ -1324,41 +1339,38 @@ const showContent = computed(() =>
           @pointerdown="onCardPointerDown($event, 'movements')"
         >
           <div class="static-card-header">
-            <h2 class="dash-card-title">Últimos movimentos</h2>
+            <h2 class="dash-card-title">{{ tr('Últimos movimentos') }}</h2>
             <div class="static-card-header-actions">
-              <span v-if="cardEditMode" class="card-drag-handle" title="Arrastar para reordenar">
+              <span v-if="cardEditMode" class="card-drag-handle" :title="tr('Arrastar para reordenar')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/></svg>
               </span>
-              <router-link v-else :to="{ name: 'movimentos' }" class="see-all">
-                Ver tudo
+              <router-link v-else :to="{ name: 'movimentos', query: { tab: 'movements' } }" class="see-all">
+                {{ tr('Ver tudo') }}
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
               </router-link>
             </div>
           </div>
           <div v-if="recentRows.length > 0" class="row-list">
             <template v-for="row in recentRows" :key="row.key">
-            <router-link
+            <button
               v-if="row.kind === 'deposit'"
-              :to="{ name: 'investimentos', query: { tab: 'deposits' } }"
-              class="row"
-              title="Dinheiro enviado para a corretora. Não conta como despesa."
+              type="button"
+              class="row row--button"
+              :title="tr('Dinheiro enviado para a corretora. Não conta como despesa.')"
+              @click="openDetail(row)"
             >
               <span class="row-icon row-icon--invest" aria-hidden="true">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
               </span>
               <span class="row-text">
-                <span class="row-name">Depósito na corretora</span>
-                <span class="row-sub">{{ new Date(row.dep.date).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' }) }}</span>
+                <span class="row-name">{{ tr('Depósito na corretora') }}</span>
+                <span class="row-sub">{{ new Date(row.dep.date).toLocaleDateString(LOCALE, { day: '2-digit', month: 'short' }) }}</span>
               </span>
               <span class="row-amount ui-amount row-amount--invest">
                 {{ hideValues ? '••••• €' : `→ ${formatCurrency(row.dep.amount, dashboard.currency.value)}` }}
               </span>
-            </router-link>
-            <router-link
-              v-else
-              :to="{ name: 'movimentos' }"
-              class="row"
-            >
+            </button>
+            <button v-else type="button" class="row row--button" @click="openDetail(row)">
               <BrandLogo :name="row.tx.entityName || row.tx.description" :size="36" class="row-logo">
                 <template #fallback>
                   <span class="row-icon" :class="row.tx.type === TransactionType.Income ? 'row-icon--income' : 'row-icon--expense'" aria-hidden="true">
@@ -1368,21 +1380,21 @@ const showContent = computed(() =>
                 </template>
               </BrandLogo>
               <span class="row-text">
-                <span class="row-name">{{ row.tx.description || TRANSACTION_CATEGORY_LABELS[row.tx.category] || 'Movimento' }}</span>
-                <span class="row-sub">{{ new Date(row.tx.date).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' }) }}</span>
+                <span class="row-name">{{ row.tx.description || TRANSACTION_CATEGORY_LABELS[row.tx.category] || tr('Movimento') }}</span>
+                <span class="row-sub">{{ new Date(row.tx.date).toLocaleDateString(LOCALE, { day: '2-digit', month: 'short' }) }}</span>
               </span>
               <span class="row-amount ui-amount" :class="row.tx.type === TransactionType.Income ? 'ui-amount--pos' : 'row-amount--expense'">
                 {{ hideValues ? '••••• €' : `${row.tx.type === TransactionType.Income ? '+' : '−'}${formatCurrency(row.tx.amount, dashboard.currency.value)}` }}
               </span>
-            </router-link>
+            </button>
             </template>
           </div>
-          <EmptyState v-else compact title="Sem movimentos" description="Ainda não registou nenhum movimento.">
+          <EmptyState v-else compact :title="tr('Sem movimentos')" :description="tr('Ainda não registou nenhum movimento.')">
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="7" x2="7" y1="18" y2="6"/><polyline points="3 10 7 6 11 10"/><line x1="17" x2="17" y1="6" y2="18"/><polyline points="13 14 17 18 21 14"/></svg>
             </template>
             <router-link v-slot="{ navigate }" to="/transactions?tab=movements&action=new" custom>
-              <UiButton variant="secondary" size="sm" @click="navigate">Adicionar movimento</UiButton>
+              <UiButton variant="secondary" size="sm" @click="navigate">{{ tr('Adicionar movimento') }}</UiButton>
             </router-link>
           </EmptyState>
         </div>
@@ -1392,11 +1404,11 @@ const showContent = computed(() =>
       <!-- ═══ INVESTIMENTOS — mesmo cartão (ValueHeroCard) do Património e da página de Investimentos ═══ -->
       <ValueHeroCard
         v-if="showInvestmentsCard"
-        title="Investimentos"
+        :title="tr('Investimentos')"
         :points="invChartPoints"
         :current-value="invBaseValue"
         :current-cost="invBaseInvested"
-        cost-label="Investido"
+        :cost-label="tr('Investido')"
         :period-label="invPeriodLabel"
         :year-ticks="invChartYearTicks"
         :loading="invChartLoading"
@@ -1409,7 +1421,7 @@ const showContent = computed(() =>
               :model-value="invPeriod"
               :options="invPeriodOptions"
               size="sm"
-              aria-label="Período do gráfico de investimentos"
+              :aria-label="tr('Período do gráfico de investimentos')"
               @update:model-value="selectInvPeriod"
             />
             <!-- Dropdown de ativos (logo + nome completo) -->
@@ -1426,7 +1438,7 @@ const showContent = computed(() =>
                 <span v-else class="inv-select-all-icon">
                   <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
                 </span>
-                <span class="inv-select-label">{{ invSelectedHolding ? invSelectedHolding.name : 'Todos os ativos' }}</span>
+                <span class="inv-select-label">{{ invSelectedHolding ? invSelectedHolding.name : tr('Todos os ativos') }}</span>
                 <svg class="inv-select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
               </button>
               <Transition name="panel">
@@ -1435,7 +1447,7 @@ const showContent = computed(() =>
                     <span class="inv-select-all-icon inv-select-all-icon--lg">
                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
                     </span>
-                    <span class="inv-select-opt-text"><span class="inv-select-opt-name">Todos os ativos</span></span>
+                    <span class="inv-select-opt-text"><span class="inv-select-opt-name">{{ tr('Todos os ativos') }}</span></span>
                     <svg v-if="!invSelectedId" class="inv-select-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   </button>
                   <button
@@ -1457,7 +1469,7 @@ const showContent = computed(() =>
               </Transition>
             </div>
             <router-link :to="{ name: 'investimentos' }" class="see-all">
-              Ver tudo
+              {{ tr('Ver tudo') }}
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
             </router-link>
           </div>
@@ -1465,13 +1477,13 @@ const showContent = computed(() =>
 
         <template #empty>
           <div class="chart-state">
-            <p class="chart-empty-text">Sem dados de evolução neste período</p>
+            <p class="chart-empty-text">{{ tr('Sem dados de evolução neste período') }}</p>
           </div>
         </template>
 
         <template #footer>
-          <HeroStat label="Investido">{{ hideValues ? '••••• €' : invFmtEur(invBaseInvested) }}</HeroStat>
-          <HeroStat label="Retorno total">
+          <HeroStat :label="tr('Investido')">{{ hideValues ? '••••• €' : invFmtEur(invBaseInvested) }}</HeroStat>
+          <HeroStat :label="tr('Retorno total')">
             <span :class="invBaseValue - invBaseInvested < 0 ? 'ui-amount--neg' : 'ui-amount--pos'">
               {{ hideValues ? '••••• €' : invFmtSignedEur(invBaseValue - invBaseInvested) }}
             </span>
@@ -1481,26 +1493,26 @@ const showContent = computed(() =>
       </ValueHeroCard>
 
       <!-- ═══ TENDÊNCIAS ═══ -->
-      <UiCard v-if="trendChartData.length > 0" title="Tendências" subtitle="Receitas, despesas e poupança ao longo do tempo">
+      <UiCard v-if="trendChartData.length > 0" :title="tr('Tendências')" :subtitle="tr('Receitas, despesas e poupança ao longo do tempo')">
         <template #actions>
           <SegmentedControl
             :model-value="trendChartPeriod"
             :options="trendPeriodOptions"
             size="sm"
-            aria-label="Período das tendências"
+            :aria-label="tr('Período das tendências')"
             @update:model-value="selectTrendPeriod"
           />
         </template>
         <div v-if="trendChartLoading" class="chart-state chart-state--tall"><div class="spinner"></div></div>
         <div v-else class="tile-grid" :class="{ 'tile-grid--stacked': trendChartData.length > 8 }">
           <div class="chart-tile">
-            <h3 class="tile-title">Evolução mensal</h3>
+            <h3 class="tile-title">{{ tr('Evolução mensal') }}</h3>
             <div class="trend-chart">
               <MonthlyLineChart :data="trendChartData" :period="trendChartPeriod" />
             </div>
           </div>
           <div class="chart-tile">
-            <h3 class="tile-title">Receitas vs despesas</h3>
+            <h3 class="tile-title">{{ tr('Receitas vs despesas') }}</h3>
             <div class="trend-chart">
               <IncomeVsExpensesBarChart :data="trendChartData" :period="trendChartPeriod" />
             </div>
@@ -1509,7 +1521,7 @@ const showContent = computed(() =>
       </UiCard>
 
       <!-- ═══ SECÇÕES FILTRADAS (dados dinâmicos por período) ═══ -->
-      <UiCard title="Resumo do período" :subtitle="periodLabel">
+      <UiCard :title="tr('Resumo do período')" :subtitle="periodLabel">
         <template #actions>
           <div ref="dashDatePickerRef" class="date-range-picker">
             <button type="button" class="date-range-btn" @click.stop="toggleDashDatePicker">
@@ -1520,16 +1532,16 @@ const showContent = computed(() =>
             <Transition name="panel">
               <div v-show="dashDatePickerOpen" class="date-range-panel" @click.stop>
                 <div class="dr-presets">
-                  <button type="button" class="dr-preset-btn" :class="{ active: dashActivePreset === 'month' }" @click="dashApplyPreset('month')">Este mês</button>
-                  <button type="button" class="dr-preset-btn" :class="{ active: dashActivePreset === '30d' }" @click="dashApplyPreset('30d')">30 dias</button>
-                  <button type="button" class="dr-preset-btn" :class="{ active: dashActivePreset === '3m' }" @click="dashApplyPreset('3m')">3 meses</button>
-                  <button type="button" class="dr-preset-btn" :class="{ active: dashActivePreset === 'year' }" @click="dashApplyPreset('year')">Este ano</button>
-                  <button type="button" class="dr-preset-btn" :class="{ active: dashActivePreset === 'all' }" @click="dashApplyPreset('all')">Desde sempre</button>
+                  <button type="button" class="dr-preset-btn" :class="{ active: dashActivePreset === 'month' }" @click="dashApplyPreset('month')">{{ tr('Este mês') }}</button>
+                  <button type="button" class="dr-preset-btn" :class="{ active: dashActivePreset === '30d' }" @click="dashApplyPreset('30d')">{{ tr('30 dias') }}</button>
+                  <button type="button" class="dr-preset-btn" :class="{ active: dashActivePreset === '3m' }" @click="dashApplyPreset('3m')">{{ tr('3 meses') }}</button>
+                  <button type="button" class="dr-preset-btn" :class="{ active: dashActivePreset === 'year' }" @click="dashApplyPreset('year')">{{ tr('Este ano') }}</button>
+                  <button type="button" class="dr-preset-btn" :class="{ active: dashActivePreset === 'all' }" @click="dashApplyPreset('all')">{{ tr('Desde sempre') }}</button>
                 </div>
                 <div class="date-range-calendars">
                   <div class="dr-calendar">
                     <div class="dr-cal-header">
-                      <button type="button" class="dr-cal-nav" aria-label="Mês anterior" @click="dashPickerPrevMonth">
+                      <button type="button" class="dr-cal-nav" :aria-label="tr('Mês anterior')" @click="dashPickerPrevMonth">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                       </button>
                       <span class="dr-cal-title">{{ PICKER_MONTH_NAMES[dashPickerLeftMonth] }} {{ dashPickerLeftYear }}</span>
@@ -1561,7 +1573,7 @@ const showContent = computed(() =>
                     <div class="dr-cal-header">
                       <span class="dr-cal-spacer"></span>
                       <span class="dr-cal-title">{{ PICKER_MONTH_NAMES[dashPickerRightMonth] }} {{ dashPickerRightYear }}</span>
-                      <button type="button" class="dr-cal-nav" aria-label="Mês seguinte" @click="dashPickerNextMonth">
+                      <button type="button" class="dr-cal-nav" :aria-label="tr('Mês seguinte')" @click="dashPickerNextMonth">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
                       </button>
                     </div>
@@ -1595,7 +1607,7 @@ const showContent = computed(() =>
 
         <div v-if="periodChangeLoading" class="chart-state chart-state--tall">
           <div class="spinner"></div>
-          <p class="chart-empty-text">A atualizar os dados…</p>
+          <p class="chart-empty-text">{{ tr('A atualizar os dados…') }}</p>
         </div>
 
         <div v-else class="period-body">
@@ -1603,32 +1615,32 @@ const showContent = computed(() =>
           <div class="kpi-grid">
             <div class="kpi">
               <span class="kpi-label">
-                <span class="kpi-dot kpi-dot--income" />Receitas
-                <span class="card-info" tabindex="0" role="button" aria-label="O que são as receitas?"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg><span class="card-tooltip" role="tooltip">Total de receitas do período selecionado.</span></span>
+                <span class="kpi-dot kpi-dot--income" />{{ tr('Receitas') }}
+                <span class="card-info" tabindex="0" role="button" :aria-label="tr('O que são as receitas?')"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg><span class="card-tooltip" role="tooltip">{{ tr('Total de receitas do período selecionado.') }}</span></span>
               </span>
               <span class="kpi-value ui-amount--pos">{{ hideValues ? '••••• €' : formattedIncome }}</span>
             </div>
             <div class="kpi">
               <span class="kpi-label">
-                <span class="kpi-dot kpi-dot--expense" />Despesas
-                <span class="card-info" tabindex="0" role="button" aria-label="O que são as despesas?"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg><span class="card-tooltip" role="tooltip">Total de despesas do período selecionado.</span></span>
+                <span class="kpi-dot kpi-dot--expense" />{{ tr('Despesas') }}
+                <span class="card-info" tabindex="0" role="button" :aria-label="tr('O que são as despesas?')"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg><span class="card-tooltip" role="tooltip">{{ tr('Total de despesas do período selecionado.') }}</span></span>
               </span>
               <span class="kpi-value ui-amount--neg">{{ hideValues ? '••••• €' : formattedExpenses }}</span>
             </div>
             <div class="kpi">
               <span class="kpi-label">
-                <span class="kpi-dot kpi-dot--brand" />Poupança
-                <span class="card-info" tabindex="0" role="button" aria-label="O que é a poupança?"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg><span class="card-tooltip" role="tooltip">Receitas − Despesas do período selecionado.</span></span>
+                <span class="kpi-dot kpi-dot--brand" />{{ tr('Poupança') }}
+                <span class="card-info" tabindex="0" role="button" :aria-label="tr('O que é a poupança?')"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg><span class="card-tooltip" role="tooltip">{{ tr('Receitas − Despesas do período selecionado.') }}</span></span>
               </span>
               <span class="kpi-value">{{ hideValues ? '••••• €' : formattedSavings }}</span>
             </div>
             <div class="kpi">
               <span class="kpi-label">
-                <span class="kpi-dot" />Taxa de poupança
-                <span class="card-info" tabindex="0" role="button" aria-label="O que é a taxa de poupança?"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg><span class="card-tooltip" role="tooltip">Percentagem das receitas que foi poupada (Poupança ÷ Receitas).</span></span>
+                <span class="kpi-dot" />{{ tr('Taxa de poupança') }}
+                <span class="card-info" tabindex="0" role="button" :aria-label="tr('O que é a taxa de poupança?')"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg><span class="card-tooltip" role="tooltip">{{ tr('Percentagem das receitas que foi poupada (Poupança ÷ Receitas).') }}</span></span>
               </span>
               <span class="kpi-value">{{ hideValues ? '•••' : formatPercent(savingsRate) }}</span>
-              <span class="kpi-sub">da receita poupada</span>
+              <span class="kpi-sub">{{ tr('da receita poupada') }}</span>
             </div>
           </div>
 
@@ -1636,16 +1648,16 @@ const showContent = computed(() =>
           <div v-if="dailyAverage" class="daily-avg">
             <div class="daily-avg-main">
               <span class="kpi-label">
-                Média diária de gastos
-                <span class="card-info card-info--inline" tabindex="0" role="button" aria-label="O que é a média diária de gastos?"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg><span class="card-tooltip" role="tooltip">Despesas do período ÷ número de dias. No mês atual, a projeção estima o total ao manter este ritmo até ao fim do mês.</span></span>
+                {{ tr('Média diária de gastos') }}
+                <span class="card-info card-info--inline" tabindex="0" role="button" :aria-label="tr('O que é a média diária de gastos?')"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg><span class="card-tooltip" role="tooltip">{{ tr('Despesas do período ÷ número de dias. No mês atual, a projeção estima o total ao manter este ritmo até ao fim do mês.') }}</span></span>
               </span>
               <span class="daily-avg-value-row">
                 <span class="daily-avg-value">{{ hideValues ? '••••• €' : formatCurrency(dailyAverage.avg, dashboard.currency.value) }}</span>
-                <span v-if="dailyAverage.isCurrentMonth" class="ui-badge">{{ dailyAverage.daysPassed }}/{{ dailyAverage.daysInMonth }} dias</span>
+                <span v-if="dailyAverage.isCurrentMonth" class="ui-badge">{{ tr('{0}/{1} dias', [dailyAverage.daysPassed, dailyAverage.daysInMonth]) }}</span>
               </span>
             </div>
             <div v-if="dailyAverage.isCurrentMonth" class="daily-avg-proj">
-              <span class="kpi-label">Projeção fim do mês</span>
+              <span class="kpi-label">{{ tr('Projeção fim do mês') }}</span>
               <span class="daily-avg-proj-value">{{ hideValues ? '•••••' : formatCurrency(dailyAverage.projected, dashboard.currency.value) }}</span>
             </div>
             <div v-if="dailyAverage.isCurrentMonth" class="daily-avg-progress">
@@ -1656,87 +1668,87 @@ const showContent = computed(() =>
           <!-- Gráficos por categoria -->
           <div v-if="hasChartData" class="tile-grid">
             <div class="chart-tile">
-              <h3 class="tile-title">Despesas por categoria</h3>
+              <h3 class="tile-title">{{ tr('Despesas por categoria') }}</h3>
               <ExpensesPieChart v-if="hasExpensesForChart" :data="expensesForChart" />
-              <p v-else class="chart-empty-text chart-empty-text--pad">Sem despesas neste período</p>
+              <p v-else class="chart-empty-text chart-empty-text--pad">{{ tr('Sem despesas neste período') }}</p>
             </div>
             <div class="chart-tile">
-              <h3 class="tile-title">Receitas por categoria</h3>
+              <h3 class="tile-title">{{ tr('Receitas por categoria') }}</h3>
               <IncomePieChart v-if="hasIncomeForChart" :data="incomeForChart" />
-              <p v-else class="chart-empty-text chart-empty-text--pad">Sem receitas neste período</p>
+              <p v-else class="chart-empty-text chart-empty-text--pad">{{ tr('Sem receitas neste período') }}</p>
             </div>
           </div>
 
           <!-- Plano mensal -->
           <div v-if="isSingleMonth" class="plan-section">
             <div class="plan-head">
-              <h3 class="dash-card-title">Plano mensal</h3>
+              <h3 class="dash-card-title">{{ tr('Plano mensal') }}</h3>
               <router-link v-if="hasChartData && hasBudgetForPeriod" to="/monthly-plan" class="see-all">
-                Ver plano
+                {{ tr('Ver plano') }}
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
               </router-link>
             </div>
             <div v-if="hasChartData && hasBudgetForPeriod" class="comparison-grid">
               <div class="comparison-tile">
-                <span class="kpi-label"><span class="kpi-dot kpi-dot--income" />Receitas</span>
+                <span class="kpi-label"><span class="kpi-dot kpi-dot--income" />{{ tr('Receitas') }}</span>
                 <div class="comparison-row">
-                  <span class="comparison-label">Esperado</span>
+                  <span class="comparison-label">{{ tr('Esperado') }}</span>
                   <span class="comparison-value comparison-value--muted">{{ hideValues ? '••••• €' : formatCurrency(budgetForPeriod.expectedIncome, dashboard.currency.value) }}</span>
                 </div>
                 <div class="comparison-row">
-                  <span class="comparison-label">Real</span>
+                  <span class="comparison-label">{{ tr('Real') }}</span>
                   <span class="comparison-value">{{ hideValues ? '••••• €' : formattedIncome }}</span>
                 </div>
                 <span v-if="budgetForPeriod.expectedIncome > 0 && !hideValues" class="ui-badge comparison-diff" :class="dashboard.monthlyIncome.value >= budgetForPeriod.expectedIncome ? 'ui-badge--success' : 'ui-badge--danger'">
                   <svg v-if="dashboard.monthlyIncome.value >= budgetForPeriod.expectedIncome" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   {{ formatCurrency(dashboard.monthlyIncome.value - budgetForPeriod.expectedIncome, dashboard.currency.value) }}
-                  {{ dashboard.monthlyIncome.value >= budgetForPeriod.expectedIncome ? 'acima' : 'abaixo' }}
+                  {{ dashboard.monthlyIncome.value >= budgetForPeriod.expectedIncome ? tr('acima') : tr('abaixo') }}
                 </span>
               </div>
               <div class="comparison-tile">
-                <span class="kpi-label"><span class="kpi-dot kpi-dot--expense" />Despesas</span>
+                <span class="kpi-label"><span class="kpi-dot kpi-dot--expense" />{{ tr('Despesas') }}</span>
                 <div class="comparison-row">
-                  <span class="comparison-label">Esperado</span>
+                  <span class="comparison-label">{{ tr('Esperado') }}</span>
                   <span class="comparison-value comparison-value--muted">{{ hideValues ? '••••• €' : formatCurrency(budgetForPeriod.expectedExpenses, dashboard.currency.value) }}</span>
                 </div>
                 <div class="comparison-row">
-                  <span class="comparison-label">Real</span>
+                  <span class="comparison-label">{{ tr('Real') }}</span>
                   <span class="comparison-value">{{ hideValues ? '••••• €' : formattedExpenses }}</span>
                 </div>
                 <span v-if="budgetForPeriod.expectedExpenses > 0 && !hideValues" class="ui-badge comparison-diff" :class="dashboard.monthlyExpenses.value <= budgetForPeriod.expectedExpenses ? 'ui-badge--success' : 'ui-badge--danger'">
                   <svg v-if="dashboard.monthlyExpenses.value <= budgetForPeriod.expectedExpenses" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   {{ formatCurrency(dashboard.monthlyExpenses.value - budgetForPeriod.expectedExpenses, dashboard.currency.value) }}
-                  {{ dashboard.monthlyExpenses.value <= budgetForPeriod.expectedExpenses ? 'abaixo do orçamento' : 'acima do orçamento' }}
+                  {{ dashboard.monthlyExpenses.value <= budgetForPeriod.expectedExpenses ? tr('abaixo do orçamento') : tr('acima do orçamento') }}
                 </span>
               </div>
               <div class="comparison-tile">
-                <span class="kpi-label"><span class="kpi-dot kpi-dot--brand" />Poupança</span>
+                <span class="kpi-label"><span class="kpi-dot kpi-dot--brand" />{{ tr('Poupança') }}</span>
                 <div class="comparison-row">
-                  <span class="comparison-label">Esperado</span>
+                  <span class="comparison-label">{{ tr('Esperado') }}</span>
                   <span class="comparison-value comparison-value--muted">{{ hideValues ? '••••• €' : formatCurrency(budgetForPeriod.expectedIncome - budgetForPeriod.expectedExpenses, dashboard.currency.value) }}</span>
                 </div>
                 <div class="comparison-row">
-                  <span class="comparison-label">Real</span>
+                  <span class="comparison-label">{{ tr('Real') }}</span>
                   <span class="comparison-value">{{ hideValues ? '••••• €' : formattedSavings }}</span>
                 </div>
                 <span v-if="(budgetForPeriod.expectedIncome - budgetForPeriod.expectedExpenses) > 0 && !hideValues" class="ui-badge comparison-diff" :class="dashboard.monthlySavings.value >= (budgetForPeriod.expectedIncome - budgetForPeriod.expectedExpenses) ? 'ui-badge--success' : 'ui-badge--danger'">
                   <svg v-if="dashboard.monthlySavings.value >= (budgetForPeriod.expectedIncome - budgetForPeriod.expectedExpenses)" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   {{ formatCurrency(dashboard.monthlySavings.value - (budgetForPeriod.expectedIncome - budgetForPeriod.expectedExpenses), dashboard.currency.value) }}
-                  {{ dashboard.monthlySavings.value >= (budgetForPeriod.expectedIncome - budgetForPeriod.expectedExpenses) ? 'acima do esperado' : 'abaixo do esperado' }}
+                  {{ dashboard.monthlySavings.value >= (budgetForPeriod.expectedIncome - budgetForPeriod.expectedExpenses) ? tr('acima do esperado') : tr('abaixo do esperado') }}
                 </span>
               </div>
             </div>
             <EmptyState
               v-else
               compact
-              title="Sem plano mensal"
-              description="Defina quanto espera receber e gastar para comparar com o real."
+              :title="tr('Sem plano mensal')"
+              :description="tr('Defina quanto espera receber e gastar para comparar com o real.')"
             >
               <template #icon>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
               </template>
               <router-link v-slot="{ navigate }" to="/monthly-plan" custom>
-                <UiButton variant="secondary" size="sm" @click="navigate">Adicionar plano mensal</UiButton>
+                <UiButton variant="secondary" size="sm" @click="navigate">{{ tr('Adicionar plano mensal') }}</UiButton>
               </router-link>
             </EmptyState>
           </div>
@@ -1752,36 +1764,36 @@ const showContent = computed(() =>
       <div v-if="settleModalOpen" class="settle-overlay" @click.self="closeSettleModal">
         <div class="settle-modal" role="dialog" aria-modal="true" aria-labelledby="settle-title">
           <div class="settle-header">
-            <h3 id="settle-title">Objetivos concluídos</h3>
-            <UiButton variant="ghost" size="sm" icon-only aria-label="Fechar" @click="closeSettleModal">
+            <h3 id="settle-title">{{ tr('Objetivos concluídos') }}</h3>
+            <UiButton variant="ghost" size="sm" icon-only :aria-label="tr('Fechar')" @click="closeSettleModal">
               <template #icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></template>
             </UiButton>
           </div>
 
           <div v-if="settleConfirmId" class="settle-confirm">
-            <p class="settle-confirm-text">Já registou esta despesa nos movimentos?</p>
+            <p class="settle-confirm-text">{{ tr('Já registou esta despesa nos movimentos?') }}</p>
             <div class="settle-confirm-actions">
               <UiButton variant="primary" block :loading="settleLoading" @click="onSettleConfirmYes">
-                {{ settleLoading ? 'A liquidar…' : 'Sim, liquidar' }}
+                {{ settleLoading ? tr('A liquidar…') : tr('Sim, liquidar') }}
               </UiButton>
               <UiButton variant="secondary" block :disabled="settleLoading" @click="onSettleConfirmNo">
-                Não, registar despesa
+                {{ tr('Não, registar despesa') }}
               </UiButton>
               <UiButton variant="ghost" block @click="onSettleCancelConfirm">
-                Cancelar
+                {{ tr('Cancelar') }}
               </UiButton>
             </div>
           </div>
 
           <div v-else class="settle-list">
-            <p v-if="unliquidatedHistory.length === 0" class="settle-empty">Não tem objetivos concluídos por liquidar.</p>
+            <p v-if="unliquidatedHistory.length === 0" class="settle-empty">{{ tr('Não tem objetivos concluídos por liquidar.') }}</p>
             <div v-for="h in unliquidatedHistory" :key="h.id" class="settle-item">
               <div class="settle-item-info">
                 <span class="row-name">{{ h.name }}</span>
                 <span class="settle-item-amount ui-amount">{{ formatCurrency(h.targetAmount, dashboard.currency.value) }}</span>
-                <span class="row-sub">Concluído a {{ new Date(h.completedAt).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }) }}</span>
+                <span class="row-sub">{{ tr('Concluído a {0}', [new Date(h.completedAt).toLocaleDateString(LOCALE, { day: '2-digit', month: 'short', year: 'numeric' })]) }}</span>
               </div>
-              <UiButton variant="secondary" size="sm" @click="onSettleLiquidar(h.id)">Liquidar</UiButton>
+              <UiButton variant="secondary" size="sm" @click="onSettleLiquidar(h.id)">{{ tr('Liquidar') }}</UiButton>
             </div>
           </div>
         </div>
@@ -1789,13 +1801,24 @@ const showContent = computed(() =>
     </Transition>
   </Teleport>
 
+  <TransactionDetailModal
+    :row="detailRow"
+    :accounts="accountsStore.accounts"
+    :members="householdStore.members"
+    :is-couple="householdStore.isCouple"
+    :currency="dashboard.currency.value"
+    :hide-values="hideValues"
+    @close="detailRow = null"
+    @see-all="seeAllFromDetail"
+  />
+
   <PlanUpsellModal
     :open="periodUpsellOpen"
-    description="Atingiu o limite do plano Free. Faça upgrade para aceder ao histórico alargado do seu património."
+    :description="tr('Atingiu o limite do plano Free. Faça upgrade para aceder ao histórico alargado do seu património.')"
     :features="[
-      'Evolução do património até 5 anos',
-      'Objetivos de poupança e relatórios mensais',
-      'Transações recorrentes ilimitadas',
+      tr('Evolução do património até 5 anos'),
+      tr('Objetivos de poupança e relatórios mensais'),
+      tr('Transações recorrentes ilimitadas'),
     ]"
     @close="periodUpsellOpen = false"
   />
@@ -2119,6 +2142,14 @@ const showContent = computed(() =>
   text-decoration: none;
   color: inherit;
   transition: background var(--transition-fast);
+}
+.row--button {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .row:hover {
   background: var(--color-surface-hover);

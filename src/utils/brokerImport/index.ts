@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { buildTrades, isMappingValid, profileKeyFor, resolveMapping } from './generic'
 import type { ColumnMapping } from './generic'
 import { detectBroker } from './detect'
@@ -16,12 +17,12 @@ export type ParseOutcome =
   | { kind: 'mapping'; adapter: TableAdapter | null; brokerLabel: string; table: TableData; mapping: ColumnMapping }
   | { kind: 'error'; message: string }
 
-export const GENERIC_LABEL = 'Outra corretora'
+export const GENERIC_LABEL = tr('Outra corretora')
 
-const NO_TRADES_MSG = 'Não foi possível extrair compras/vendas com este mapeamento. Verifique as colunas.'
+const NO_TRADES_MSG = tr('Não foi possível extrair compras/vendas com este mapeamento. Verifique as colunas.')
 
 function failedWarning(n: number): string[] {
-  return n > 0 ? [`${n} ${n === 1 ? 'linha não foi reconhecida' : 'linhas não foram reconhecidas'}.`] : []
+  return n > 0 ? [`${n} ${n === 1 ? tr('linha não foi reconhecida') : tr('linhas não foram reconhecidas')}.`] : []
 }
 
 const hasAny = (d: NormalizedImport) => d.trades.length + d.deposits.length + d.dividends.length + (d.cashMovements?.length ?? 0) > 0
@@ -68,7 +69,7 @@ function runTableAdapter(adapter: TableAdapter | null, table: TableData): ParseO
       warnings: extras.warnings ?? [],
       hasUnparsedRows: false,
     }
-    return hasAny(data) ? { kind: 'ready', data, table } : { kind: 'error', message: 'O ficheiro não tem movimentos reconhecíveis.' }
+    return hasAny(data) ? { kind: 'ready', data, table } : { kind: 'error', message: tr('O ficheiro não tem movimentos reconhecíveis.') }
   }
 
   const mapping = resolveMapping(table.headers)
@@ -86,15 +87,15 @@ export function analyzeStatement(ctx: StatementContext): ParseOutcome {
   if (adapter?.kind === 'custom') {
     try {
       const data = adapter.parse(ctx)
-      return hasAny(data) ? { kind: 'ready', data, table: ctx.table } : { kind: 'error', message: 'Não foram encontradas operações no ficheiro.' }
+      return hasAny(data) ? { kind: 'ready', data, table: ctx.table } : { kind: 'error', message: tr('Não foram encontradas operações no ficheiro.') }
     } catch (e) {
-      return { kind: 'error', message: e instanceof Error && e.message ? e.message : 'Não foi possível ler o ficheiro.' }
+      return { kind: 'error', message: e instanceof Error && e.message ? e.message : tr('Não foi possível ler o ficheiro.') }
     }
   }
 
   const table = ctx.table
-  if (!table) return { kind: 'error', message: 'Não foram encontradas colunas reconhecíveis.' }
-  if (table.rows.length === 0) return { kind: 'error', message: 'O ficheiro não tem linhas de dados.' }
+  if (!table) return { kind: 'error', message: tr('Não foram encontradas colunas reconhecíveis.') }
+  if (table.rows.length === 0) return { kind: 'error', message: tr('O ficheiro não tem linhas de dados.') }
   return runTableAdapter((adapter as TableAdapter | null) ?? null, table)
 }
 
@@ -103,7 +104,7 @@ export async function parseStatement(file: File): Promise<ParseOutcome> {
     return analyzeStatement(await readStatement(file))
   } catch (e) {
     if (e instanceof StatementReadError) return { kind: 'error', message: e.message }
-    return { kind: 'error', message: 'Não foi possível ler o ficheiro. Tente novamente.' }
+    return { kind: 'error', message: tr('Não foi possível ler o ficheiro. Tente novamente.') }
   }
 }
 

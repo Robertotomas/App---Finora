@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 // Receitas: todas as categorias partilham a cor do grupo "Rendimentos" → usar a paleta categórica.
 import type { IncomeByCategory } from '@/types/dashboard'
 import CategoryDoughnut from './CategoryDoughnut.vue'
@@ -11,7 +12,7 @@ defineProps<{
 <template>
   <div class="chart-container">
     <CategoryDoughnut v-if="data.length > 0" :items="data" color-mode="series" />
-    <div v-else class="chart-empty">Sem dados para mostrar</div>
+    <div v-else class="chart-empty">{{ tr('Sem dados para mostrar') }}</div>
   </div>
 </template>
 

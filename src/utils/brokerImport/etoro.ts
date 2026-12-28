@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { InstrumentType, InvestmentOperation } from '@/types/investment'
 import type { BrokerCashMovement, BrokerDeposit, BrokerDividend, BrokerTrade } from '@/types/investment'
 import { compositeKeyer, exactCol, headerScore, normalize, parseDate, parseNumber, round6 } from './shared'
@@ -103,8 +104,8 @@ export function parseEtoro(ctx: StatementContext): NormalizedImport {
   }
 
   const warnings: string[] = []
-  if (otherAssets > 0) warnings.push(`${otherAssets} ${otherAssets === 1 ? 'movimento de CFD ou cripto conta' : 'movimentos de CFD ou cripto contam'} só para os fundos livres, não como posições.`)
-  if (failed > 0) warnings.push(`${failed} ${failed === 1 ? 'negócio não foi reconhecido' : 'negócios não foram reconhecidos'}.`)
+  if (otherAssets > 0) warnings.push(tr('{0} {1} só para os fundos livres, não como posições.', [otherAssets, otherAssets === 1 ? tr('movimento de CFD ou cripto conta') : tr('movimentos de CFD ou cripto contam')]))
+  if (failed > 0) warnings.push(`${failed} ${failed === 1 ? tr('negócio não foi reconhecido') : tr('negócios não foram reconhecidos')}.`)
   return { broker: 'etoro', brokerLabel: 'eToro', trades, deposits, dividends, cashMovements, fxSamples: [], warnings, hasUnparsedRows: failed > 0 }
 }
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { ref, computed, watch } from 'vue'
 import BaseModal from './BaseModal.vue'
 import UiButton from './ui/UiButton.vue'
@@ -55,10 +56,10 @@ watch(
 
 function validate(): boolean {
   const e: Record<string, string> = {}
-  if (!name.value.trim()) e.name = 'O nome é obrigatório'
-  else if (name.value.length > 200) e.name = 'O nome é demasiado longo'
-  if (acquisitionCost.value === null || acquisitionCost.value < 0) e.acquisitionCost = 'Indique o custo'
-  if (!acquisitionDate.value) e.acquisitionDate = 'A data é obrigatória'
+  if (!name.value.trim()) e.name = tr('O nome é obrigatório')
+  else if (name.value.length > 200) e.name = tr('O nome é demasiado longo')
+  if (acquisitionCost.value === null || acquisitionCost.value < 0) e.acquisitionCost = tr('Indique o custo')
+  if (!acquisitionDate.value) e.acquisitionDate = tr('A data é obrigatória')
   errors.value = e
   return Object.keys(e).length === 0
 }
@@ -79,35 +80,35 @@ function handleClose() {
 </script>
 
 <template>
-  <BaseModal v-if="open" :title="isEdit ? 'Editar ativo' : 'Adicionar ativo'" @close="handleClose">
+  <BaseModal v-if="open" :title="isEdit ? tr('Editar ativo') : tr('Adicionar ativo')" @close="handleClose">
     <form id="asset-form" class="modal-form" @submit.prevent="handleSubmit">
       <div class="form-group">
-        <label for="asset-name">Nome</label>
+        <label for="asset-name">{{ tr('Nome') }}</label>
         <input
           id="asset-name"
           v-model="name"
           type="text"
           class="input"
           :class="{ 'input-error': errors.name }"
-          placeholder="Ex: Apartamento no centro"
+          :placeholder="tr('Ex: Apartamento no centro')"
           maxlength="200"
         />
         <span v-if="errors.name" class="error-text">{{ errors.name }}</span>
       </div>
 
       <div class="form-group">
-        <label>Categoria</label>
+        <label>{{ tr('Categoria') }}</label>
         <BaseSelect
           :model-value="category"
           :options="categoryOptions"
-          placeholder="Selecione uma categoria"
+          :placeholder="tr('Selecione uma categoria')"
           @update:model-value="(v) => (category = Number(v) as AssetCategory)"
         />
       </div>
 
       <div class="form-row">
         <div class="form-group">
-          <label for="asset-cost">Custo de aquisição</label>
+          <label for="asset-cost">{{ tr('Custo de aquisição') }}</label>
           <div class="amount-wrap">
             <input
               id="asset-cost"
@@ -116,18 +117,18 @@ function handleClose() {
               step="0.01"
               class="input amount-input"
               :class="{ 'input-error': errors.acquisitionCost }"
-              placeholder="0,00"
+              :placeholder="tr('0,00')"
             />
             <span class="amount-suffix">€</span>
           </div>
           <span v-if="errors.acquisitionCost" class="error-text">{{ errors.acquisitionCost }}</span>
         </div>
         <div class="form-group">
-          <label>Data de aquisição</label>
+          <label>{{ tr('Data de aquisição') }}</label>
           <DatePicker max="today"
             :model-value="acquisitionDate"
             :error="!!errors.acquisitionDate"
-            placeholder="Selecione uma data"
+            :placeholder="tr('Selecione uma data')"
             @update:model-value="(v) => (acquisitionDate = v)"
           />
           <span v-if="errors.acquisitionDate" class="error-text">{{ errors.acquisitionDate }}</span>
@@ -137,8 +138,8 @@ function handleClose() {
     </form>
 
     <template #footer>
-      <UiButton variant="secondary" :disabled="loading" @click="handleClose">Cancelar</UiButton>
-      <UiButton type="submit" form="asset-form" :loading="loading">{{ isEdit ? 'Guardar' : 'Adicionar ativo' }}</UiButton>
+      <UiButton variant="secondary" :disabled="loading" @click="handleClose">{{ tr('Cancelar') }}</UiButton>
+      <UiButton type="submit" form="asset-form" :loading="loading">{{ isEdit ? tr('Guardar') : tr('Adicionar ativo') }}</UiButton>
     </template>
   </BaseModal>
 </template>

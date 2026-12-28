@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import PasswordInput from '@/components/PasswordInput.vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
@@ -34,11 +35,11 @@ const matches = computed(() => confirm.value.length > 0 && confirm.value === pas
 async function handleSubmit() {
   error.value = ''
   if (!passwordValid.value) {
-    error.value = 'A palavra-passe não cumpre os requisitos.'
+    error.value = tr('A palavra-passe não cumpre os requisitos.')
     return
   }
   if (!matches.value) {
-    error.value = 'As palavras-passe não coincidem.'
+    error.value = tr('As palavras-passe não coincidem.')
     return
   }
   loading.value = true
@@ -48,13 +49,13 @@ async function handleSubmit() {
   } catch (e: unknown) {
     const err = e as { rateLimited?: boolean; rateLimitMessage?: string; response?: { data?: { message?: string; errors?: Record<string, string[]> } } }
     if (err.rateLimited) {
-      error.value = err.rateLimitMessage || 'Demasiados pedidos. Tente novamente dentro de 1 minuto.'
+      error.value = err.rateLimitMessage || tr('Demasiados pedidos. Tente novamente dentro de 1 minuto.')
     } else {
       const data = err.response?.data
       if (data?.errors) {
         error.value = Object.values(data.errors).flat().join(' ')
       } else {
-        error.value = data?.message || 'O link é inválido ou expirou. Peça um novo a partir do ecrã de início de sessão.'
+        error.value = data?.message || tr('O link é inválido ou expirou. Peça um novo a partir do ecrã de início de sessão.')
       }
     }
   } finally {
@@ -75,14 +76,14 @@ function goToLogin() {
       </div>
       <div class="auth-left-inner">
         <div class="auth-intro">
-          <h1 class="auth-intro-title">Nova palavra-passe</h1>
-          <p class="auth-intro-welcome">Defina uma nova palavra-passe para a sua conta.</p>
+          <h1 class="auth-intro-title">{{ tr('Nova palavra-passe') }}</h1>
+          <p class="auth-intro-welcome">{{ tr('Defina uma nova palavra-passe para a sua conta.') }}</p>
         </div>
 
         <!-- Sem token -->
         <div v-if="!token" class="auth-error" role="alert">
-          Link inválido. Abra o link mais recente que recebeu por email ou peça um novo no
-          <RouterLink to="/login">início de sessão</RouterLink>.
+          {{ tr('Link inválido. Abra o link mais recente que recebeu por email ou peça um novo no') }}
+          <RouterLink to="/login">{{ tr('início de sessão') }}</RouterLink>.
         </div>
 
         <!-- Sucesso -->
@@ -91,37 +92,37 @@ function goToLogin() {
             <div class="auth-state-icon" aria-hidden="true">
               <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
             </div>
-            <p class="auth-state-title">Palavra-passe alterada</p>
-            <p class="auth-state-text">Já pode iniciar sessão com a nova palavra-passe.</p>
+            <p class="auth-state-title">{{ tr('Palavra-passe alterada') }}</p>
+            <p class="auth-state-text">{{ tr('Já pode iniciar sessão com a nova palavra-passe.') }}</p>
           </div>
-          <button type="button" class="auth-btn" @click="goToLogin">Iniciar sessão</button>
+          <button type="button" class="auth-btn" @click="goToLogin">{{ tr('Iniciar sessão') }}</button>
         </template>
 
         <!-- Formulário -->
         <form v-else @submit.prevent="handleSubmit">
           <div v-if="error" class="auth-error" role="alert">{{ error }}</div>
           <div class="auth-field">
-            <label for="password">Nova palavra-passe</label>
-            <PasswordInput id="password" v-model="password" autocomplete="new-password" placeholder="Introduza a nova palavra-passe" />
+            <label for="password">{{ tr('Nova palavra-passe') }}</label>
+            <PasswordInput id="password" v-model="password" autocomplete="new-password" :placeholder="tr('Introduza a nova palavra-passe')" />
             <ul v-if="password.length > 0" class="pw-rules">
-              <li :class="{ ok: passwordRules.minLength }">Mínimo 8 caracteres</li>
-              <li :class="{ ok: passwordRules.hasUpper }">Uma letra maiúscula</li>
-              <li :class="{ ok: passwordRules.hasLower }">Uma letra minúscula</li>
-              <li :class="{ ok: passwordRules.hasNumber }">Um número</li>
+              <li :class="{ ok: passwordRules.minLength }">{{ tr('Mínimo 8 caracteres') }}</li>
+              <li :class="{ ok: passwordRules.hasUpper }">{{ tr('Uma letra maiúscula') }}</li>
+              <li :class="{ ok: passwordRules.hasLower }">{{ tr('Uma letra minúscula') }}</li>
+              <li :class="{ ok: passwordRules.hasNumber }">{{ tr('Um número') }}</li>
             </ul>
           </div>
           <div class="auth-field">
-            <label for="confirm">Confirmar palavra-passe</label>
-            <PasswordInput id="confirm" v-model="confirm" autocomplete="new-password" placeholder="Repita a palavra-passe" />
-            <p v-if="confirm.length > 0 && !matches" class="pw-mismatch">As palavras-passe não coincidem.</p>
+            <label for="confirm">{{ tr('Confirmar palavra-passe') }}</label>
+            <PasswordInput id="confirm" v-model="confirm" autocomplete="new-password" :placeholder="tr('Repita a palavra-passe')" />
+            <p v-if="confirm.length > 0 && !matches" class="pw-mismatch">{{ tr('As palavras-passe não coincidem.') }}</p>
           </div>
           <button type="submit" class="auth-btn" :disabled="loading || !passwordValid || !matches">
-            {{ loading ? 'A guardar...' : 'Guardar palavra-passe' }}
+            {{ loading ? tr('A guardar...') : tr('Guardar palavra-passe') }}
           </button>
         </form>
 
         <p class="auth-footer">
-          Lembrou-se? <RouterLink to="/login">Iniciar sessão</RouterLink>
+          {{ tr('Lembrou-se?') }} <RouterLink to="/login">{{ tr('Iniciar sessão') }}</RouterLink>
         </p>
       </div>
     </div>

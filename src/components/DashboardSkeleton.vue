@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 defineProps<{
   cards?: number
   showCharts?: boolean
@@ -6,7 +7,7 @@ defineProps<{
 </script>
 
 <template>
-  <div class="skeleton" role="status" aria-live="polite" aria-label="A carregar">
+  <div class="skeleton" role="status" aria-live="polite" :aria-label="tr('A carregar')">
     <div class="skeleton-cards">
       <div
         v-for="i in (cards ?? 4)"

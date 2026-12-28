@@ -1,9 +1,11 @@
+import { tr } from '@/i18n'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { householdApi } from '@/api/household'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
 import { userFromProfileResponse } from '@/types/auth'
+import { householdDisplayName } from '@/utils/householdName'
 import type { Household, HouseholdMember, HouseholdType } from '@/types/household'
 
 export const useHouseholdStore = defineStore('household', () => {
@@ -15,6 +17,7 @@ export const useHouseholdStore = defineStore('household', () => {
 
   const isIndividual = computed(() => household.value?.type === 0)
   const isCouple = computed(() => household.value?.type === 1)
+  const displayName = computed(() => householdDisplayName(household.value?.name, members.value))
   const hasPartnerLeftNotice = computed(
     () => !!household.value?.partnerLeftNoticeAtUtc,
   )
@@ -39,7 +42,7 @@ export const useHouseholdStore = defineStore('household', () => {
         household.value = null
         members.value = []
       } else {
-        error.value = 'Erro ao carregar household.'
+        error.value = tr('Erro ao carregar household.')
       }
       throw e
     } finally {
@@ -78,7 +81,7 @@ export const useHouseholdStore = defineStore('household', () => {
       return data
     } catch (e: unknown) {
       const err = e as { response?: { data?: { message?: string } } }
-      error.value = err.response?.data?.message ?? 'Não foi possível atualizar.'
+      error.value = err.response?.data?.message ?? tr('Não foi possível atualizar.')
       throw e
     } finally {
       loading.value = false
@@ -100,7 +103,7 @@ export const useHouseholdStore = defineStore('household', () => {
       return data
     } catch (e: unknown) {
       const err = e as { response?: { data?: { message?: string } } }
-      error.value = err.response?.data?.message ?? 'Não foi possível limpar os dados.'
+      error.value = err.response?.data?.message ?? tr('Não foi possível limpar os dados.')
       throw e
     } finally {
       loading.value = false
@@ -118,7 +121,7 @@ export const useHouseholdStore = defineStore('household', () => {
       useNotificationStore().fetchUnreadCount()
     } catch (e: unknown) {
       const err = e as { response?: { data?: { message?: string } } }
-      error.value = err.response?.data?.message ?? 'Não foi possível sair do agregado.'
+      error.value = err.response?.data?.message ?? tr('Não foi possível sair do agregado.')
       throw e
     } finally {
       loading.value = false
@@ -134,7 +137,7 @@ export const useHouseholdStore = defineStore('household', () => {
       household.value = data
       return data
     } catch (e: unknown) {
-      error.value = 'Erro ao atualizar household.'
+      error.value = tr('Erro ao atualizar household.')
       throw e
     } finally {
       loading.value = false
@@ -155,6 +158,7 @@ export const useHouseholdStore = defineStore('household', () => {
     error,
     isIndividual,
     isCouple,
+    displayName,
     hasPartnerLeftNotice,
     fetchHousehold,
     fetchMembers,

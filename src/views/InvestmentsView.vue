@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DECIMAL, LOCALE, tr } from '@/i18n'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { ref, onMounted, onUnmounted, computed } from 'vue'
@@ -93,7 +94,7 @@ async function confirmBulkDelete() {
       await investmentsStore.deleteHolding(id)
     }
     selectedIds.value = []
-    toast.success(count === 1 ? 'Posição eliminada' : `${count} posições eliminadas`)
+    toast.success(count === 1 ? tr('Posição eliminada') : tr('{0} posições eliminadas', [count]))
     bulkDeleteOpen.value = false
     await reloadHistory()
   } catch {
@@ -136,7 +137,7 @@ let historySeq = 0
 type InvPeriod = 'YTD' | '3M' | '6M' | '1A' | '5A' | 'Tudo'
 const invPeriods: InvPeriod[] = ['YTD', '3M', '6M', '1A', '5A', 'Tudo']
 const period = ref<InvPeriod>('6M')
-const periodOptions = invPeriods.map((p) => ({ value: p, label: p }))
+const periodOptions = invPeriods.map((p) => ({ value: p, label: tr(p) }))
 
 function localDateStr(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -207,12 +208,12 @@ const chartYearTicks = computed(() => {
 
 /* Texto do período na linha da variação do hero. */
 const PERIOD_TEXT: Record<InvPeriod, string> = {
-  YTD: 'este ano',
-  '3M': 'em 3 meses',
-  '6M': 'em 6 meses',
-  '1A': 'em 1 ano',
-  '5A': 'em 5 anos',
-  Tudo: 'desde o início',
+  YTD: tr('este ano'),
+  '3M': tr('em 3 meses'),
+  '6M': tr('em 6 meses'),
+  '1A': tr('em 1 ano'),
+  '5A': tr('em 5 anos'),
+  Tudo: tr('desde o início'),
 }
 const periodLabel = computed(() => PERIOD_TEXT[period.value])
 
@@ -257,28 +258,28 @@ function localYmd(d: Date): string {
 }
 const dayColumnLabel = computed(() => {
   const iso = lastUpdate.value
-  if (!iso) return 'Dia'
+  if (!iso) return tr('Dia')
   const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return 'Dia'
-  if (localYmd(d) === localYmd(new Date())) return 'Hoje'
+  if (Number.isNaN(d.getTime())) return tr('Dia')
+  if (localYmd(d) === localYmd(new Date())) return tr('Hoje')
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
 })
 
 const positionColumns = computed<PositionColumn[]>(() => [
-  { key: 'name', label: 'Ativo', cls: '' },
-  { key: 'quantity', label: 'Qtd.', cls: 'num col-qty' },
-  { key: null, label: 'Preço', cls: 'num col-price' },
-  { key: 'value', label: 'Valor', cls: 'num' },
-  { key: 'return', label: 'Retorno', cls: 'num', title: 'Retorno total: não realizado + ganhos realizados + dividendos' },
-  { key: 'returnPct', label: '% Retorno', cls: 'num', title: 'Retorno total em % do total investido em compras' },
-  { key: 'weight', label: 'Peso', cls: 'num col-weight', title: 'Peso na carteira (valor de mercado)' },
+  { key: 'name', label: tr('Ativo'), cls: '' },
+  { key: 'quantity', label: tr('Qtd.'), cls: 'num col-qty' },
+  { key: null, label: tr('Preço'), cls: 'num col-price' },
+  { key: 'value', label: tr('Valor'), cls: 'num' },
+  { key: 'return', label: tr('Retorno'), cls: 'num', title: tr('Retorno total: não realizado + ganhos realizados + dividendos') },
+  { key: 'returnPct', label: tr('% Retorno'), cls: 'num', title: tr('Retorno total em % do total investido em compras') },
+  { key: 'weight', label: tr('Peso'), cls: 'num col-weight', title: tr('Peso na carteira (valor de mercado)') },
   {
     key: 'day',
     label: dayColumnLabel.value,
     cls: 'num col-day',
-    title: dayColumnLabel.value === 'Hoje'
-      ? 'Variação de hoje face ao fecho anterior'
-      : `Variação no último dia de negociação (${dayColumnLabel.value}) face ao fecho anterior`,
+    title: dayColumnLabel.value === tr('Hoje')
+      ? tr('Variação de hoje face ao fecho anterior')
+      : tr('Variação no último dia de negociação ({0}) face ao fecho anterior', [dayColumnLabel.value]),
   },
 ])
 const COLSPAN = 8 + 2 // colunas + seleção + chevron
@@ -300,9 +301,9 @@ function weightOf(h: InvestmentHolding): number | null {
 /* ── Distribuição da carteira ── */
 const allocationGrouping = ref<AllocationGrouping>('asset')
 const allocationOptions: { value: AllocationGrouping; label: string }[] = [
-  { value: 'asset', label: 'Ativo' },
-  { value: 'type', label: 'Tipo' },
-  { value: 'currency', label: 'Moeda' },
+  { value: 'asset', label: tr('Ativo') },
+  { value: 'type', label: tr('Tipo') },
+  { value: 'currency', label: tr('Moeda') },
 ]
 const allocationItems = computed<DoughnutItem[]>(() =>
   allocationSlices(investmentsStore.holdings, allocationGrouping.value).map((sl, i) => ({
@@ -328,11 +329,11 @@ function selectTab(t: InvTab) {
   router.replace({ query: { ...route.query, tab: t === 'all' ? undefined : t } })
 }
 const tabOptions = computed(() => [
-  { value: 'all' as InvTab, label: 'Todos', count: displayedHoldings.value.length },
-  { value: 'active' as InvTab, label: 'Ativos', count: sortedHoldings.value.length },
-  { value: 'closed' as InvTab, label: 'Fechadas', count: closedHoldings.value.length },
-  { value: 'deposits' as InvTab, label: 'Depósitos', count: investmentsStore.deposits.length },
-  { value: 'dividends' as InvTab, label: 'Dividendos', count: investmentsStore.dividends.length },
+  { value: 'all' as InvTab, label: tr('Todos'), count: displayedHoldings.value.length },
+  { value: 'active' as InvTab, label: tr('Ativos##estado'), count: sortedHoldings.value.length },
+  { value: 'closed' as InvTab, label: tr('Fechadas'), count: closedHoldings.value.length },
+  { value: 'deposits' as InvTab, label: tr('Depósitos'), count: investmentsStore.deposits.length },
+  { value: 'dividends' as InvTab, label: tr('Dividendos'), count: investmentsStore.dividends.length },
 ])
 const isListTab = computed(() => tab.value !== 'deposits' && tab.value !== 'dividends')
 const visibleActive = computed(() => (tab.value === 'all' || tab.value === 'active' ? sortedHoldings.value : []))
@@ -360,7 +361,7 @@ async function confirmDeleteDeposit() {
     await investmentsStore.deleteDeposit(depositDeleteId.value)
     await accountsStore.fetchAccounts().catch(() => {})
     depositDeleteId.value = null
-    toast.success('Depósito eliminado')
+    toast.success(tr('Depósito eliminado'))
   } catch {
     // erro na store
   } finally {
@@ -370,8 +371,8 @@ async function confirmDeleteDeposit() {
 
 function depositMenu(d: InvestmentDepositItem): ActionMenuItem[] {
   return [
-    { label: 'Editar', onSelect: () => openEditDeposit(d) },
-    { label: 'Eliminar', danger: true, onSelect: () => (depositDeleteId.value = d.id) },
+    { label: tr('Editar'), onSelect: () => openEditDeposit(d) },
+    { label: tr('Eliminar'), danger: true, onSelect: () => (depositDeleteId.value = d.id) },
   ]
 }
 
@@ -392,7 +393,7 @@ const fxFeeModalOpen = ref(false)
 const fxFeeSaving = ref(false)
 
 const heroMenu = computed<ActionMenuItem[]>(() => [
-  { label: 'Taxa de conversão da corretora…', onSelect: () => (fxFeeModalOpen.value = true) },
+  { label: tr('Taxa de conversão da corretora…'), onSelect: () => (fxFeeModalOpen.value = true) },
 ])
 
 // Só se mostra a taxa no rodapé quando se aplica (> 0 e há posições ativas noutra moeda).
@@ -402,7 +403,7 @@ const showFxFee = computed(
     investmentsStore.activeHoldings.some((h) => (h.currency || 'EUR').toUpperCase() !== 'EUR'),
 )
 const fxFeeLabel = computed(
-  () => `${investmentsStore.brokerFxFeePercent.toLocaleString('pt-PT', { maximumFractionDigits: 4 })}%`,
+  () => `${investmentsStore.brokerFxFeePercent.toLocaleString(LOCALE, { maximumFractionDigits: 4 })}%`,
 )
 
 async function handleFxFeeSubmit(percent: number) {
@@ -410,10 +411,10 @@ async function handleFxFeeSubmit(percent: number) {
   try {
     await investmentsStore.saveSettings(percent)
     fxFeeModalOpen.value = false
-    toast.success('Taxa atualizada')
+    toast.success(tr('Taxa atualizada'))
     reloadHistory()
   } catch (e) {
-    toast.error(errorMessage(e, 'Não foi possível guardar a taxa. Tente novamente.'))
+    toast.error(errorMessage(e, tr('Não foi possível guardar a taxa. Tente novamente.')))
   } finally {
     fxFeeSaving.value = false
   }
@@ -443,10 +444,10 @@ async function handleDividendSubmit(payload: SaveDividendRequest) {
     const editing = !!editingDividend.value
     if (editingDividend.value) await investmentsStore.updateDividend(editingDividend.value.id, payload)
     else await investmentsStore.addDividend(payload)
-    toast.success(editing ? 'Dividendo atualizado' : 'Dividendo adicionado')
+    toast.success(editing ? tr('Dividendo atualizado') : tr('Dividendo adicionado'))
     closeDividendModal()
   } catch (e) {
-    toast.error(errorMessage(e, 'Não foi possível guardar o dividendo. Tente novamente.'))
+    toast.error(errorMessage(e, tr('Não foi possível guardar o dividendo. Tente novamente.')))
   } finally {
     dividendLoading.value = false
   }
@@ -458,9 +459,9 @@ async function confirmDeleteDividend() {
   try {
     await investmentsStore.deleteDividend(dividendDeleteId.value)
     dividendDeleteId.value = null
-    toast.success('Dividendo eliminado')
+    toast.success(tr('Dividendo eliminado'))
   } catch (e) {
-    toast.error(errorMessage(e, 'Não foi possível eliminar o dividendo. Tente novamente.'))
+    toast.error(errorMessage(e, tr('Não foi possível eliminar o dividendo. Tente novamente.')))
   } finally {
     dividendActionLoading.value = false
   }
@@ -468,28 +469,28 @@ async function confirmDeleteDividend() {
 
 function dividendMenu(d: InvestmentDividendItem): ActionMenuItem[] {
   return [
-    { label: 'Editar', onSelect: () => openEditDividend(d) },
-    { label: 'Eliminar', danger: true, onSelect: () => (dividendDeleteId.value = d.id) },
+    { label: tr('Editar'), onSelect: () => openEditDividend(d) },
+    { label: tr('Eliminar'), danger: true, onSelect: () => (dividendDeleteId.value = d.id) },
   ]
 }
 
 function formatEur(v: number): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, style: 'currency', currency: 'EUR' }).format(v)
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING, style: 'currency', currency: 'EUR' }).format(v)
 }
 function formatPrice(v: number, currency: string): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, style: 'currency', currency: currency || 'EUR' }).format(v)
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING, style: 'currency', currency: currency || 'EUR' }).format(v)
 }
 function formatQty(v: number): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, maximumFractionDigits: 6 }).format(v)
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING, maximumFractionDigits: 6 }).format(v)
 }
 function formatSignedEur(v: number): string {
   return `${v >= 0 ? '+' : '−'}${formatEur(Math.abs(v))}`
 }
 function formatPct(pct: number): string {
-  return `${pct >= 0 ? '+' : ''}${pct.toFixed(2).replace('.', ',')}%`
+  return `${pct >= 0 ? '+' : ''}${pct.toFixed(2).replace('.', DECIMAL)}%`
 }
 function formatWeight(pct: number | null): string {
-  return pct === null ? '—' : `${pct.toFixed(2).replace('.', ',')}%`
+  return pct === null ? '—' : `${pct.toFixed(2).replace('.', DECIMAL)}%`
 }
 function signClass(v: number): string {
   return v >= 0 ? 'ui-amount--pos' : 'ui-amount--neg'
@@ -497,14 +498,14 @@ function signClass(v: number): string {
 /** Dica do retorno total de uma posição (decomposição). */
 function returnHint(h: InvestmentHolding): string {
   const parts: string[] = []
-  if (h.returnEur !== null && h.quantity > 1e-9) parts.push(`Não realizado ${formatSignedEur(h.returnEur)}`)
-  if (h.realizedCostEur > 0) parts.push(`Realizado ${formatSignedEur(h.realizedGainEur)}`)
-  if (h.dividendsEur > 0) parts.push(`Dividendos ${formatSignedEur(h.dividendsEur)}`)
+  if (h.returnEur !== null && h.quantity > 1e-9) parts.push(tr('Não realizado {0}', [formatSignedEur(h.returnEur)]))
+  if (h.realizedCostEur > 0) parts.push(tr('Realizado {0}', [formatSignedEur(h.realizedGainEur)]))
+  if (h.dividendsEur > 0) parts.push(tr('Dividendos {0}', [formatSignedEur(h.dividendsEur)]))
   return parts.join(' · ')
 }
 function formatDate(iso: string): string {
   const d = new Date(iso)
-  return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  return isNaN(d.getTime()) ? '—' : d.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
 /* ── Fluxo ── */
@@ -535,7 +536,7 @@ async function handleFormSubmit(payload: AddTransactionRequest) {
   try {
     const h = await investmentsStore.addTransaction(payload)
     formModalOpen.value = false
-    toast.success('Transação adicionada')
+    toast.success(tr('Transação adicionada'))
     reloadHistory()
     if (h) router.push({ name: 'investimento-detalhe', params: { id: h.id } })
   } catch {
@@ -568,8 +569,8 @@ const refreshDisabled = computed(() => refreshing.value || cooldownMs.value > 0)
 /** Dica ao passar o rato (sem mostrar o tempo que falta — decisão do utilizador). */
 const refreshTooltip = computed(() =>
   cooldownMs.value > 0
-    ? 'As cotações foram atualizadas há pouco. Volte a tentar daqui a alguns minutos.'
-    : 'Atualizar as cotações agora',
+    ? tr('As cotações foram atualizadas há pouco. Volte a tentar daqui a alguns minutos.')
+    : tr('Atualizar as cotações agora'),
 )
 
 async function handleRefresh() {
@@ -581,7 +582,7 @@ async function handleRefresh() {
     // Cooldown só arranca quando a atualização correu (se falhar, pode tentar logo).
     lastRefreshAt.value = Date.now()
     localStorage.setItem(REFRESH_KEY, String(lastRefreshAt.value))
-    toast.success('Cotações atualizadas')
+    toast.success(tr('Cotações atualizadas'))
   } catch {
     // erro na store
   } finally {
@@ -596,7 +597,7 @@ function openImport() {
 
 async function handleImportDone() {
   importModalOpen.value = false
-  toast.success('Extrato importado')
+  toast.success(tr('Extrato importado'))
   await investmentsStore.fetchHoldings()
   investmentsStore.fetchDeposits()
   investmentsStore.fetchDividends()
@@ -609,7 +610,7 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
     const editing = !!editingDeposit.value
     if (editingDeposit.value) await investmentsStore.updateDeposit(editingDeposit.value.id, payload)
     else await investmentsStore.addDeposit(payload)
-    toast.success(editing ? 'Depósito atualizado' : 'Depósito adicionado')
+    toast.success(editing ? tr('Depósito atualizado') : tr('Depósito adicionado'))
     // O saldo de contas pode ter mudado (débito/reversão).
     await accountsStore.fetchAccounts().catch(() => {})
     depositModalOpen.value = false
@@ -627,13 +628,13 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
     <div v-if="!householdStore.household && householdStore.loading" class="skeleton-state"><PageSkeleton variant="hero" /></div>
 
     <template v-else>
-      <PageHeader title="Investimentos">
+      <PageHeader :title="tr('Investimentos')">
         <template v-if="canAccess && investmentsStore.holdings.length > 0" #actions>
           <UiButton @click="openAdd">
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
             </template>
-            Adicionar
+            {{ tr('Adicionar') }}
           </UiButton>
         </template>
       </PageHeader>
@@ -642,12 +643,12 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
 
       <PlanUpsellCard
         v-else-if="!canAccess"
-        title="Investimentos nos planos Pro e Couple"
-        description="Acompanhe as suas ações e ETFs com preços atualizados todos os dias, e veja o valor entrar no seu Património Total."
+        :title="tr('Investimentos nos planos Pro e Couple')"
+        :description="tr('Acompanhe as suas ações e ETFs com preços atualizados todos os dias, e veja o valor entrar no seu Património Total.')"
         :features="[
-          'Pesquise qualquer ticker (ações e ETFs)',
-          'Registe compras e vendas, com data e comissão',
-          'Preços de fecho atualizados 1×/dia, convertidos para EUR',
+          tr('Pesquise qualquer ticker (ações e ETFs)'),
+          tr('Registe compras e vendas, com data e comissão'),
+          tr('Preços de fecho atualizados 1×/dia, convertidos para EUR'),
         ]"
       >
         <template #icon>
@@ -660,8 +661,8 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
 
         <UiCard v-if="investmentsStore.holdings.length === 0">
           <EmptyState
-            title="Ainda não tem investimentos"
-            description="Adicione a sua primeira transação (compra de uma ação ou ETF) ou importe o extrato da sua corretora."
+            :title="tr('Ainda não tem investimentos')"
+            :description="tr('Adicione a sua primeira transação (compra de uma ação ou ETF) ou importe o extrato da sua corretora.')"
           >
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
@@ -670,7 +671,7 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
               <template #icon>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
               </template>
-              Adicionar transação
+              {{ tr('Adicionar transação') }}
             </UiButton>
           </EmptyState>
         </UiCard>
@@ -682,7 +683,7 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
             :points="historyPoints"
             :current-value="totalValue"
             :current-cost="totalInvested"
-            cost-label="Investido"
+            :cost-label="tr('Investido')"
             :period-label="periodLabel"
             :year-ticks="chartYearTicks"
             :loading="historyLoading"
@@ -692,7 +693,7 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
                 :model-value="period"
                 :options="periodOptions"
                 size="sm"
-                aria-label="Período do gráfico"
+                :aria-label="tr('Período do gráfico')"
                 @update:model-value="selectPeriod"
               />
               <!-- span com o title: um botão desativado não recebe o hover, por isso a dica fica no invólucro -->
@@ -707,27 +708,27 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
                 <template #icon>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
                 </template>
-                {{ refreshing ? 'A atualizar...' : 'Atualizar' }}
+                {{ refreshing ? tr('A atualizar...') : tr('Atualizar') }}
               </UiButton>
               </span>
-              <ActionMenu :items="heroMenu" aria-label="Definições da carteira" />
+              <ActionMenu :items="heroMenu" :aria-label="tr('Definições da carteira')" />
             </template>
 
             <template #footer>
-              <HeroStat label="Investido" :value="formatEur(totalInvested)" />
-              <HeroStat label="Depósitos">
+              <HeroStat :label="tr('Investido')" :value="formatEur(totalInvested)" />
+              <HeroStat :label="tr('Depósitos')">
                 <span>{{ investmentsStore.depositsTotalEur > 0 ? formatEur(investmentsStore.depositsTotalEur) : '—' }}</span>
               </HeroStat>
               <HeroStat
                 v-if="investmentsStore.uninvestedCashEur > 0"
-                label="Fundos livres"
+                :label="tr('Fundos livres')"
                 :value="formatEur(investmentsStore.uninvestedCashEur)"
-                hint="Dinheiro parado na corretora: depósitos − compras + vendas + dividendos + juros e taxas importados. Conta para o Património Total."
+                :hint="tr('Dinheiro parado na corretora: depósitos − compras + vendas + dividendos + juros e taxas importados. Conta para o Património Total.')"
               />
               <HeroStat
                 v-if="hasSales"
-                label="Ganhos realizados"
-                hint="Resultado das vendas: receita líquida menos o custo médio das unidades vendidas."
+                :label="tr('Ganhos realizados')"
+                :hint="tr('Resultado das vendas: receita líquida menos o custo médio das unidades vendidas.')"
               >
                 <span class="ui-amount" :class="signClass(investmentsStore.totalRealizedGainEur)">
                   {{ formatSignedEur(investmentsStore.totalRealizedGainEur) }}
@@ -735,14 +736,14 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
               </HeroStat>
               <HeroStat
                 v-if="investmentsStore.dividendsTotalNetEur > 0"
-                label="Dividendos recebidos"
-                hint="Dividendos líquidos de retenção na fonte, em EUR."
+                :label="tr('Dividendos recebidos')"
+                :hint="tr('Dividendos líquidos de retenção na fonte, em EUR.')"
                 :value="formatEur(investmentsStore.dividendsTotalNetEur)"
               />
               <HeroStat
                 v-if="showTotalReturn"
-                label="Retorno total"
-                hint="Não realizado (valor − custo) + ganhos realizados + dividendos."
+                :label="tr('Retorno total')"
+                :hint="tr('Não realizado (valor − custo) + ganhos realizados + dividendos.')"
               >
                 <span class="ui-amount" :class="signClass(investmentsStore.totalReturnEur)">
                   {{ formatSignedEur(investmentsStore.totalReturnEur) }}
@@ -750,44 +751,44 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
               </HeroStat>
               <HeroStat
                 v-if="showFxFee"
-                label="Conversão"
+                :label="tr('Conversão')"
                 :value="fxFeeLabel"
-                :hint="`Valores em moeda estrangeira líquidos de ${fxFeeLabel} de conversão da corretora (o que receberia em euros ao vender).`"
+                :hint="tr('Valores em moeda estrangeira líquidos de {0} de conversão da corretora (o que receberia em euros ao vender).', [fxFeeLabel])"
               />
             </template>
 
             <!-- (i) ao lado de "Valor de mercado": quando são atualizadas as cotações -->
             <template #title-extra>
-              <InfoTip label="Quando são atualizados os valores?">
-                Os valores são atualizados uma vez por dia, após o fecho dos mercados.
-                <span v-if="lastUpdate" class="quote-date">Última atualização: {{ formatDate(lastUpdate) }}</span>
+              <InfoTip :label="tr('Quando são atualizados os valores?')">
+                {{ tr('Os valores são atualizados uma vez por dia, após o fecho dos mercados.') }}
+                <span v-if="lastUpdate" class="quote-date">{{ tr('Última atualização: {0}', [formatDate(lastUpdate)]) }}</span>
               </InfoTip>
             </template>
           </ValueHeroCard>
 
           <!-- Distribuição da carteira -->
-          <UiCard v-if="allocationItems.length > 0" class="alloc-card" title="Distribuição da carteira">
+          <UiCard v-if="allocationItems.length > 0" class="alloc-card" :title="tr('Distribuição da carteira')">
             <template #actions>
               <SegmentedControl
                 v-model="allocationGrouping"
                 :options="allocationOptions"
                 size="sm"
-                aria-label="Agrupar distribuição por"
+                :aria-label="tr('Agrupar distribuição por')"
               />
             </template>
             <CategoryDoughnut :items="allocationItems" color-mode="series" full-legend />
           </UiCard>
 
           <div class="ui-toolbar">
-            <FilterChips :model-value="tab" :options="tabOptions" aria-label="Filtrar investimentos" @update:model-value="selectTab" />
+            <FilterChips :model-value="tab" :options="tabOptions" :aria-label="tr('Filtrar investimentos')" @update:model-value="selectTab" />
             <div v-if="isListTab && selectedIds.length > 0" class="ui-toolbar-group">
-              <span class="bulk-count">{{ selectedIds.length }} {{ selectedIds.length === 1 ? 'selecionada' : 'selecionadas' }}</span>
-              <UiButton variant="ghost" size="sm" @click="clearSelection">Limpar</UiButton>
+              <span class="bulk-count">{{ selectedIds.length }} {{ selectedIds.length === 1 ? tr('selecionada') : tr('selecionadas') }}</span>
+              <UiButton variant="ghost" size="sm" @click="clearSelection">{{ tr('Limpar') }}</UiButton>
               <UiButton variant="danger-ghost" size="sm" @click="bulkDeleteOpen = true">
                 <template #icon>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
                 </template>
-                Eliminar
+                {{ tr('Eliminar') }}
               </UiButton>
             </div>
           </div>
@@ -796,23 +797,23 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
           <UiCard
             v-if="tab === 'deposits'"
             flush
-            title="Depósitos"
-            :subtitle="`Total: ${formatEur(investmentsStore.depositsTotalEur)}`"
+            :title="tr('Depósitos')"
+            :subtitle="tr('Total: {0}', [formatEur(investmentsStore.depositsTotalEur)])"
           >
             <template #actions>
               <UiButton variant="secondary" size="sm" @click="openAddDeposit">
                 <template #icon>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
                 </template>
-                Adicionar
+                {{ tr('Adicionar') }}
               </UiButton>
             </template>
 
             <EmptyState
               v-if="deposits.length === 0"
               compact
-              title="Ainda não há depósitos"
-              description="Adicione um depósito ou importe o extrato da sua corretora."
+              :title="tr('Ainda não há depósitos')"
+              :description="tr('Adicione um depósito ou importe o extrato da sua corretora.')"
             >
               <template #icon>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
@@ -823,11 +824,11 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
               <table class="ui-table">
                 <thead>
                   <tr>
-                    <th>Data</th>
-                    <th>Origem</th>
-                    <th>Conta</th>
-                    <th class="num">Montante</th>
-                    <th class="col-act"><span class="sr-only">Ações</span></th>
+                    <th>{{ tr('Data') }}</th>
+                    <th>{{ tr('Origem') }}</th>
+                    <th>{{ tr('Conta') }}</th>
+                    <th class="num">{{ tr('Montante') }}</th>
+                    <th class="col-act"><span class="sr-only">{{ tr('Ações') }}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -835,7 +836,7 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
                     <td class="nowrap">{{ formatDate(d.date) }}</td>
                     <td>
                       <span class="ui-badge" :class="{ 'ui-badge--brand': d.source === 'import' }">
-                        {{ d.source === 'import' ? 'Importado' : 'Manual' }}
+                        {{ d.source === 'import' ? tr('Importado') : tr('Manual') }}
                       </span>
                     </td>
                     <td><span :class="{ muted: !accountName(d.accountId) }">{{ accountName(d.accountId) ?? '—' }}</span></td>
@@ -843,7 +844,7 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
                       <span class="ui-amount" :class="{ 'ui-amount--neg': d.amount < 0 }">{{ formatSignedEur(d.amount) }}</span>
                     </td>
                     <td class="col-act">
-                      <ActionMenu :items="depositMenu(d)" aria-label="Ações do depósito" />
+                      <ActionMenu :items="depositMenu(d)" :aria-label="tr('Ações do depósito')" />
                     </td>
                   </tr>
                 </tbody>
@@ -855,23 +856,23 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
           <UiCard
             v-else-if="tab === 'dividends'"
             flush
-            title="Dividendos"
-            :subtitle="`Líquido: ${formatEur(investmentsStore.dividendsTotalNetEur)} · Retido: ${formatEur(investmentsStore.dividendsTotalTaxEur)}`"
+            :title="tr('Dividendos')"
+            :subtitle="tr('Líquido: {0} · Retido: {1}', [formatEur(investmentsStore.dividendsTotalNetEur), formatEur(investmentsStore.dividendsTotalTaxEur)])"
           >
             <template #actions>
               <UiButton variant="secondary" size="sm" @click="openAddDividend">
                 <template #icon>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
                 </template>
-                Adicionar
+                {{ tr('Adicionar') }}
               </UiButton>
             </template>
 
             <EmptyState
               v-if="dividends.length === 0"
               compact
-              title="Ainda não há dividendos"
-              description="Adicione um dividendo recebido ou importe o extrato da sua corretora."
+              :title="tr('Ainda não há dividendos')"
+              :description="tr('Adicione um dividendo recebido ou importe o extrato da sua corretora.')"
             >
               <template #icon>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.4-1-1.4-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.1 0-2.1-.5-2.5-1.5"/><path d="M12 6.5V8m0 8v1.5"/></svg>
@@ -882,13 +883,13 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
               <table class="ui-table">
                 <thead>
                   <tr>
-                    <th>Data</th>
-                    <th>Ativo</th>
-                    <th class="num col-qty">Bruto</th>
-                    <th class="num col-qty">Imposto</th>
-                    <th class="num">Líquido</th>
-                    <th class="col-price">Origem</th>
-                    <th class="col-act"><span class="sr-only">Ações</span></th>
+                    <th>{{ tr('Data') }}</th>
+                    <th>{{ tr('Ativo') }}</th>
+                    <th class="num col-qty">{{ tr('Bruto') }}</th>
+                    <th class="num col-qty">{{ tr('Imposto') }}</th>
+                    <th class="num">{{ tr('Líquido') }}</th>
+                    <th class="col-price">{{ tr('Origem') }}</th>
+                    <th class="col-act"><span class="sr-only">{{ tr('Ações') }}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -916,11 +917,11 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
                     <td class="num"><span class="ui-amount ui-amount--pos">{{ formatEur(d.netEur) }}</span></td>
                     <td class="col-price">
                       <span class="ui-badge" :class="{ 'ui-badge--brand': d.source === 'import' }">
-                        {{ d.source === 'import' ? 'Importado' : 'Manual' }}
+                        {{ d.source === 'import' ? tr('Importado') : tr('Manual') }}
                       </span>
                     </td>
                     <td class="col-act">
-                      <ActionMenu :items="dividendMenu(d)" aria-label="Ações do dividendo" />
+                      <ActionMenu :items="dividendMenu(d)" :aria-label="tr('Ações do dividendo')" />
                     </td>
                   </tr>
                 </tbody>
@@ -933,8 +934,8 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
             <EmptyState
               v-if="visibleActive.length === 0 && visibleClosed.length === 0"
               compact
-              :title="tab === 'closed' ? 'Sem posições fechadas' : 'Sem posições'"
-              :description="tab === 'closed' ? 'As posições totalmente vendidas aparecem aqui.' : undefined"
+              :title="tab === 'closed' ? tr('Sem posições fechadas') : tr('Sem posições')"
+              :description="tab === 'closed' ? tr('As posições totalmente vendidas aparecem aqui.') : undefined"
             />
 
             <div v-else class="ui-table-wrap">
@@ -947,7 +948,7 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
                         class="inv-check"
                         :checked="allSelected"
                         :indeterminate.prop="someSelected"
-                        aria-label="Selecionar todas"
+                        :aria-label="tr('Selecionar todas')"
                         @change="toggleSelectAll"
                       />
                     </th>
@@ -984,13 +985,13 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
                       </button>
                       <template v-else>{{ col.label }}</template>
                       <!-- (i) na coluna da variação do dia: quando são atualizados os valores -->
-                      <InfoTip v-if="col.key === 'day'" placement="bottom-end" label="Quando são atualizados os valores?">
-                        Os valores são atualizados uma vez por dia, após o fecho dos mercados.
-                        <span v-if="lastUpdate" class="quote-date">Última atualização: {{ formatDate(lastUpdate) }}</span>
+                      <InfoTip v-if="col.key === 'day'" placement="bottom-end" :label="tr('Quando são atualizados os valores?')">
+                        {{ tr('Os valores são atualizados uma vez por dia, após o fecho dos mercados.') }}
+                        <span v-if="lastUpdate" class="quote-date">{{ tr('Última atualização: {0}', [formatDate(lastUpdate)]) }}</span>
                       </InfoTip>
                       </span>
                     </th>
-                    <th class="col-chev"><span class="sr-only">Abrir</span></th>
+                    <th class="col-chev"><span class="sr-only">{{ tr('Abrir') }}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1006,7 +1007,7 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
                         type="checkbox"
                         class="inv-check"
                         :checked="isSelected(h.id)"
-                        :aria-label="`Selecionar ${h.providerSymbol || h.symbol}`"
+                        :aria-label="tr('Selecionar {0}', [h.providerSymbol || h.symbol])"
                         @change="toggleSelect(h.id)"
                       />
                     </td>
@@ -1060,7 +1061,7 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
                 <!-- Posições fechadas (quantidade ≤ 0) -->
                 <tbody v-if="visibleClosed.length > 0">
                   <tr v-if="tab === 'all'" class="closed-sep">
-                    <td :colspan="COLSPAN">Fechadas</td>
+                    <td :colspan="COLSPAN">{{ tr('Fechadas') }}</td>
                   </tr>
                   <tr
                     v-for="h in visibleClosed"
@@ -1074,7 +1075,7 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
                         type="checkbox"
                         class="inv-check"
                         :checked="isSelected(h.id)"
-                        :aria-label="`Selecionar ${h.providerSymbol || h.symbol}`"
+                        :aria-label="tr('Selecionar {0}', [h.providerSymbol || h.symbol])"
                         @change="toggleSelect(h.id)"
                       />
                     </td>
@@ -1092,7 +1093,7 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
                     </td>
                     <td class="num col-qty">{{ formatQty(h.quantity) }}</td>
                     <td class="num col-price"><span class="muted">—</span></td>
-                    <td class="num"><span class="ui-badge">Fechada</span></td>
+                    <td class="num"><span class="ui-badge">{{ tr('Fechada') }}</span></td>
                     <td class="num" :title="returnHint(h) || undefined">
                       <span v-if="h.totalReturnEur !== null && (h.realizedCostEur > 0 || h.dividendsEur > 0)" class="ui-amount" :class="signClass(h.totalReturnEur)">
                         {{ formatSignedEur(h.totalReturnEur) }}
@@ -1171,8 +1172,8 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
 
     <ConfirmDeleteModal
       :open="dividendDeleteId !== null"
-      title="Eliminar dividendo"
-      message="Tem a certeza que deseja eliminar este dividendo? Deixa de contar para o retorno total."
+      :title="tr('Eliminar dividendo')"
+      :message="tr('Tem a certeza que deseja eliminar este dividendo? Deixa de contar para o retorno total.')"
       :loading="dividendActionLoading"
       @close="dividendDeleteId = null"
       @confirm="confirmDeleteDividend"
@@ -1180,8 +1181,8 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
 
     <ConfirmDeleteModal
       :open="depositDeleteId !== null"
-      title="Eliminar depósito"
-      message="Tem a certeza que deseja eliminar este depósito? Se tiver debitado uma conta, o montante é devolvido ao saldo."
+      :title="tr('Eliminar depósito')"
+      :message="tr('Tem a certeza que deseja eliminar este depósito? Se tiver debitado uma conta, o montante é devolvido ao saldo.')"
       :loading="depositActionLoading"
       @close="depositDeleteId = null"
       @confirm="confirmDeleteDeposit"
@@ -1189,8 +1190,8 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
 
     <ConfirmDeleteModal
       :open="bulkDeleteOpen"
-      title="Eliminar posições"
-      :message="`Tem a certeza que deseja eliminar ${selectedIds.length} ${selectedIds.length === 1 ? 'posição' : 'posições'}? As transações associadas também serão removidas.`"
+      :title="tr('Eliminar posições')"
+      :message="tr('Tem a certeza que deseja eliminar {0} {1}? As transações associadas também serão removidas.', [selectedIds.length, selectedIds.length === 1 ? tr('posição') : tr('posições')])"
       :loading="bulkDeleting"
       @close="bulkDeleteOpen = false"
       @confirm="confirmBulkDelete"

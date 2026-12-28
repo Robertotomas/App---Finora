@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 /** Célula de categoria: ícone com a cor da categoria (categoryMeta) + rótulo + dica opcional por baixo. */
 import { computed } from 'vue'
 import { categoryColor, categoryIcon } from '@/types/categoryMeta'
@@ -8,7 +9,7 @@ import { TRANSACTION_CATEGORY_LABELS, type TransactionCategory } from '@/types/t
 const props = defineProps<{ category: number; hint?: string; label?: string; iconless?: boolean }>()
 
 const color = computed(() => categoryColor(props.category))
-const text = computed(() => props.label ?? TRANSACTION_CATEGORY_LABELS[props.category as TransactionCategory] ?? 'Outro')
+const text = computed(() => props.label ?? TRANSACTION_CATEGORY_LABELS[props.category as TransactionCategory] ?? tr('Outro'))
 </script>
 
 <template>

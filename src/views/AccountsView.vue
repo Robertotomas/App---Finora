@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LOCALE, tr } from '@/i18n'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { ref, onMounted, computed, watch } from 'vue'
@@ -69,11 +70,11 @@ const sectionFilter = computed<SectionFilter>({
 const filterOptions = computed(() => [
   {
     value: 'all' as SectionFilter,
-    label: 'Todas',
+    label: tr('Todas'),
     count: accountsStore.activeAccounts.length + accountsStore.archivedAccounts.length,
   },
-  { value: 'active' as SectionFilter, label: 'Ativas', count: accountsStore.activeAccounts.length },
-  { value: 'archived' as SectionFilter, label: 'Arquivadas', count: accountsStore.archivedAccounts.length },
+  { value: 'active' as SectionFilter, label: tr('Ativas'), count: accountsStore.activeAccounts.length },
+  { value: 'archived' as SectionFilter, label: tr('Arquivadas'), count: accountsStore.archivedAccounts.length },
 ])
 
 /** Saldo total das contas ativas (moeda fixa EUR). */
@@ -84,19 +85,19 @@ const totalActiveBalance = computed(() =>
 function activeAccountActions(account: Account): ActionMenuItem[] {
   return [
     {
-      label: 'Editar',
+      label: tr('Editar'),
       disabled: needsPrimarySelection.value || account.isActiveForPlan === false,
       onSelect: () => openEditModal(account),
     },
-    { label: 'Arquivar', onSelect: () => openArchiveModal(account) },
-    { label: 'Eliminar', danger: true, onSelect: () => openDeleteModal(account) },
+    { label: tr('Arquivar'), onSelect: () => openArchiveModal(account) },
+    { label: tr('Eliminar'), danger: true, onSelect: () => openDeleteModal(account) },
   ]
 }
 
 function archivedAccountActions(account: Account): ActionMenuItem[] {
   return [
-    { label: 'Reativar', onSelect: () => handleReactivate(account) },
-    { label: 'Eliminar', danger: true, onSelect: () => openDeleteArchivedModal(account) },
+    { label: tr('Reativar'), onSelect: () => handleReactivate(account) },
+    { label: tr('Eliminar'), danger: true, onSelect: () => openDeleteArchivedModal(account) },
   ]
 }
 
@@ -147,7 +148,7 @@ async function setPrimaryAccount() {
     }
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } } }
-    primaryError.value = err.response?.data?.message ?? 'Não foi possível definir a conta principal.'
+    primaryError.value = err.response?.data?.message ?? tr('Não foi possível definir a conta principal.')
   } finally {
     primarySelectionLoading.value = false
   }
@@ -224,7 +225,7 @@ async function handleCreate(payload: CreateAccountRequest) {
     await accountsStore.createAccount(payload)
     await subscriptionStore.fetchSubscription()
     closeCreateModal()
-    toast.success('Conta adicionada')
+    toast.success(tr('Conta adicionada'))
   } catch (e: unknown) {
     const err = e as { response?: { status: number; data?: { code?: string; message?: string } } }
     const code = err.response?.data?.code
@@ -242,7 +243,7 @@ async function handleEdit(payload: CreateAccountRequest) {
   try {
     await accountsStore.updateAccount(accountToEdit.value.id, payload)
     closeEditModal()
-    toast.success('Conta atualizada')
+    toast.success(tr('Conta atualizada'))
   } catch {
     // Error shown in store
   } finally {
@@ -257,7 +258,7 @@ async function handleDelete() {
     await accountsStore.deleteAccount(accountToDelete.value.id)
     await subscriptionStore.fetchSubscription()
     closeDeleteModal()
-    toast.success('Conta eliminada')
+    toast.success(tr('Conta eliminada'))
   } catch (e: unknown) {
     const err = e as { response?: { status: number; data?: { code?: string; message?: string } } }
     if (err.response?.status === 400 && err.response?.data?.code === 'ACCOUNT_HAS_MOVEMENTS') {
@@ -265,7 +266,7 @@ async function handleDelete() {
       deleteBlockedAccount.value = accountToDelete.value
       accountDeleteBlockedMessage.value =
         err.response.data.message ??
-        'Não é possível eliminar esta conta enquanto tiver movimentos associados.'
+        tr('Não é possível eliminar esta conta enquanto tiver movimentos associados.')
       accountDeleteBlockedModalOpen.value = true
       closeDeleteModal()
     }
@@ -311,7 +312,7 @@ async function handleDeleteWithTransfer(targetAccountId: string) {
     await accountsStore.deleteAccountWithTransfer(deleteWithTransferAccount.value.id, targetAccountId)
     await Promise.all([subscriptionStore.fetchSubscription(), accountsStore.fetchAccounts()])
     closeDeleteWithTransferModal()
-    toast.success('Conta eliminada')
+    toast.success(tr('Conta eliminada'))
   } catch {
     // Error shown in store
   } finally {
@@ -336,7 +337,7 @@ async function handleArchiveConfirm(targetAccountId: string | undefined) {
     await accountsStore.archiveAccount(archiveAccount.value.id, targetAccountId)
     await Promise.all([subscriptionStore.fetchSubscription(), accountsStore.fetchAccounts()])
     closeArchiveModal()
-    toast.success('Conta arquivada')
+    toast.success(tr('Conta arquivada'))
   } catch {
     // Error shown in store
   } finally {
@@ -349,7 +350,7 @@ async function handleReactivate(account: Account) {
   try {
     await accountsStore.reactivateAccount(account.id)
     await subscriptionStore.fetchSubscription()
-    toast.success('Conta reativada')
+    toast.success(tr('Conta reativada'))
   } catch {
     // Error shown in store
   } finally {
@@ -358,7 +359,7 @@ async function handleReactivate(account: Account) {
 }
 
 function formatBalance(balance: number, currency: string): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING,
+  return new Intl.NumberFormat(LOCALE, { ...PT_GROUPING,
     style: 'currency',
     currency: currency || 'EUR'
   }).format(balance)
@@ -377,10 +378,10 @@ function accountIcon(type: AccountType): string {
     <!-- No household -->
     <EmptyState
       v-else-if="!householdStore.household && !householdStore.loading"
-      title="Ainda não tem um agregado"
-      description="Configure primeiro o seu agregado para começar a adicionar contas."
+      :title="tr('Ainda não tem um agregado')"
+      :description="tr('Configure primeiro o seu agregado para começar a adicionar contas.')"
     >
-      <router-link to="/household" class="link">Configurar agregado</router-link>
+      <router-link to="/household" class="link">{{ tr('Configurar agregado') }}</router-link>
     </EmptyState>
 
     <!-- Error -->
@@ -390,13 +391,13 @@ function accountIcon(type: AccountType): string {
 
     <!-- Main content -->
     <template v-else>
-      <PageHeader title="Contas">
+      <PageHeader :title="tr('Contas')">
         <template v-if="accountsStore.activeAccounts.length > 0" #actions>
           <UiButton variant="primary" @click="openCreateModal">
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
             </template>
-            Adicionar
+            {{ tr('Adicionar') }}
           </UiButton>
         </template>
       </PageHeader>
@@ -409,15 +410,15 @@ function accountIcon(type: AccountType): string {
       <!-- Resumo -->
       <section v-if="accountsStore.activeAccounts.length > 0" class="summary">
         <div class="summary-item">
-          <span class="ui-label">Saldo total</span>
+          <span class="ui-label">{{ tr('Saldo total') }}</span>
           <span class="summary-value">{{ formatBalance(totalActiveBalance, 'EUR') }}</span>
         </div>
         <div class="summary-item summary-item--side">
-          <span class="ui-label">Contas ativas</span>
+          <span class="ui-label">{{ tr('Contas ativas') }}</span>
           <span class="summary-count">{{ accountsStore.activeAccounts.length }}</span>
         </div>
         <div v-if="accountsStore.archivedAccounts.length > 0" class="summary-item summary-item--side">
-          <span class="ui-label">Arquivadas</span>
+          <span class="ui-label">{{ tr('Arquivadas') }}</span>
           <span class="summary-count">{{ accountsStore.archivedAccounts.length }}</span>
         </div>
       </section>
@@ -427,7 +428,7 @@ function accountIcon(type: AccountType): string {
         v-if="accountsStore.activeAccounts.length > 0 || accountsStore.archivedAccounts.length > 0"
         class="ui-toolbar"
       >
-        <FilterChips v-model="sectionFilter" :options="filterOptions" aria-label="Filtrar contas" />
+        <FilterChips v-model="sectionFilter" :options="filterOptions" :aria-label="tr('Filtrar contas')" />
       </div>
 
       <!-- Primary selection banner -->
@@ -435,9 +436,9 @@ function accountIcon(type: AccountType): string {
         v-if="showActiveSection && needsPrimarySelection && accountsStore.activeAccounts.length > 1"
         class="banner"
       >
-        <p class="banner-title">Escolha a conta principal</p>
+        <p class="banner-title">{{ tr('Escolha a conta principal') }}</p>
         <p class="banner-text">
-          No plano Free só uma conta pode estar ativa para movimentos e edições.
+          {{ tr('No plano Free só uma conta pode estar ativa para movimentos e edições.') }}
         </p>
         <div class="primary-radio-list">
           <label v-for="a in accountsStore.activeAccounts" :key="a.id" class="primary-radio">
@@ -454,7 +455,7 @@ function accountIcon(type: AccountType): string {
             :disabled="!selectedPrimaryId"
             @click="setPrimaryAccount"
           >
-            Confirmar
+            {{ tr('Confirmar') }}
           </UiButton>
         </div>
       </div>
@@ -462,10 +463,10 @@ function accountIcon(type: AccountType): string {
       <!-- Unlock banner -->
       <div v-if="showActiveSection && showUnlockAccountsBanner" class="banner banner--row">
         <div>
-          <p class="banner-title">Contas bloqueadas</p>
-          <p class="banner-text">Atualize para Pro ou Couple para desbloquear todas as contas.</p>
+          <p class="banner-title">{{ tr('Contas bloqueadas') }}</p>
+          <p class="banner-text">{{ tr('Atualize para Pro ou Couple para desbloquear todas as contas.') }}</p>
         </div>
-        <router-link :to="{ name: 'subscricao' }" class="banner-link">Ver planos</router-link>
+        <router-link :to="{ name: 'subscricao' }" class="banner-link">{{ tr('Ver planos') }}</router-link>
       </div>
 
       <!-- Loading accounts -->
@@ -477,19 +478,19 @@ function accountIcon(type: AccountType): string {
         class="empty-card"
       >
         <EmptyState
-          title="Ainda não tem contas"
-          description="Adicione a sua primeira conta para começar a controlar as finanças."
+          :title="tr('Ainda não tem contas')"
+          :description="tr('Adicione a sua primeira conta para começar a controlar as finanças.')"
         >
           <template #icon>
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 10h20"/><circle cx="17" cy="15" r="1.5"/></svg>
           </template>
-          <UiButton variant="secondary" @click="openCreateModal">Adicionar conta</UiButton>
+          <UiButton variant="secondary" @click="openCreateModal">{{ tr('Adicionar conta') }}</UiButton>
         </EmptyState>
       </div>
 
       <!-- Active accounts -->
       <section v-if="showActiveSection && accountsStore.activeAccounts.length > 0" class="section">
-        <h2 v-if="sectionFilter === 'all'" class="ui-label section-heading">Ativas</h2>
+        <h2 v-if="sectionFilter === 'all'" class="ui-label section-heading">{{ tr('Ativas') }}</h2>
         <div class="ui-grid-3">
           <article
             v-for="account in accountsStore.activeAccounts"
@@ -510,16 +511,16 @@ function accountIcon(type: AccountType): string {
                 <h3 class="card-name" :title="account.name">{{ account.name }}</h3>
                 <div class="card-badges">
                   <span class="ui-badge">{{ ACCOUNT_TYPE_LABELS[account.type] }}</span>
-                  <span v-if="isPrimaryBadge(account)" class="ui-badge ui-badge--brand">Principal</span>
+                  <span v-if="isPrimaryBadge(account)" class="ui-badge ui-badge--brand">{{ tr('Principal') }}</span>
                 </div>
               </div>
-              <ActionMenu :items="activeAccountActions(account)" :aria-label="`Ações de ${account.name}`" />
+              <ActionMenu :items="activeAccountActions(account)" :aria-label="tr('Ações de {0}', [account.name])" />
             </div>
             <p class="card-balance" :class="{ 'card-balance--neg': account.balance < 0 }">
               {{ formatBalance(account.balance, account.currency) }}
             </p>
             <p v-if="account.isActiveForPlan === false" class="card-hint">
-              Só consulta no plano Free
+              {{ tr('Só consulta no plano Free') }}
             </p>
           </article>
         </div>
@@ -531,8 +532,8 @@ function accountIcon(type: AccountType): string {
         class="empty-card"
       >
         <EmptyState
-          title="Sem contas arquivadas"
-          description="As contas que arquivar aparecem aqui, sem perder o histórico."
+          :title="tr('Sem contas arquivadas')"
+          :description="tr('As contas que arquivar aparecem aqui, sem perder o histórico.')"
         >
           <template #icon>
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
@@ -542,7 +543,7 @@ function accountIcon(type: AccountType): string {
 
       <!-- Archived accounts -->
       <section v-if="showArchivedSection && accountsStore.archivedAccounts.length > 0" class="section">
-        <h2 v-if="sectionFilter === 'all'" class="ui-label section-heading">Arquivadas</h2>
+        <h2 v-if="sectionFilter === 'all'" class="ui-label section-heading">{{ tr('Arquivadas') }}</h2>
         <div class="ui-grid-3">
           <article
             v-for="account in accountsStore.archivedAccounts"
@@ -561,10 +562,10 @@ function accountIcon(type: AccountType): string {
                 <h3 class="card-name" :title="account.name">{{ account.name }}</h3>
                 <div class="card-badges">
                   <span class="ui-badge">{{ ACCOUNT_TYPE_LABELS[account.type] }}</span>
-                  <span class="ui-badge ui-badge--warning">Arquivada</span>
+                  <span class="ui-badge ui-badge--warning">{{ tr('Arquivada') }}</span>
                 </div>
               </div>
-              <ActionMenu :items="archivedAccountActions(account)" :aria-label="`Ações de ${account.name}`" />
+              <ActionMenu :items="archivedAccountActions(account)" :aria-label="tr('Ações de {0}', [account.name])" />
             </div>
             <p class="card-balance">
               {{ formatBalance(account.balance, account.currency) }}
@@ -592,9 +593,9 @@ function accountIcon(type: AccountType): string {
 
     <ConfirmDeleteModal
       :open="deleteModalOpen"
-      title="Eliminar conta"
+      :title="tr('Eliminar conta')"
       :message="accountToDelete
-        ? `Tem a certeza que deseja eliminar ${accountToDelete.name}? Esta ação não pode ser revertida.`
+        ? tr('Tem a certeza que deseja eliminar {0}? Esta ação não pode ser revertida.', [accountToDelete.name])
         : ''"
       :loading="actionLoading"
       @close="closeDeleteModal"
@@ -604,20 +605,20 @@ function accountIcon(type: AccountType): string {
     <!-- Delete blocked modal with options -->
     <BaseModal
       v-if="accountDeleteBlockedModalOpen"
-      title="Não é possível eliminar"
+      :title="tr('Não é possível eliminar')"
       @close="closeDeleteBlockedModal"
     >
       <div class="blocked-body">
         <p class="blocked-msg">{{ accountDeleteBlockedMessage }}</p>
-        <p class="blocked-question">O que pretende fazer?</p>
+        <p class="blocked-question">{{ tr('O que pretende fazer?') }}</p>
         <div class="blocked-options">
           <button type="button" class="blocked-option" @click="handleArchiveFromBlocked" :disabled="actionLoading">
             <span class="blocked-option-icon">
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
             </span>
             <span>
-              <span class="blocked-option-label">Arquivar conta</span>
-              <span class="blocked-option-desc">Remove do património sem perder dados</span>
+              <span class="blocked-option-label">{{ tr('Arquivar conta') }}</span>
+              <span class="blocked-option-desc">{{ tr('Remove do património sem perder dados') }}</span>
             </span>
           </button>
           <button type="button" class="blocked-option" @click="handleDeleteWithTransferFromBlocked" :disabled="actionLoading">
@@ -625,13 +626,13 @@ function accountIcon(type: AccountType): string {
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 7 17 7"/><polyline points="4 12 20 12"/><polyline points="7 17 17 17"/><polyline points="3 7 5 5 3 3"/><polyline points="21 17 19 19 21 21"/></svg>
             </span>
             <span>
-              <span class="blocked-option-label">Eliminar com transferência</span>
-              <span class="blocked-option-desc">Move saldo e movimentos para outra conta</span>
+              <span class="blocked-option-label">{{ tr('Eliminar com transferência') }}</span>
+              <span class="blocked-option-desc">{{ tr('Move saldo e movimentos para outra conta') }}</span>
             </span>
           </button>
         </div>
         <div class="blocked-footer">
-          <UiButton variant="secondary" @click="closeDeleteBlockedModal">Cancelar</UiButton>
+          <UiButton variant="secondary" @click="closeDeleteBlockedModal">{{ tr('Cancelar') }}</UiButton>
         </div>
       </div>
     </BaseModal>
@@ -656,12 +657,12 @@ function accountIcon(type: AccountType): string {
 
     <PlanUpsellModal
       :open="accountLimitModalOpen"
-      title="Adicione todas as suas contas"
-      description="No plano Free só pode ter 1 conta. Atualize para Pro ou Couple para juntar todas as que precisar."
+      :title="tr('Adicione todas as suas contas')"
+      :description="tr('No plano Free só pode ter 1 conta. Atualize para Pro ou Couple para juntar todas as que precisar.')"
       :features="[
-        'Contas ilimitadas',
-        'Veja o seu património completo num só sítio',
-        'Objetivos de poupança e relatórios mensais',
+        tr('Contas ilimitadas'),
+        tr('Veja o seu património completo num só sítio'),
+        tr('Objetivos de poupança e relatórios mensais'),
       ]"
       @close="accountLimitModalOpen = false"
     />

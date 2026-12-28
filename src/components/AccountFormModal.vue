@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import BaseModal from './BaseModal.vue'
 import BrandLogo from './BrandLogo.vue'
@@ -102,8 +103,8 @@ function backToPick() {
 
 function validate(): boolean {
   const e: Record<string, string> = {}
-  if (!name.value.trim()) e.name = 'Nome é obrigatório'
-  else if (name.value.length > 200) e.name = 'Nome é demasiado longo'
+  if (!name.value.trim()) e.name = tr('Nome é obrigatório')
+  else if (name.value.length > 200) e.name = tr('Nome é demasiado longo')
   errors.value = e
   return Object.keys(e).length === 0
 }
@@ -127,8 +128,8 @@ function handleClose() {
 <template>
   <BaseModal
     v-if="open"
-    :title="isEdit ? 'Editar conta' : 'Adicionar conta'"
-    :subtitle="step === 'pick' ? 'Escolha a sua instituição ou adicione a conta manualmente.' : undefined"
+    :title="isEdit ? tr('Editar conta') : tr('Adicionar conta')"
+    :subtitle="step === 'pick' ? tr('Escolha a sua instituição ou adicione a conta manualmente.') : undefined"
     @close="handleClose"
   >
     <!-- ── Passo 1: escolher instituição ── -->
@@ -140,7 +141,7 @@ function handleClose() {
             v-model="query"
             type="text"
             class="search-input"
-            placeholder="Pesquisar instituição..."
+            :placeholder="tr('Pesquisar instituição...')"
             autocomplete="off"
           />
         </div>
@@ -173,12 +174,12 @@ function handleClose() {
           <span class="inst-manual-icon">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
           </span>
-          <span class="inst-name">Adicionar manualmente</span>
+          <span class="inst-name">{{ tr('Adicionar manualmente') }}</span>
           <svg class="inst-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
         </button>
 
         <template v-if="popularBanks.length">
-          <p class="inst-section">Mais populares</p>
+          <p class="inst-section">{{ tr('Mais populares') }}</p>
           <button v-for="b in popularBanks" :key="b.name" type="button" class="inst-row" @click="pickInstitution(b)">
             <BrandLogo :name="b.name" :size="32">
               <template #fallback>
@@ -193,7 +194,7 @@ function handleClose() {
         </template>
 
         <template v-if="otherBanks.length">
-          <p class="inst-section">Outras instituições</p>
+          <p class="inst-section">{{ tr('Outras instituições') }}</p>
           <button v-for="b in otherBanks" :key="b.name" type="button" class="inst-row" @click="pickInstitution(b)">
             <BrandLogo :name="b.name" :size="32">
               <template #fallback>
@@ -208,7 +209,7 @@ function handleClose() {
         </template>
 
         <p v-if="!popularBanks.length && !otherBanks.length" class="inst-empty">
-          Sem resultados. Use "Adicionar manualmente".
+          {{ tr('Sem resultados. Use "Adicionar manualmente".') }}
         </p>
       </div>
     </div>
@@ -219,28 +220,28 @@ function handleClose() {
         <template #icon>
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
         </template>
-        Voltar
+        {{ tr('Voltar') }}
       </UiButton>
 
       <div class="form-group">
-        <label for="account-name">Nome</label>
+        <label for="account-name">{{ tr('Nome') }}</label>
         <BrandAutocomplete
           id="account-name"
           v-model="name"
           scope="bank"
           domain-mode
           :logo-domain="selectedDomain"
-          placeholder="Nome da conta"
+          :placeholder="tr('Nome da conta')"
           :maxlength="200"
           :error="!!errors.name"
           @select="(b) => (selectedDomain = b.domain)"
         />
-        <p class="hint">Escreva para ver sugestões de bancos, ou use um nome livre.</p>
+        <p class="hint">{{ tr('Escreva para ver sugestões de bancos, ou use um nome livre.') }}</p>
         <span v-if="errors.name" class="error-text">{{ errors.name }}</span>
       </div>
 
       <div class="form-group">
-        <label for="account-balance">Saldo</label>
+        <label for="account-balance">{{ tr('Saldo') }}</label>
         <div class="amount-wrap">
           <input
             id="account-balance"
@@ -248,7 +249,7 @@ function handleClose() {
             type="number"
             step="0.01"
             class="input amount-input"
-            placeholder="0,00"
+            :placeholder="tr('0,00')"
           />
           <span class="amount-suffix">€</span>
         </div>
@@ -257,9 +258,9 @@ function handleClose() {
     </form>
 
     <template v-if="step === 'details'" #footer>
-      <UiButton variant="secondary" :disabled="loading" @click="handleClose">Cancelar</UiButton>
+      <UiButton variant="secondary" :disabled="loading" @click="handleClose">{{ tr('Cancelar') }}</UiButton>
       <UiButton type="submit" form="account-form" :loading="loading">
-        {{ isEdit ? 'Guardar' : 'Criar' }}
+        {{ isEdit ? tr('Guardar') : tr('Criar') }}
       </UiButton>
     </template>
   </BaseModal>

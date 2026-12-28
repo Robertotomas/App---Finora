@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { InvestmentOperation } from '@/types/investment'
 import type { BrokerTrade } from '@/types/investment'
 import { normalize, parseNumber, parseDate, isIsoDate, guessType, applyExchangeSuffix } from './shared'
@@ -28,17 +29,17 @@ export interface FieldDef {
 /** Campos-alvo, por ordem de prioridade de auto-mapeamento (específicos primeiro). */
 export const FIELD_DEFS: FieldDef[] = [
   { key: 'isin', label: 'ISIN' },
-  { key: 'ticker', label: 'Símbolo / Ticker' },
-  { key: 'date', label: 'Data', required: true },
-  { key: 'quantity', label: 'Quantidade', required: true },
-  { key: 'price', label: 'Preço unitário' },
-  { key: 'amount', label: 'Total / Montante' },
-  { key: 'side', label: 'Compra / Venda' },
-  { key: 'currency', label: 'Moeda' },
-  { key: 'fee', label: 'Comissão' },
-  { key: 'exchange', label: 'Bolsa / Mercado' },
-  { key: 'name', label: 'Nome do ativo' },
-  { key: 'id', label: 'ID da transação' },
+  { key: 'ticker', label: tr('Símbolo / Ticker') },
+  { key: 'date', label: tr('Data'), required: true },
+  { key: 'quantity', label: tr('Quantidade'), required: true },
+  { key: 'price', label: tr('Preço unitário') },
+  { key: 'amount', label: tr('Total / Montante') },
+  { key: 'side', label: tr('Compra / Venda') },
+  { key: 'currency', label: tr('Moeda') },
+  { key: 'fee', label: tr('Comissão') },
+  { key: 'exchange', label: tr('Bolsa / Mercado') },
+  { key: 'name', label: tr('Nome do ativo') },
+  { key: 'id', label: tr('ID da transação') },
 ]
 
 const SYNONYMS: Record<FieldKey, string[]> = {
@@ -272,7 +273,7 @@ export function resolveMapping(headers: string[]): ColumnMapping {
 export function buildGenericImport(table: TableData, mapping: ColumnMapping, label = 'Outra corretora'): NormalizedImport {
   const built = buildTrades(table.rows, mapping, profileKeyFor(table.headers))
   const warnings: string[] = []
-  if (built.failed > 0) warnings.push(`${built.failed} ${built.failed === 1 ? 'linha não foi reconhecida' : 'linhas não foram reconhecidas'}.`)
+  if (built.failed > 0) warnings.push(`${built.failed} ${built.failed === 1 ? tr('linha não foi reconhecida') : tr('linhas não foram reconhecidas')}.`)
   return {
     broker: 'generic',
     brokerLabel: label,

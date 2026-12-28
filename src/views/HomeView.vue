@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
@@ -7,12 +8,12 @@ const authStore = useAuthStore()
 
 <template>
   <div class="home">
-    <h1 class="home-title">Bem-vindo ao FinoraFlow</h1>
-    <p class="home-sub">Gerir as suas finanças de forma simples e eficaz.</p>
+    <h1 class="home-title">{{ tr('Bem-vindo ao FinoraFlow') }}</h1>
+    <p class="home-sub">{{ tr('Gerir as suas finanças de forma simples e eficaz.') }}</p>
     <div class="actions">
-      <RouterLink v-if="!authStore.isAuthenticated" to="/login" class="btn btn-secondary">Entrar</RouterLink>
-      <RouterLink v-if="!authStore.isAuthenticated" to="/register" class="btn btn-primary">Registar</RouterLink>
-      <RouterLink v-else to="/overview" class="btn btn-primary">Início</RouterLink>
+      <RouterLink v-if="!authStore.isAuthenticated" to="/login" class="btn btn-secondary">{{ tr('Entrar') }}</RouterLink>
+      <RouterLink v-if="!authStore.isAuthenticated" to="/register" class="btn btn-primary">{{ tr('Registar') }}</RouterLink>
+      <RouterLink v-else to="/overview" class="btn btn-primary">{{ tr('Início') }}</RouterLink>
     </div>
   </div>
 </template>

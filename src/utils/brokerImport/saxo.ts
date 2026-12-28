@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { InvestmentOperation } from '@/types/investment'
 import type { BrokerCashMovement, BrokerDeposit, BrokerDividend, BrokerTrade } from '@/types/investment'
 import { BUY_RE, SELL_RE } from './generic'
@@ -99,7 +100,7 @@ export function parseSaxo(ctx: StatementContext): NormalizedImport {
     }
   }
 
-  const warnings = failed > 0 ? [`${failed} ${failed === 1 ? 'negócio não foi reconhecido' : 'negócios não foram reconhecidos'}.`] : []
+  const warnings = failed > 0 ? [`${failed} ${failed === 1 ? tr('negócio não foi reconhecido') : tr('negócios não foram reconhecidos')}.`] : []
   return { broker: 'saxo', brokerLabel: 'Saxo', trades, deposits, dividends, cashMovements, fxSamples: [], warnings, hasUnparsedRows: failed > 0 }
 }
 

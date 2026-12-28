@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { useToast } from '@/composables/useToast'
 
 const { toasts, dismiss } = useToast()
@@ -14,7 +15,7 @@ const { toasts, dismiss } = useToast()
           <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
         </span>
         <span class="toast-msg">{{ t.message }}</span>
-        <button type="button" class="toast-close" aria-label="Fechar" @click="dismiss(t.id)">
+        <button type="button" class="toast-close" :aria-label="tr('Fechar')" @click="dismiss(t.id)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
         </button>
       </div>

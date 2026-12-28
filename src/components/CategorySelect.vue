@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { TRANSACTION_CATEGORY_LABELS, type TransactionCategory } from '@/types/transaction'
 import { CATEGORY_GROUPS, categoryIcon, categoryColor } from '@/types/categoryMeta'
@@ -100,7 +101,7 @@ onUnmounted(() => {
           <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="selectedIcon"></svg>
         </span>
         <span class="cat-select-label" :class="{ 'is-placeholder': !selectedLabel }">
-          {{ selectedLabel || 'Selecionar categoria' }}
+          {{ selectedLabel || tr('Selecionar categoria') }}
         </span>
       </span>
       <svg class="cat-select-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>

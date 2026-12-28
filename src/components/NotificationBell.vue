@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useNotificationStore } from '@/stores/notifications'
@@ -53,8 +54,8 @@ function markAllRead() {
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime()
   const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'agora'
-  if (mins < 60) return `${mins}min`
+  if (mins < 1) return tr('agora')
+  if (mins < 60) return tr('{0}min', [mins])
   const hours = Math.floor(mins / 60)
   if (hours < 24) return `${hours}h`
   const days = Math.floor(hours / 24)
@@ -94,8 +95,8 @@ onUnmounted(() => {
       type="button"
       class="shell-icon-btn"
       :class="{ 'is-open': open }"
-      :aria-label="store.unreadCount > 0 ? `Notificações (${store.unreadCount} por ler)` : 'Notificações'"
-      title="Notificações"
+      :aria-label="store.unreadCount > 0 ? tr('Notificações ({0} por ler)', [store.unreadCount]) : tr('Notificações')"
+      :title="tr('Notificações')"
       :aria-expanded="open"
       @click.stop="toggle"
     >
@@ -105,14 +106,14 @@ onUnmounted(() => {
     <Transition name="dropdown">
       <div v-show="open" class="shell-menu notification-dropdown">
         <div class="notification-header">
-          <span class="notification-title">Notificações</span>
+          <span class="notification-title">{{ tr('Notificações') }}</span>
           <button
             v-if="hasSelection"
             type="button"
             class="notification-mark-all"
             @click="markSelectedRead"
           >
-            Marcar {{ selectionCount }} como {{ selectionCount === 1 ? 'lida' : 'lidas' }}
+            {{ tr('Marcar {0} como {1}', [selectionCount, selectionCount === 1 ? tr('lida') : tr('lidas')]) }}
           </button>
           <button
             v-else-if="store.unreadCount > 0"
@@ -120,18 +121,18 @@ onUnmounted(() => {
             class="notification-mark-all"
             @click="markAllRead"
           >
-            Marcar todas como lidas
+            {{ tr('Marcar todas como lidas') }}
           </button>
         </div>
 
         <div v-if="store.loading && store.notifications.length === 0" class="notification-empty">
           <span class="notification-spinner" aria-hidden="true" />
-          A carregar…
+          {{ tr('A carregar…') }}
         </div>
         <div v-else-if="store.notifications.length === 0" class="notification-empty">
           <span class="notification-empty-icon"><ShellIcon name="bell" :size="20" /></span>
-          <span class="notification-empty-title">Está tudo em dia</span>
-          <span>Não tem notificações por agora.</span>
+          <span class="notification-empty-title">{{ tr('Está tudo em dia') }}</span>
+          <span>{{ tr('Não tem notificações por agora.') }}</span>
         </div>
         <div v-else class="notification-list">
           <div
@@ -145,7 +146,7 @@ onUnmounted(() => {
                 type="checkbox"
                 class="notification-checkbox"
                 :checked="selectedIds.has(n.id)"
-                aria-label="Selecionar notificação"
+                :aria-label="tr('Selecionar notificação')"
                 @change="toggleSelect(n.id)"
               />
             </label>
@@ -153,7 +154,7 @@ onUnmounted(() => {
               <p class="notification-item-msg">{{ n.message }}</p>
               <span class="notification-item-time">{{ timeAgo(n.createdAt) }}</span>
             </button>
-            <span v-if="!n.isRead" class="notification-dot" aria-label="Por ler" />
+            <span v-if="!n.isRead" class="notification-dot" :aria-label="tr('Por ler')" />
           </div>
         </div>
       </div>

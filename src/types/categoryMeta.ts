@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { TransactionCategory } from './transaction'
 
 /**
@@ -25,7 +26,7 @@ export interface CategoryGroup {
 export const CATEGORY_GROUPS: CategoryGroup[] = [
   {
     key: 'income',
-    label: 'Rendimentos',
+    label: tr('Rendimentos'),
     type: 'income',
     categories: [
       TransactionCategory.Salary,
@@ -39,7 +40,7 @@ export const CATEGORY_GROUPS: CategoryGroup[] = [
   },
   {
     key: 'food',
-    label: 'Alimentação',
+    label: tr('Alimentação'),
     type: 'expense',
     categories: [
       TransactionCategory.Groceries,
@@ -49,13 +50,13 @@ export const CATEGORY_GROUPS: CategoryGroup[] = [
   },
   {
     key: 'housing',
-    label: 'Habitação',
+    label: tr('Habitação'),
     type: 'expense',
     categories: [TransactionCategory.Rent, TransactionCategory.HouseholdBills],
   },
   {
     key: 'transport',
-    label: 'Transportes',
+    label: tr('Transportes'),
     type: 'expense',
     categories: [
       TransactionCategory.Fuel,
@@ -67,7 +68,7 @@ export const CATEGORY_GROUPS: CategoryGroup[] = [
   },
   {
     key: 'health',
-    label: 'Saúde',
+    label: tr('Saúde'),
     type: 'expense',
     categories: [
       TransactionCategory.Pharmacy,
@@ -77,7 +78,7 @@ export const CATEGORY_GROUPS: CategoryGroup[] = [
   },
   {
     key: 'leisure',
-    label: 'Lazer',
+    label: tr('Lazer'),
     type: 'expense',
     categories: [
       TransactionCategory.PersonalCare,
@@ -91,7 +92,7 @@ export const CATEGORY_GROUPS: CategoryGroup[] = [
   },
   {
     key: 'shopping',
-    label: 'Compras',
+    label: tr('Compras'),
     type: 'expense',
     categories: [
       TransactionCategory.Shopping,
@@ -103,13 +104,13 @@ export const CATEGORY_GROUPS: CategoryGroup[] = [
   },
   {
     key: 'education',
-    label: 'Educação e família',
+    label: tr('Educação e família'),
     type: 'expense',
     categories: [TransactionCategory.Education, TransactionCategory.Childcare],
   },
   {
     key: 'charges',
-    label: 'Encargos',
+    label: tr('Encargos'),
     type: 'expense',
     categories: [
       TransactionCategory.Taxes,
@@ -120,13 +121,13 @@ export const CATEGORY_GROUPS: CategoryGroup[] = [
   },
   {
     key: 'other',
-    label: 'Outros',
+    label: tr('Outros'),
     type: 'expense',
     categories: [TransactionCategory.OtherExpense],
   },
   {
     key: 'transfer',
-    label: 'Transferências',
+    label: tr('Transferências'),
     type: 'both',
     categories: [TransactionCategory.Transfer],
   },

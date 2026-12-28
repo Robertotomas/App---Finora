@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { lang, tr, type Lang } from '@/i18n'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -89,6 +90,7 @@ function handleClickOutside(e: MouseEvent) {
 }
 
 onMounted(async () => {
+  authStore.syncPendingLanguage()
   mobileMq?.addEventListener('change', onMqChange)
   document.addEventListener('keydown', onKeydown)
 
@@ -121,7 +123,7 @@ const planLabel = computed(() => {
 })
 
 const planManageLabel = computed(() =>
-  subscriptionStore.plan === 'Free' ? 'Atualizar plano' : 'Gerir plano',
+  subscriptionStore.plan === 'Free' ? tr('Atualizar plano') : tr('Gerir plano'),
 )
 
 function goToSubscription() {
@@ -158,47 +160,52 @@ interface NavItem {
 }
 
 const quickActions: NavItem[] = [
-  { to: '/transactions?tab=movements&action=new', label: 'Movimento', icon: 'swap' },
-  { to: '/transactions?tab=recurring&action=new', label: 'Recorrente', icon: 'clock' },
-  { to: '/accounts?action=new', label: 'Conta', icon: 'wallet' },
-  { to: '/assets?action=new', label: 'Bem e valor', icon: 'gem' },
-  { to: '/investments?action=new', label: 'Investimento', icon: 'trending' },
-  { to: '/goals?tab=active&action=new', label: 'Objetivo', icon: 'target' },
-  { to: '/monthly-plan', label: 'Plano Mensal', icon: 'calendar-check' },
+  { to: '/transactions?tab=movements&action=new', label: tr('Movimento'), icon: 'swap' },
+  { to: '/transactions?tab=recurring&action=new', label: tr('Recorrente'), icon: 'clock' },
+  { to: '/accounts?action=new', label: tr('Conta'), icon: 'wallet' },
+  { to: '/assets?action=new', label: tr('Bem e valor'), icon: 'gem' },
+  { to: '/investments?action=new', label: tr('Investimento'), icon: 'trending' },
+  { to: '/goals?tab=active&action=new', label: tr('Objetivo'), icon: 'target' },
+  { to: '/monthly-plan', label: tr('Plano Mensal'), icon: 'calendar-check' },
 ]
 
 const themeOptions: { mode: 'light' | 'dark' | 'system'; label: string; icon: ShellIconName }[] = [
-  { mode: 'light', label: 'Claro', icon: 'sun' },
-  { mode: 'dark', label: 'Escuro', icon: 'moon' },
-  { mode: 'system', label: 'Sistema', icon: 'monitor' },
+  { mode: 'light', label: tr('Claro'), icon: 'sun' },
+  { mode: 'dark', label: tr('Escuro'), icon: 'moon' },
+  { mode: 'system', label: tr('Sistema'), icon: 'monitor' },
+]
+
+const languageOptions: { value: Lang; label: string }[] = [
+  { value: 'pt', label: tr('Português') },
+  { value: 'en', label: tr('Inglês') },
 ]
 
 const planningItems: NavItem[] = [
-  { to: '/monthly-plan', label: 'Plano Mensal', icon: 'calendar-check' },
-  { to: '/goals', label: 'Objetivos', icon: 'target' },
+  { to: '/monthly-plan', label: tr('Plano Mensal'), icon: 'calendar-check' },
+  { to: '/goals', label: tr('Objetivos'), icon: 'target' },
 ]
 
 const movimentsSubItems: (NavItem & { tabKey: string })[] = [
-  { to: '/transactions?tab=dashboard', label: 'Resumo', tabKey: 'dashboard', icon: 'grid' },
-  { to: '/transactions?tab=movements', label: 'Movimentos', tabKey: 'movements', icon: 'swap' },
-  { to: '/transactions?tab=recurring', label: 'Recorrentes', tabKey: 'recurring', icon: 'clock' },
+  { to: '/transactions?tab=dashboard', label: tr('Resumo'), tabKey: 'dashboard', icon: 'grid' },
+  { to: '/transactions?tab=movements', label: tr('Movimentos'), tabKey: 'movements', icon: 'swap' },
+  { to: '/transactions?tab=recurring', label: tr('Recorrentes'), tabKey: 'recurring', icon: 'clock' },
 ]
 
 const patrimonioItems: NavItem[] = [
-  { to: '/accounts', label: 'Contas', icon: 'wallet' },
-  { to: '/investments', label: 'Investimentos', icon: 'trending' },
-  { to: '/assets', label: 'Bens e Valores', icon: 'gem' },
+  { to: '/accounts', label: tr('Contas'), icon: 'wallet' },
+  { to: '/investments', label: tr('Investimentos'), icon: 'trending' },
+  { to: '/assets', label: tr('Bens e Valores'), icon: 'gem' },
 ]
 
 const toolsItems: NavItem[] = [
-  { to: '/reports', label: 'Relatórios', icon: 'report' },
+  { to: '/reports', label: tr('Relatórios'), icon: 'report' },
 ]
 
 const navSections = computed(() => [
-  { title: 'Planeamento', items: planningItems.map((i) => ({ ...i, active: isActive(i.to) })) },
-  { title: 'Atividade', items: movimentsSubItems.map((i) => ({ ...i, active: isMovimentsSubActive(i.tabKey) })) },
-  { title: 'Património', items: patrimonioItems.map((i) => ({ ...i, active: isActive(i.to) })) },
-  { title: 'Ferramentas', items: toolsItems.map((i) => ({ ...i, active: isActive(i.to) })) },
+  { title: tr('Planeamento'), items: planningItems.map((i) => ({ ...i, active: isActive(i.to) })) },
+  { title: tr('Atividade'), items: movimentsSubItems.map((i) => ({ ...i, active: isMovimentsSubActive(i.tabKey) })) },
+  { title: tr('Património'), items: patrimonioItems.map((i) => ({ ...i, active: isActive(i.to) })) },
+  { title: tr('Ferramentas'), items: toolsItems.map((i) => ({ ...i, active: isActive(i.to) })) },
 ])
 
 function isMovimentsSubActive(tabKey: string) {
@@ -222,14 +229,14 @@ function isActive(path: string) {
         v-if="authStore.isAuthenticated"
         type="button"
         class="shell-icon-btn header-menu-btn"
-        aria-label="Abrir menu"
+        :aria-label="tr('Abrir menu')"
         :aria-expanded="drawerOpen"
         @click="drawerOpen = true"
       >
         <ShellIcon name="menu" :size="20" />
       </button>
 
-      <RouterLink to="/overview" class="header-brand" aria-label="FinoraFlow — ir para o painel">
+      <RouterLink to="/overview" class="header-brand" :aria-label="tr('FinoraFlow — ir para o painel')">
         <AppLogo :size="28" class="header-brand-img" />
       </RouterLink>
 
@@ -242,8 +249,8 @@ function isActive(path: string) {
             variant="secondary"
             icon-only
             class="quick-action-btn"
-            aria-label="Adicionar"
-            title="Adicionar"
+            :aria-label="tr('Adicionar')"
+            :title="tr('Adicionar')"
             :aria-expanded="quickActionOpen"
             @click.stop="toggleQuickAction"
           >
@@ -251,7 +258,7 @@ function isActive(path: string) {
           </UiButton>
           <Transition name="dropdown">
             <div v-show="quickActionOpen" class="shell-menu quick-action-dropdown" role="menu">
-              <span class="shell-menu-label">Adicionar</span>
+              <span class="shell-menu-label">{{ tr('Adicionar') }}</span>
               <button
                 v-for="qa in quickActions"
                 :key="qa.to"
@@ -285,7 +292,7 @@ function isActive(path: string) {
               :size="32"
             />
             <span v-if="authStore.isAuthenticated" class="user-name">{{ fullName }}</span>
-            <span v-else class="user-name user-name--guest">Visitante</span>
+            <span v-else class="user-name user-name--guest">{{ tr('Visitante') }}</span>
             <ShellIcon name="chevron-down" :size="16" class="user-chevron" />
           </button>
           <Transition name="dropdown">
@@ -308,24 +315,25 @@ function isActive(path: string) {
                 </button>
                 <button type="button" role="menuitem" class="shell-menu-item" @click="goToProfile">
                   <ShellIcon name="user" :size="16" />
-                  <span class="dropdown-item-label">Perfil</span>
+                  <span class="dropdown-item-label">{{ tr('Perfil') }}</span>
                 </button>
                 <button v-if="showHouseholdInUserMenu" type="button" role="menuitem" class="shell-menu-item" @click="goToHousehold">
                   <ShellIcon name="users" :size="16" />
-                  <span class="dropdown-item-label">Agregado</span>
+                  <span class="dropdown-item-label">{{ tr('Agregado') }}</span>
                 </button>
 
                 <div class="shell-menu-divider" />
               </template>
 
               <!-- Aparência (tema sempre visível, também para visitantes) -->
-              <span class="shell-menu-label">Aparência</span>
+              <!-- Aparência e idioma: a opção escolhida destaca-se, as outras ficam esbatidas -->
+              <span class="shell-menu-label">{{ tr('Aparência') }}</span>
               <button
                 v-for="opt in themeOptions"
                 :key="opt.mode"
                 type="button"
                 role="menuitemradio"
-                class="shell-menu-item"
+                class="shell-menu-item menu-choice"
                 :class="{ active: themeStore.mode === opt.mode }"
                 :aria-checked="themeStore.mode === opt.mode"
                 @click="themeStore.setMode(opt.mode)"
@@ -335,11 +343,27 @@ function isActive(path: string) {
                 <ShellIcon v-if="themeStore.mode === opt.mode" name="check" :size="16" class="dropdown-check" />
               </button>
 
+              <div class="shell-menu-divider" />
+              <span class="shell-menu-label">{{ tr('Idioma') }}</span>
+              <button
+                v-for="opt in languageOptions"
+                :key="opt.value"
+                type="button"
+                role="menuitemradio"
+                class="shell-menu-item menu-choice"
+                :class="{ active: lang === opt.value }"
+                :aria-checked="lang === opt.value"
+                @click="authStore.setLanguage(opt.value)"
+              >
+                <span class="dropdown-item-label">{{ opt.label }}</span>
+                <ShellIcon v-if="lang === opt.value" name="check" :size="16" class="dropdown-check" />
+              </button>
+
               <template v-if="authStore.isAuthenticated">
                 <div class="shell-menu-divider" />
                 <button type="button" role="menuitem" class="shell-menu-item shell-menu-item--danger" @click="logout">
                   <ShellIcon name="logout" :size="16" />
-                  <span class="dropdown-item-label">Terminar sessão</span>
+                  <span class="dropdown-item-label">{{ tr('Terminar sessão') }}</span>
                 </button>
               </template>
             </div>
@@ -362,7 +386,7 @@ function isActive(path: string) {
         <!-- Cabeçalho da gaveta (só mobile) -->
         <div class="drawer-head">
           <AppLogo :size="28" :inverse="!themeStore.isDark" class="header-brand-img" />
-          <button type="button" class="shell-icon-btn" aria-label="Fechar menu" @click="closeDrawer">
+          <button type="button" class="shell-icon-btn" :aria-label="tr('Fechar menu')" @click="closeDrawer">
             <ShellIcon name="x" :size="20" />
           </button>
         </div>
@@ -372,29 +396,29 @@ function isActive(path: string) {
             v-if="subscriptionStore.planKnown"
             :to="{ name: 'subscricao' }"
             class="sidebar-plan-badge"
-            aria-label="Ver planos e subscrição"
+            :aria-label="tr('Ver planos e subscrição')"
           >
             {{ planLabel }}
           </RouterLink>
           <!-- Plano ainda por saber (1.º login neste browser): marcador neutro em vez de "Free" -->
           <span v-else class="sidebar-plan-badge sidebar-plan-badge--loading" aria-hidden="true"></span>
           <span
-            v-if="!collapsed && subscriptionStore.plan === 'Couple' && householdStore.household?.name"
+            v-if="!collapsed && subscriptionStore.plan === 'Couple' && householdStore.displayName"
             class="sidebar-household-name"
           >
-            {{ householdStore.household.name }}
+            {{ householdStore.displayName }}
           </span>
         </div>
 
-        <nav v-if="authStore.isAuthenticated" class="sidebar-nav" aria-label="Navegação principal">
+        <nav v-if="authStore.isAuthenticated" class="sidebar-nav" :aria-label="tr('Navegação principal')">
           <RouterLink
             to="/overview"
             class="sidebar-link"
             :class="{ active: isActive('/overview') }"
-            :title="collapsed ? 'Início' : undefined"
+            :title="collapsed ? tr('Início') : undefined"
           >
             <ShellIcon name="home" class="sidebar-icon" />
-            <span class="sidebar-label">Início</span>
+            <span class="sidebar-label">{{ tr('Início') }}</span>
           </RouterLink>
 
           <div v-for="section in navSections" :key="section.title" class="sidebar-section">
@@ -413,20 +437,20 @@ function isActive(path: string) {
           </div>
         </nav>
         <div v-else class="sidebar-guest">
-          <RouterLink to="/login" class="sidebar-link">Entrar</RouterLink>
-          <RouterLink to="/register" class="sidebar-link sidebar-link--register">Registar</RouterLink>
+          <RouterLink to="/login" class="sidebar-link">{{ tr('Entrar') }}</RouterLink>
+          <RouterLink to="/register" class="sidebar-link sidebar-link--register">{{ tr('Registar') }}</RouterLink>
         </div>
 
         <div v-if="authStore.isAuthenticated" class="sidebar-foot">
           <button
             type="button"
             class="sidebar-collapse-btn"
-            :title="collapsed ? 'Expandir menu' : 'Recolher menu'"
-            :aria-label="collapsed ? 'Expandir menu' : 'Recolher menu'"
+            :title="collapsed ? tr('Expandir menu') : tr('Recolher menu')"
+            :aria-label="collapsed ? tr('Expandir menu') : tr('Recolher menu')"
             @click="toggleSidebar"
           >
             <ShellIcon :name="collapsed ? 'panel-open' : 'panel-close'" :size="16" />
-            <span class="sidebar-label">Recolher menu</span>
+            <span class="sidebar-label">{{ tr('Recolher menu') }}</span>
           </button>
         </div>
       </aside>
@@ -443,6 +467,11 @@ function isActive(path: string) {
 </template>
 
 <style scoped>
+.menu-choice:not(.active):not(:hover),
+.menu-choice:not(.active):not(:hover) :deep(svg) {
+  color: var(--color-text-subtle);
+}
+
 .app-layout {
   --top-bar-height: 60px;
   display: flex;

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n'
 import { ref, computed, watch } from 'vue'
 import { dashboardApi } from '@/api/dashboard'
 import { budgetsApi } from '@/api/budgets'
@@ -29,7 +30,7 @@ export function useMonthlyFinance(getHouseholdId: () => string | undefined) {
   const expectedExpenses = ref(0)
 
   const periodLabel = computed(() => {
-    const names = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+    const names = ['', tr('Jan'), tr('Fev'), tr('Mar'), tr('Abr'), tr('Mai'), tr('Jun'), tr('Jul'), tr('Ago'), tr('Set'), tr('Out'), tr('Nov'), tr('Dez')]
     return `${names[month.value]} ${year.value}`
   })
 
@@ -139,11 +140,11 @@ export function useMonthlyFinance(getHouseholdId: () => string | undefined) {
     } catch (e: unknown) {
       const err = e as { response?: { status: number; data?: { message?: string } } }
       if (err.response?.status === 404) {
-        error.value = 'Household não encontrado.'
+        error.value = tr('Household não encontrado.')
       } else if (err.response?.data?.message) {
         error.value = err.response.data.message
       } else {
-        error.value = 'Erro ao carregar dados mensais.'
+        error.value = tr('Erro ao carregar dados mensais.')
       }
       throw e
     } finally {

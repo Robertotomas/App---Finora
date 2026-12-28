@@ -1,14 +1,7 @@
-import { createApp } from 'vue'
-import { createPinia } from 'pinia'
-import App from './App.vue'
-import router from './router'
-import './assets/styles/tokens.css'
-import './assets/styles/global.css'
-import './assets/styles/app-shell.css'
-import './assets/styles/ui.css'
-import './assets/styles/auth-pages.css'
+import { loadMessages } from './i18n'
 
-const app = createApp(App)
-app.use(createPinia())
-app.use(router)
-app.mount('#app')
+// O dicionário tem de estar carregado antes da app: há textos traduzidos em constantes de módulo.
+// Se falhar (ex.: sem rede), a app arranca na mesma, em português.
+loadMessages()
+  .catch(() => {})
+  .then(() => import('./bootstrap'))

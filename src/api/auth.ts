@@ -1,4 +1,5 @@
 import api from './client'
+import type { Lang } from '@/i18n'
 import type { AuthResponse, LoginRequest, RegisterRequest, RegisterResponse, UpdateProfileRequest, User } from '@/types/auth'
 
 export const authApi = {
@@ -30,6 +31,8 @@ export const authApi = {
   me: () => api.get('/api/auth/me'),
 
   getProfile: () => api.get<User>('/api/auth/profile'),
+
+  setLanguage: (language: Lang) => api.put<void>('/api/auth/language', { language }),
 
   updateProfile: (data: UpdateProfileRequest) => api.put<User>('/api/auth/profile', data),
 }

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { lang, pendingLanguage, rememberLanguage, type Lang } from '@/i18n'
 import { authApi } from '@/api/auth'
 import { userFromProfileResponse, type User, type LoginRequest, type RegisterRequest, type AuthResponse } from '@/types/auth'
 
@@ -61,9 +62,38 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /** Entrega à conta o idioma escolhido antes de iniciar sessão (best-effort: tenta de novo mais tarde). */
+  async function syncPendingLanguage() {
+    const pending = pendingLanguage()
+    if (!pending || !token.value) return
+    try {
+      await saveAccountLanguage(pending)
+    } catch {
+      /* fica pendente */
+    }
+  }
+
+  async function saveAccountLanguage(next: Lang) {
+    await authApi.setLanguage(next)
+    if (user.value) {
+      user.value = { ...user.value, language: next }
+      localStorage.setItem(USER_KEY, JSON.stringify(user.value))
+    }
+    rememberLanguage(next, false)
+  }
+
+  /** Muda o idioma (na conta, se houver sessão) e recarrega a página para o aplicar. */
+  async function setLanguage(next: Lang) {
+    if (next === lang) return
+    rememberLanguage(next, true)
+    if (token.value) await saveAccountLanguage(next).catch(() => {})
+    window.location.reload()
+  }
+
   async function login(data: LoginRequest) {
     const { data: response } = await authApi.login(data)
     setAuth(response.accessToken, response.user, response.refreshToken)
+    if (response.user.language && !pendingLanguage()) rememberLanguage(response.user.language, false)
     scheduleRefresh(response.expiresIn)
     return response
   }
@@ -117,6 +147,8 @@ export const useAuthStore = defineStore('auth', () => {
     token,
     user,
     isAuthenticated,
+    setLanguage,
+    syncPendingLanguage,
     setAuth,
     login,
     register,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 /**
  * Primeiro passo do "Adicionar" nos Investimentos: escolher o que registar antes de abrir o formulário
  * certo (compra/venda, depósito, dividendo ou importar o extrato da corretora).
@@ -28,26 +29,26 @@ interface Option {
 const OPTIONS: Option[] = [
   {
     kind: 'trade',
-    title: 'Compra ou venda',
-    description: 'Ações, ETFs e outros instrumentos.',
+    title: tr('Compra ou venda'),
+    description: tr('Ações, ETFs e outros instrumentos.'),
     icon: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
   },
   {
     kind: 'deposit',
-    title: 'Depósito ou levantamento',
-    description: 'Dinheiro que transferiu para a corretora ou que retirou.',
+    title: tr('Depósito ou levantamento'),
+    description: tr('Dinheiro que transferiu para a corretora ou que retirou.'),
     icon: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
   },
   {
     kind: 'dividend',
-    title: 'Dividendo',
-    description: 'Rendimento recebido de uma posição.',
+    title: tr('Dividendo'),
+    description: tr('Rendimento recebido de uma posição.'),
     icon: '<line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
   },
   {
     kind: 'import',
-    title: 'Importar extrato da corretora',
-    description: 'Excel ou CSV da XTB, Trading 212, DEGIRO, IBKR, eToro e outras.',
+    title: tr('Importar extrato da corretora'),
+    description: tr('Excel ou CSV da XTB, Trading 212, DEGIRO, IBKR, eToro e outras.'),
     icon: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
   },
 ]
@@ -58,14 +59,14 @@ function isDisabled(o: Option): boolean {
 </script>
 
 <template>
-  <BaseModal v-if="open" title="Adicionar" subtitle="O que quer registar?" size="sm" @close="emit('close')">
+  <BaseModal v-if="open" :title="tr('Adicionar')" :subtitle="tr('O que quer registar?')" size="sm" @close="emit('close')">
     <ul class="chooser">
       <li v-for="o in OPTIONS" :key="o.kind">
         <button
           type="button"
           class="chooser-item"
           :disabled="isDisabled(o)"
-          :title="isDisabled(o) ? 'Adicione primeiro uma posição' : undefined"
+          :title="isDisabled(o) ? tr('Adicione primeiro uma posição') : undefined"
           @click="emit('choose', o.kind)"
         >
           <span class="chooser-icon">
@@ -85,7 +86,7 @@ function isDisabled(o: Option): boolean {
           </span>
           <span class="chooser-text">
             <span class="chooser-title">{{ o.title }}</span>
-            <span class="chooser-desc">{{ isDisabled(o) ? 'Adicione primeiro uma posição.' : o.description }}</span>
+            <span class="chooser-desc">{{ isDisabled(o) ? tr('Adicione primeiro uma posição.') : o.description }}</span>
           </span>
           <svg class="chooser-chev" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
         </button>

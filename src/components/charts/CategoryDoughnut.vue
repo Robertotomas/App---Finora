@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 /**
  * Donut por categoria (base de ExpensesPieChart/IncomePieChart).
  * Cutout 72%, borda da cor da superfície entre fatias, total ao centro e legenda HTML (ponto, nome, valor, %).
@@ -127,7 +128,7 @@ function highlight(i: number | null) {
     <div class="donut-chart">
       <Doughnut ref="chartRef" :key="chartKey" :data="chartData" :options="options" />
       <div class="donut-center">
-        <span class="donut-center-label">Total</span>
+        <span class="donut-center-label">{{ tr('Total') }}</span>
         <span class="donut-center-value">{{ formatCurrency(total) }}</span>
       </div>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { ref, computed, watch, nextTick } from 'vue'
 import { useHouseholdStore } from '@/stores/household'
 import { clearAllBudgetsForHousehold } from '@/composables/useMonthlyBudget'
@@ -96,7 +97,7 @@ async function confirmContinue() {
     await householdStore.dismissPartnerLeftNotice()
     goMain()
   } catch {
-    errorMsg.value = householdStore.error ?? 'Não foi possível confirmar.'
+    errorMsg.value = householdStore.error ?? tr('Não foi possível confirmar.')
   } finally {
     actionLoading.value = false
   }
@@ -111,7 +112,7 @@ async function confirmReset() {
     if (householdId) clearAllBudgetsForHousehold(householdId)
     window.location.reload()
   } catch {
-    errorMsg.value = householdStore.error ?? 'Não foi possível limpar os dados.'
+    errorMsg.value = householdStore.error ?? tr('Não foi possível limpar os dados.')
     actionLoading.value = false
   }
 }
@@ -132,28 +133,26 @@ async function confirmReset() {
           <div class="partner-icon" aria-hidden="true">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
           </div>
-          <h2 id="partner-left-title" class="partner-title">A outra pessoa saiu do agregado</h2>
+          <h2 id="partner-left-title" class="partner-title">{{ tr('A outra pessoa saiu do agregado') }}</h2>
           <p class="partner-lead">
-            O plano casal terminou para este agregado. Todo o histórico (contas, movimentos, objetivos,
-            relatórios) continua <strong>aqui</strong> — só você o vê neste agregado.
+            {{ tr('Este agregado voltou a ser só seu. Todo o histórico (contas, movimentos, objetivos, relatórios) continua') }} <strong>{{ tr('aqui') }}</strong> {{ tr('— só você o vê neste agregado.') }}
           </p>
-          <p class="partner-hint">Escolha como quer prosseguir:</p>
+          <p class="partner-hint">{{ tr('Escolha como quer prosseguir:') }}</p>
           <div class="partner-actions-stack">
             <UiButton block @click="startContinue">
-              Continuar com os dados existentes
+              {{ tr('Continuar com os dados existentes') }}
             </UiButton>
             <UiButton block variant="danger-ghost" @click="startReset">
-              Apagar tudo e começar do zero…
+              {{ tr('Apagar tudo e começar do zero…') }}
             </UiButton>
           </div>
         </template>
 
         <!-- Dupla confirmação: manter dados -->
         <template v-else-if="phase === 'continueAck'">
-          <h2 class="partner-title">Confirmar — manter dados</h2>
+          <h2 class="partner-title">{{ tr('Confirmar — manter dados') }}</h2>
           <p class="partner-lead">
-            Vai manter contas, movimentos e restante histórico neste agregado. Este aviso deixa de
-            aparecer.
+            {{ tr('Vai manter contas, movimentos e restante histórico neste agregado. Este aviso deixa de aparecer.') }}
           </p>
           <label class="partner-check">
             <input
@@ -161,19 +160,19 @@ async function confirmReset() {
               v-model="continueAck"
               type="checkbox"
             />
-            <span>Confirmo que quero manter os dados deste agregado.</span>
+            <span>{{ tr('Confirmo que quero manter os dados deste agregado.') }}</span>
           </label>
           <p v-if="errorMsg" class="partner-error" role="alert">{{ errorMsg }}</p>
           <div class="partner-actions-row">
             <UiButton variant="secondary" :disabled="actionLoading" @click="goMain">
-              Voltar
+              {{ tr('Voltar') }}
             </UiButton>
             <UiButton
               :disabled="!continueAck"
               :loading="actionLoading"
               @click="confirmContinue"
             >
-              {{ actionLoading ? 'A guardar…' : 'Confirmar e continuar' }}
+              {{ actionLoading ? tr('A guardar…') : tr('Confirmar e continuar') }}
             </UiButton>
           </div>
         </template>
@@ -183,31 +182,30 @@ async function confirmReset() {
           <div class="partner-icon partner-icon--danger" aria-hidden="true">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
           </div>
-          <h2 class="partner-title">Apagar todos os dados?</h2>
+          <h2 class="partner-title">{{ tr('Apagar todos os dados?') }}</h2>
           <p class="partner-lead reset-strong">
-            Isto remove <strong>todas</strong> as contas, movimentos, recorrentes, objetivos de poupança
-            e relatórios mensais deste agregado. <strong>Não pode ser anulado.</strong>
+            {{ tr('Isto remove') }} <strong>{{ tr('todas') }}</strong> {{ tr('as contas, movimentos, recorrentes, objetivos de poupança e relatórios mensais deste agregado.') }} <strong>{{ tr('Não pode ser anulado.') }}</strong>
           </p>
           <p v-if="errorMsg" class="partner-error" role="alert">{{ errorMsg }}</p>
           <div class="partner-actions-row">
             <UiButton variant="secondary" :disabled="actionLoading" @click="goMain">
-              Voltar
+              {{ tr('Voltar') }}
             </UiButton>
             <UiButton
               variant="danger"
               :disabled="actionLoading"
               @click="phase = 'reset2'"
             >
-              Continuar para confirmação final
+              {{ tr('Continuar para confirmação final') }}
             </UiButton>
           </div>
         </template>
 
         <!-- Reset passo 2 + RECOMECAR -->
         <template v-else>
-          <h2 class="partner-title">Confirmação final</h2>
+          <h2 class="partner-title">{{ tr('Confirmação final') }}</h2>
           <p class="partner-lead">
-            Para apagar definitivamente, escreva <strong>RECOMECAR</strong> (maiúsculas, tal como está).
+            {{ tr('Para apagar definitivamente, escreva') }} <strong>RECOMECAR</strong> {{ tr('(maiúsculas, tal como está).') }}
           </p>
           <input
             ref="resetInputRef"
@@ -216,7 +214,7 @@ async function confirmReset() {
             class="partner-input"
             autocomplete="off"
             placeholder="RECOMECAR"
-            aria-label="Escreva RECOMECAR para confirmar"
+            :aria-label="tr('Escreva RECOMECAR para confirmar')"
           />
           <p v-if="errorMsg" class="partner-error" role="alert">{{ errorMsg }}</p>
           <div class="partner-actions-row">
@@ -225,7 +223,7 @@ async function confirmReset() {
               :disabled="actionLoading"
               @click="phase = 'reset1'"
             >
-              Voltar
+              {{ tr('Voltar') }}
             </UiButton>
             <UiButton
               variant="danger"
@@ -233,7 +231,7 @@ async function confirmReset() {
               :loading="actionLoading"
               @click="confirmReset"
             >
-              {{ actionLoading ? 'A apagar…' : 'Apagar definitivamente' }}
+              {{ actionLoading ? tr('A apagar…') : tr('Apagar definitivamente') }}
             </UiButton>
           </div>
         </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { ref, computed, watch } from 'vue'
 import BaseModal from './BaseModal.vue'
 import UiButton from './ui/UiButton.vue'
@@ -103,9 +104,9 @@ function clearPicked() {
 
 function validate(): boolean {
   const e: Record<string, string> = {}
-  if (!picked.value) e.instrument = 'Escolha um instrumento'
-  if (!quantity.value || quantity.value <= 0) e.quantity = 'Indique a quantidade'
-  if (unitPrice.value === null || unitPrice.value < 0) e.unitPrice = 'Indique o preço'
+  if (!picked.value) e.instrument = tr('Escolha um instrumento')
+  if (!quantity.value || quantity.value <= 0) e.quantity = tr('Indique a quantidade')
+  if (unitPrice.value === null || unitPrice.value < 0) e.unitPrice = tr('Indique o preço')
   errors.value = e
   return Object.keys(e).length === 0
 }
@@ -136,11 +137,11 @@ function handleClose() {
 </script>
 
 <template>
-  <BaseModal v-if="open" :title="isEdit ? 'Editar transação' : 'Adicionar transação'" @close="handleClose">
+  <BaseModal v-if="open" :title="isEdit ? tr('Editar transação') : tr('Adicionar transação')" @close="handleClose">
     <form id="investment-tx-form" class="modal-form" @submit.prevent="handleSubmit">
       <!-- Escolher instrumento -->
       <div v-if="!picked" class="form-group">
-        <label>Produto</label>
+        <label>{{ tr('Produto') }}</label>
         <InstrumentAutocomplete :error="!!errors.instrument" @select="onSelect" />
         <span v-if="errors.instrument" class="error-text">{{ errors.instrument }}</span>
       </div>
@@ -156,7 +157,7 @@ function handleClose() {
           </div>
           <span class="picked-name">{{ picked.name }}</span>
         </div>
-        <UiButton v-if="!instrument && !isEdit" variant="ghost" size="sm" @click="clearPicked">Trocar</UiButton>
+        <UiButton v-if="!instrument && !isEdit" variant="ghost" size="sm" @click="clearPicked">{{ tr('Trocar') }}</UiButton>
       </div>
 
       <!-- Comportamento real do ticker -->
@@ -168,7 +169,7 @@ function handleClose() {
 
       <template v-if="picked">
         <div class="form-group">
-          <label>Operação</label>
+          <label>{{ tr('Operação') }}</label>
           <div class="type-toggle">
             <button
               type="button"
@@ -176,7 +177,7 @@ function handleClose() {
               :class="{ 'active-income': operation === InvestmentOperation.Buy }"
               @click="operation = InvestmentOperation.Buy"
             >
-              Comprar
+              {{ tr('Comprar') }}
             </button>
             <button
               type="button"
@@ -184,19 +185,19 @@ function handleClose() {
               :class="{ 'active-expense': operation === InvestmentOperation.Sell }"
               @click="operation = InvestmentOperation.Sell"
             >
-              Vender
+              {{ tr('Vender') }}
             </button>
           </div>
         </div>
 
         <div class="form-group">
-          <label>Data</label>
-          <DatePicker max="today" editable :model-value="date" placeholder="dd/mm/aaaa" @update:model-value="(v) => (date = v)" />
+          <label>{{ tr('Data') }}</label>
+          <DatePicker max="today" editable :model-value="date" :placeholder="tr('dd/mm/aaaa')" @update:model-value="(v) => (date = v)" />
         </div>
 
         <div class="form-row form-row--3">
           <div class="form-group">
-            <label for="tx-qty">Quantidade</label>
+            <label for="tx-qty">{{ tr('Quantidade') }}</label>
             <input
               id="tx-qty"
               v-model.number="quantity"
@@ -209,7 +210,7 @@ function handleClose() {
             <span v-if="errors.quantity" class="error-text">{{ errors.quantity }}</span>
           </div>
           <div class="form-group">
-            <label for="tx-price">Preço unitário</label>
+            <label for="tx-price">{{ tr('Preço unitário') }}</label>
             <div class="amount-wrap">
               <input
                 id="tx-price"
@@ -218,14 +219,14 @@ function handleClose() {
                 step="0.0001"
                 class="input amount-input"
                 :class="{ 'input-error': errors.unitPrice }"
-                placeholder="0,00"
+                :placeholder="tr('0,00')"
               />
               <span class="amount-suffix">{{ currencySymbol }}</span>
             </div>
             <span v-if="errors.unitPrice" class="error-text">{{ errors.unitPrice }}</span>
           </div>
           <div class="form-group">
-            <label for="tx-fee">Comissão</label>
+            <label for="tx-fee">{{ tr('Comissão') }}</label>
             <div class="amount-wrap">
               <input
                 id="tx-fee"
@@ -233,7 +234,7 @@ function handleClose() {
                 type="number"
                 step="0.01"
                 class="input amount-input"
-                placeholder="0,00"
+                :placeholder="tr('0,00')"
               />
               <span class="amount-suffix">{{ currencySymbol }}</span>
             </div>
@@ -241,7 +242,7 @@ function handleClose() {
         </div>
 
         <div v-if="isForeign" class="form-group fx-group">
-          <label for="tx-fxfee">Taxa de câmbio</label>
+          <label for="tx-fxfee">{{ tr('Taxa de câmbio') }}</label>
           <div class="amount-wrap fx-wrap">
             <input
               id="tx-fxfee"
@@ -250,19 +251,19 @@ function handleClose() {
               step="0.05"
               min="0"
               class="input amount-input"
-              placeholder="0,5"
+              :placeholder="tr('0,5')"
             />
             <span class="amount-suffix">%</span>
           </div>
-          <span class="hint">Margem de conversão {{ picked?.currency }}→EUR (ex.: 0,5% na XTB). Entra no custo em euros.</span>
+          <span class="hint">{{ tr('Margem de conversão {0}→EUR (ex.: 0,5% na XTB). Entra no custo em euros.', [picked?.currency]) }}</span>
         </div>
       </template>
 
     </form>
 
     <template #footer>
-      <UiButton variant="secondary" :disabled="loading" @click="handleClose">Cancelar</UiButton>
-      <UiButton type="submit" form="investment-tx-form" :loading="loading">{{ isEdit ? 'Guardar' : 'Adicionar' }}</UiButton>
+      <UiButton variant="secondary" :disabled="loading" @click="handleClose">{{ tr('Cancelar') }}</UiButton>
+      <UiButton type="submit" form="investment-tx-form" :loading="loading">{{ isEdit ? tr('Guardar') : tr('Adicionar') }}</UiButton>
     </template>
   </BaseModal>
 </template>

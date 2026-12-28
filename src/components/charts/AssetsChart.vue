@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LOCALE, tr } from '@/i18n'
 import { computed } from 'vue'
 import { Line } from 'vue-chartjs'
 import { compressLongView } from './compressLongView'
@@ -106,7 +107,7 @@ function lineColor(): string {
 function formatExtreme(v: number): string {
   if (props.hideValues) return '•••••'
   if (isPerf.value) return `${v > 0 ? '+' : v < 0 ? '−' : ''}${formatPct(Math.abs(v))}`
-  return new Intl.NumberFormat('pt-PT', {
+  return new Intl.NumberFormat(LOCALE, {
     ...PT_GROUPING,
     style: 'currency',
     currency: props.currency || 'EUR',
@@ -158,7 +159,7 @@ const axisStart = computed(() => (props.points.length ? formatChartDate(props.po
 const axisEnd = computed(() => {
   const last = props.points[props.points.length - 1]?.date
   if (!last) return ''
-  return last === todayStr() ? 'Hoje' : formatChartDate(last)
+  return last === todayStr() ? tr('Hoje') : formatChartDate(last)
 })
 
 const chartData = computed(() => {
@@ -168,7 +169,7 @@ const chartData = computed(() => {
   const color = lineColor()
   // Série diária de valor: linha reta entre pontos (sem degraus, sem overshoot).
   const valueDataset = {
-    ...lineDataset(color, mainData.value as number[], { label: isPerf.value ? 'Rentabilidade' : 'Valor', tension: 0 }),
+    ...lineDataset(color, mainData.value as number[], { label: isPerf.value ? tr('Rentabilidade') : tr('Valor'), tension: 0 }),
     // Não cortar os pontos na fronteira: a bola do último ponto (hoje) fica inteira.
     clip: false as const,
     order: 1,
@@ -419,11 +420,11 @@ function onMouseLeave() {
 <template>
   <div class="assets-chart-wrap" :class="{ 'assets-chart-wrap--hero': isHero }">
     <div v-if="costLabel && !isHero" class="chart-legend">
-      <span class="leg-item"><span class="leg-swatch leg-value"></span>Valor</span>
+      <span class="leg-item"><span class="leg-swatch leg-value"></span>{{ tr('Valor') }}</span>
       <span class="leg-item"><span class="leg-swatch leg-cost"></span>{{ costLabel }}</span>
     </div>
     <div class="assets-chart" @mouseleave="onMouseLeave">
-      <div v-if="points.length === 0" class="chart-empty">Sem dados para mostrar</div>
+      <div v-if="points.length === 0" class="chart-empty">{{ tr('Sem dados para mostrar') }}</div>
       <Line v-else :key="chartKey" :data="chartData" :options="chartOptions" :plugins="plugins" />
     </div>
     <div v-if="isHero && points.length > 0" class="hero-axis" aria-hidden="true">

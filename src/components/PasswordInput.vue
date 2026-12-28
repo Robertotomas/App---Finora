@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/i18n'
 import { ref } from 'vue'
 
 /**
@@ -29,9 +30,9 @@ const visible = ref(false)
     <button
       type="button"
       class="pw-toggle"
-      :aria-label="visible ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe'"
+      :aria-label="visible ? tr('Ocultar palavra-passe') : tr('Mostrar palavra-passe')"
       :aria-pressed="visible"
-      :title="visible ? 'Ocultar' : 'Mostrar'"
+      :title="visible ? tr('Ocultar') : tr('Mostrar')"
       @click="visible = !visible"
     >
       <svg v-if="!visible" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
