@@ -108,6 +108,70 @@ export interface RecurringTransaction {
   startYear: number
   endMonth?: number
   endYear?: number
+  /** Série de versões (o próprio id se nunca foi dividida). Ver "Histórico de valores". */
+  seriesId?: string
+}
+
+/* ── "Aplicar a alteração a partir de…" (dividir a recorrente num mês) ─────────────────────── */
+
+export interface YearMonth { year: number; month: number }
+
+export function addMonths(ym: YearMonth, n: number): YearMonth {
+  const idx = ym.year * 12 + (ym.month - 1) + n
+  return { year: Math.floor(idx / 12), month: (idx % 12) + 1 }
+}
+
+/**
+ * Pode dividir-se em (ano, mês)? Só se começou ANTES desse mês e ainda está ativa nele (fim
+ * exclusivo). ⚠️ Espelho de `RecurringTransaction.CanSplitAt` no backend.
+ */
+export function recurringCanSplitAt(
+  r: Pick<RecurringTransaction, 'startYear' | 'startMonth' | 'endYear' | 'endMonth'>,
+  year: number,
+  month: number
+): boolean {
+  const startedBefore = r.startYear < year || (r.startYear === year && r.startMonth < month)
+  const notEnded = r.endYear == null || r.endYear > year || (r.endYear === year && (r.endMonth ?? 13) > month)
+  return startedBefore && notEnded
+}
+
+/**
+ * Mês pré-escolhido para aplicar uma alteração: o mês atual; ou o próximo se o pagamento deste mês
+ * já aconteceu (hoje ≥ dia efetivo da recorrente — a mesma regra de "já ocorreu" do backend).
+ */
+export function recurringDefaultApplyFrom(r: { dayOfMonth?: number | null }, today: Date): YearMonth {
+  const current = { year: today.getFullYear(), month: today.getMonth() + 1 }
+  const paidThisMonth = today.getDate() >= recurringDayInMonth(r, current.year, current.month)
+  return paidThisMonth ? addMonths(current, 1) : current
+}
+
+/** Campos financeiros comparáveis (nome/entidade ficam de fora: aplicam-se sempre a tudo). */
+export interface RecurringFinancialFields {
+  accountId: string
+  type: number
+  category: number
+  amount: number
+  destinationAccountId?: string | null
+  responsibleUserId?: string | null
+  frequency: number
+  annualMonth?: number | null
+  dayOfMonth?: number | null
+}
+
+/** Houve alteração a valores (montante, tipo, categoria, conta, frequência, dia, responsável…)? */
+export function recurringHasFinancialChanges(a: RecurringFinancialFields, b: RecurringFinancialFields): boolean {
+  const n = (v: string | number | null | undefined) => (v === undefined || v === '' ? null : v)
+  return (
+    a.accountId !== b.accountId ||
+    a.type !== b.type ||
+    a.category !== b.category ||
+    Number(a.amount) !== Number(b.amount) ||
+    n(a.destinationAccountId) !== n(b.destinationAccountId) ||
+    n(a.responsibleUserId) !== n(b.responsibleUserId) ||
+    a.frequency !== b.frequency ||
+    n(a.annualMonth) !== n(b.annualMonth) ||
+    (a.dayOfMonth ?? 1) !== (b.dayOfMonth ?? 1)
+  )
 }
 
 export interface CreateRecurringTransactionRequest {
@@ -138,4 +202,7 @@ export interface UpdateRecurringTransactionRequest {
   frequency: RecurringFrequency
   annualMonth?: number
   dayOfMonth?: number
+  /** "Aplicar a partir de": divide a recorrente neste mês. Sem valores = altera todos os meses. */
+  applyFromYear?: number
+  applyFromMonth?: number
 }

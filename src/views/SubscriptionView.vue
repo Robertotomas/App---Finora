@@ -133,6 +133,15 @@ function isCurrent(plan: SubscriptionPlan): boolean {
   return plan === currentPlan.value
 }
 
+/**
+ * Cartão com a borda verde: o plano ATUAL do utilizador. Enquanto o plano ainda não é conhecido
+ * (ou sem sessão), destaca o recomendado (Couple).
+ */
+function isFeatured(card: { plan: SubscriptionPlan; highlight?: boolean }): boolean {
+  if (subscriptionStore.planKnown && currentPlan.value) return isCurrent(card.plan)
+  return !!card.highlight
+}
+
 function buttonLabel(plan: SubscriptionPlan): string {
   if (redirecting.value === plan) return 'A redirecionar…'
   if (isCurrent(plan)) return plan === 'Free' ? 'Plano atual' : 'Gerir subscrição'
@@ -315,7 +324,7 @@ onMounted(async () => {
           v-for="card in planCards"
           :key="card.plan"
           class="plan-card"
-          :class="{ 'plan-card--featured': card.highlight, 'plan-card--current': isCurrent(card.plan) }"
+          :class="{ 'plan-card--featured': isFeatured(card), 'plan-card--current': isCurrent(card.plan) }"
         >
           <div class="plan-body">
             <div class="plan-head">
