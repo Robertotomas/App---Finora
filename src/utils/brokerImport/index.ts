@@ -2,6 +2,7 @@ import { buildTrades, isMappingValid, profileKeyFor, resolveMapping } from './ge
 import type { ColumnMapping } from './generic'
 import { detectBroker } from './detect'
 import { readStatement, StatementReadError } from './read'
+import { compositeKeyer } from './shared'
 import type { TableAdapter } from './tableAdapter'
 import type { NormalizedImport, StatementContext, TableData } from './types'
 
@@ -23,7 +24,7 @@ function failedWarning(n: number): string[] {
   return n > 0 ? [`${n} ${n === 1 ? 'linha não foi reconhecida' : 'linhas não foram reconhecidas'}.`] : []
 }
 
-const hasAny = (d: NormalizedImport) => d.trades.length + d.deposits.length + d.dividends.length > 0
+const hasAny = (d: NormalizedImport) => d.trades.length + d.deposits.length + d.dividends.length + (d.cashMovements?.length ?? 0) > 0
 
 /**
  * Constrói a importação a partir de uma tabela + mapeamento de colunas. Os negócios vêm SEMPRE de
@@ -31,7 +32,12 @@ const hasAny = (d: NormalizedImport) => d.trades.length + d.deposits.length + d.
  * com um adaptador de tabela, acrescenta os extras dele (depósitos, dividendos, taxa).
  */
 export function importWithMapping(table: TableData, mapping: ColumnMapping, adapter: TableAdapter | null): NormalizedImport {
-  const built = buildTrades(table.rows, mapping, profileKeyFor(table.headers))
+  const finalMapping = adapter?.refineMapping?.(table, mapping) ?? mapping
+  const built = buildTrades(adapter?.prepare?.(table).rows ?? table.rows, finalMapping, profileKeyFor(table.headers), adapter?.extendedExchanges)
+  if (adapter?.repeatedIds) {
+    const key = compositeKeyer()
+    for (const t of built.items) t.externalId = key(t.externalId)
+  }
   const extras = adapter ? adapter.extras(table) : {}
   return {
     broker: adapter?.id ?? 'generic',
@@ -39,6 +45,7 @@ export function importWithMapping(table: TableData, mapping: ColumnMapping, adap
     trades: built.items,
     deposits: extras.deposits ?? [],
     dividends: extras.dividends ?? [],
+    cashMovements: extras.cashMovements,
     fxFee: extras.fxFee,
     fxSamples: extras.fxSamples ?? [],
     warnings: [...failedWarning(built.failed), ...(extras.warnings ?? [])],
@@ -55,6 +62,7 @@ function runTableAdapter(adapter: TableAdapter | null, table: TableData): ParseO
       trades: [],
       deposits: extras.deposits ?? [],
       dividends: extras.dividends ?? [],
+      cashMovements: extras.cashMovements,
       fxFee: extras.fxFee,
       fxSamples: extras.fxSamples ?? [],
       warnings: extras.warnings ?? [],

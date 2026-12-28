@@ -127,8 +127,8 @@ function fmtPct(v: number): string {
 function signClass(v: number): string {
   return v >= 0 ? 'ui-amount--pos' : 'ui-amount--neg'
 }
-function fmtPrice(v: number): string {
-  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, style: 'currency', currency: holding.value?.currency || 'EUR' }).format(v)
+function fmtPrice(v: number, currency?: string): string {
+  return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, style: 'currency', currency: currency || holding.value?.currency || 'EUR' }).format(v)
 }
 function fmtQty(v: number): string {
   return new Intl.NumberFormat('pt-PT', { ...PT_GROUPING, maximumFractionDigits: 6 }).format(v)
@@ -349,7 +349,7 @@ async function confirmDeletePosition() {
               </div>
               <div class="dl-row">
                 <dt>Preço atual</dt>
-                <dd>{{ holding.currentPrice !== null ? fmtPrice(holding.currentPrice) : '—' }}</dd>
+                <dd>{{ holding.currentPrice !== null ? fmtPrice(holding.currentPrice, holding.priceCurrency) : '—' }}</dd>
               </div>
               <div class="dl-row">
                 <dt>Valor de mercado</dt>

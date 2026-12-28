@@ -3,7 +3,10 @@ import { trading212Adapter } from './trading212'
 import { degiroAdapter } from './degiro'
 import { ibkrActivityAdapter, ibkrFlexAdapter } from './ibkr'
 import { revolutAdapter } from './revolut'
-import { tradeRepublicAdapter } from './tradeRepublic'
+import { tradeRepublicAdapter, tradeRepublicExportAdapter } from './tradeRepublic'
+import { scalableAdapter } from './scalable'
+import { etoroAdapter } from './etoro'
+import { saxoAdapter } from './saxo'
 import type { AnyAdapter } from './tableAdapter'
 import type { StatementContext } from './types'
 
@@ -16,6 +19,10 @@ export const ADAPTERS: AnyAdapter[] = [
   ibkrFlexAdapter,
   revolutAdapter,
   tradeRepublicAdapter,
+  tradeRepublicExportAdapter,
+  scalableAdapter,
+  etoroAdapter,
+  saxoAdapter,
 ]
 
 /** Confiança mínima para usar um adaptador dedicado; abaixo disso → genérico (mapeamento de colunas). */

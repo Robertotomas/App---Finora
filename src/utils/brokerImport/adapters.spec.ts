@@ -175,6 +175,42 @@ describe('Trading 212 — depósitos, dividendos e taxa explícita', () => {
   })
 })
 
+describe('Trading 212 — cabeçalho novo "Time (UTC)" (2026)', () => {
+  const H = ['Action', 'Time (UTC)', 'ISIN', 'Ticker', 'Name', 'Notes', 'ID', 'No. of shares', 'Price / share', 'Currency (Price / share)', 'Exchange rate', 'Total', 'Currency (Total)']
+  const ctx = ctxOf([H,
+    ['Deposit', '2026-05-04 08:00:00+00:00', '', '', '', 'Transferência', 'dep-0001', '', '', '', '', '100', 'EUR'],
+    ['Market buy', '2026-05-05 14:30:05+00:00', 'US0378331005', 'AAPL', 'Apple', '', 'EOF900000001', '0.5', '200', 'USD', '1.1', '91', 'EUR'],
+    ['Dividend (Ordinary)', '2026-06-10 00:00:00+00:00', 'US0378331005', 'AAPL', 'Apple', '', '', '0.5', '0.26', 'USD', '', '0.12', 'EUR'],
+  ])
+  it('é reconhecido e não perde depósitos nem dividendos', () => {
+    const r = ready(ctx)
+    expect(r.broker).toBe('trading212')
+    expect(r.trades).toHaveLength(1)
+    expect(r.trades[0]).toMatchObject({ date: '2026-05-05', currency: 'USD', quantity: 0.5 })
+    expect(r.deposits).toEqual([{ date: '2026-05-04', amount: 100, currency: 'EUR', externalId: 't212:dep-0001' }])
+    expect(r.dividends).toHaveLength(1)
+  })
+})
+
+describe('DEGIRO — moeda sem cabeçalho e execuções parciais', () => {
+  const H = ['Date', 'Time', 'Product', 'ISIN', 'Reference exchange', 'Venue', 'Quantity', 'Price', '', 'Local value', '', 'Value EUR', 'Exchange rate', 'AutoFX Fee', 'Total EUR', 'Order ID']
+  const row = (isin: string, qty: string, price: string, ccy: string, id: string) =>
+    ['03-02-2025', '15:45', 'X', isin, 'NDQ', 'XNAS', qty, price, ccy, '', ccy, '', '', '', '', id]
+  const r = ready(ctxOf([H,
+    row('US0378331005', '2', '230,00', 'USD', 'ordem-0002'),
+    row('IE00BK5BQT80', '2', '120,50', 'EUR', 'ordem-0001'),
+    row('IE00BK5BQT80', '3', '120,50', 'EUR', 'ordem-0001'),
+  ]))
+  it('lê a moeda real do preço (USD não entra como EUR)', () => {
+    expect(r.trades.map((t) => t.currency)).toEqual(['USD', 'EUR', 'EUR'])
+    expect(r.trades[0].fxRateToEur).toBeNull()
+  })
+  it('execuções da mesma ordem têm ids distintos; a 1.ª mantém o id de sempre', () => {
+    const ids = r.trades.map((t) => t.externalId.replace(/^imp[0-9a-z]+:/, ''))
+    expect(ids).toEqual(['ordem-0002', 'ordem-0001', 'ordem-0001#2'])
+  })
+})
+
 describe('DEGIRO — extrato de conta (Account.csv)', () => {
   const H = ['Data', 'Hora', 'Data Valor', 'Produto', 'ISIN', 'Descrição', 'T. de câmbio', 'Variação', '', 'Saldo', '', 'ID da Ordem']
   const rows = [

@@ -41,17 +41,28 @@ export function pad(n: number): string {
   return String(n).padStart(2, '0')
 }
 
-export function parseDate(value: unknown): string {
+const MONTHS = ['jan', 'feb|fev', 'mar|mrt|maa', 'apr|avr|abr', 'may|mei|mai|maj', 'jun|juin', 'jul|juil', 'aug|aou|ago', 'sep|set', 'oct|okt|out', 'nov', 'dec|dez|des']
+const monthOf = (name: string) => MONTHS.findIndex((x) => new RegExp(`^(${x})`).test(normalize(name))) + 1
+
+export const isIsoDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s)
+
+/** yyyy-MM-dd; se não reconhecer, devolve o texto (ver `isIsoDate`). `monthFirst` = datas americanas (mm/dd). */
+export function parseDate(value: unknown, monthFirst = false): string {
   if (value instanceof Date) return `${value.getUTCFullYear()}-${pad(value.getUTCMonth() + 1)}-${pad(value.getUTCDate())}`
   const s = String(value ?? '').trim()
   let m = s.match(/(\d{4})-(\d{2})-(\d{2})/)
   if (m) return `${m[1]}-${m[2]}-${m[3]}`
   m = s.match(/^(\d{4})(\d{2})(\d{2})/) // IBKR yyyymmdd
   if (m) return `${m[1]}-${m[2]}-${m[3]}`
-  m = s.match(/(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})/)
+  m = s.match(/^(\d{1,2})[ .-]+([^\d\s.-]{3,})[ .-]+(\d{4})/) // 16-Dec-2024
+  if (m && monthOf(m[2])) return `${m[3]}-${pad(monthOf(m[2]))}-${pad(Number(m[1]))}`
+  m = s.match(/^([^\d\s.-]{3,})\.? (\d{1,2}), (\d{4})/) // May 5, 2020
+  if (m && monthOf(m[1])) return `${m[3]}-${pad(monthOf(m[1]))}-${pad(Number(m[2]))}`
+  m = s.match(/(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4}|\d{2}(?!\d))/)
   if (m) {
-    let d = Number(m[1])
-    let mo = Number(m[2])
+    if (m[3].length === 2) m[3] = `20${m[3]}`
+    let d = Number(m[monthFirst ? 2 : 1])
+    let mo = Number(m[monthFirst ? 1 : 2])
     if (mo > 12 && d <= 12) [d, mo] = [mo, d] // mm/dd → dd/mm
     return `${m[3]}-${pad(mo)}-${pad(d)}`
   }

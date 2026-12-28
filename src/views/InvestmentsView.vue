@@ -1024,7 +1024,7 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
                     </td>
                     <td class="num col-qty">{{ formatQty(h.quantity) }}</td>
                     <td class="num col-price">
-                      <template v-if="h.currentPrice !== null">{{ formatPrice(h.currentPrice, h.currency) }}</template>
+                      <template v-if="h.currentPrice !== null">{{ formatPrice(h.currentPrice, h.priceCurrency || h.currency) }}</template>
                       <span v-else class="muted">—</span>
                     </td>
                     <td class="num">

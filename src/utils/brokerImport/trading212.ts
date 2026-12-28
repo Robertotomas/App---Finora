@@ -1,4 +1,4 @@
-import type { BrokerDeposit, BrokerDividend } from '@/types/investment'
+import type { BrokerCashMovement, BrokerDeposit, BrokerDividend } from '@/types/investment'
 import { compositeKeyer, findCol, headerScore, normalize, parseDate, parseNumber, round6 } from './shared'
 import { aggregateFxFee, explicitFeePercent } from './fxFee'
 import type { TableAdapter, TableExtras } from './tableAdapter'
@@ -38,6 +38,7 @@ export function trading212Extras(table: TableData): TableExtras {
 
   const deposits: BrokerDeposit[] = []
   const dividends: BrokerDividend[] = []
+  const cashMovements: BrokerCashMovement[] = []
   const feeSamples: number[] = []
 
   for (const r of table.rows) {
@@ -56,6 +57,15 @@ export function trading212Extras(table: TableData): TableExtras {
         amount,
         currency: accountCcy,
         externalId: id ? `t212:${id}` : key(`t212:dep:${cell(r, col.time)}:${amount}`),
+      })
+      continue
+    }
+
+    if (action === 'interest on cash' || action === 'lending interest') {
+      if (total == null || total === 0) continue
+      cashMovements.push({
+        date, amount: total, currency: accountCcy, kind: 'interest', description: cell(r, col.action),
+        externalId: id ? `t212:${id}` : key(`t212:int:${cell(r, col.time)}:${total}`),
       })
       continue
     }
@@ -97,7 +107,7 @@ export function trading212Extras(table: TableData): TableExtras {
     }
   }
 
-  return { deposits, dividends, fxFee: aggregateFxFee(feeSamples, 'explicit') }
+  return { deposits, dividends, cashMovements, fxFee: aggregateFxFee(feeSamples, 'explicit') }
 }
 
 export const trading212Adapter: TableAdapter = {
@@ -106,7 +116,7 @@ export const trading212Adapter: TableAdapter = {
   kind: 'table',
   detect(ctx: StatementContext) {
     const h = ctx.table?.headers ?? []
-    const core = headerScore(h, [['action'], ['time'], ['no. of shares'], ['price / share']])
+    const core = headerScore(h, [['action'], ['time', 'time (utc)'], ['no. of shares'], ['price / share']])
     if (core < 1) return core >= 0.75 ? 0.5 : 0
     return headerScore(h, [['currency conversion fee'], ['currency (price / share)'], ['ticker'], ['isin']]) > 0 ? 0.95 : 0.85
   },

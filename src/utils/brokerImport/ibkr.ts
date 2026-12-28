@@ -1,18 +1,83 @@
 import { InvestmentOperation } from '@/types/investment'
-import type { BrokerDeposit, BrokerDividend, BrokerTrade } from '@/types/investment'
-import { applyExchangeSuffix, attachWithholding, compositeKeyer, guessType, headerScore, parseDate, round6 } from './shared'
+import type { BrokerCashMovement, BrokerDeposit, BrokerDividend, BrokerTrade } from '@/types/investment'
+import { applyExchangeSuffix, attachWithholding, compositeKeyer, exactCol, guessType, headerScore, normalize, parseDate, round6 } from './shared'
 import type { TaxLine } from './shared'
-import type { CustomAdapter, TableAdapter } from './tableAdapter'
-import type { NormalizedImport, StatementContext } from './types'
+import type { CustomAdapter, TableAdapter, TableExtras } from './tableAdapter'
+import type { NormalizedImport, StatementContext, TableData } from './types'
 
 /**
  * Interactive Brokers. Dois formatos:
  * - **Flex Query** (CSV plano: ClientAccountID/AssetClass/Symbol/TradeDate/Quantity/TradePrice/IBCommission/
- *   FXRateToBase…): negócios pelo caminho genérico (externalId `{perfil}:{TransactionID}`), sem extras.
+ *   FXRateToBase…): negócios pelo caminho genérico (externalId `{perfil}:{TransactionID}`).
+ *   A secção **Cash Transactions** é outro CSV (Type/Amount/SettleDate…): depósitos, dividendos, juros e taxas.
  * - **Activity Statement** (CSV multi-secção "Trades,Header,…" / "Trades,Data,…"): parser próprio —
  *   negócios (só ações/ETFs), depósitos/levantamentos, dividendos e retenções na fonte.
  * A IBKR cobra a conversão de moeda em negócios Forex à parte → sem deteção de taxa.
  */
+
+/** CSV Flex da secção "Cash Transactions" (sem quantidades nem preços). */
+export function isFlexCash(table: TableData): boolean {
+  const h = table.headers
+  return headerScore(h, [['type'], ['amount'], ['currencyprimary'], ['description']]) === 1
+    && headerScore(h, [['settledate', 'datetime', 'reportdate']]) === 1
+    && exactCol(h, ['tradeprice', 'quantity']) < 0
+}
+
+/** Classes de ação: "BRK B" → "BRK-B" (formato do Yahoo). */
+const dashed = (s: string) => s.trim().replace(/\s+/g, '-')
+
+/** Só ações/ETFs e um nível de detalhe: conversões de moeda e linhas-resumo não são negócios. */
+function prepareFlex(table: TableData): TableData {
+  const asset = exactCol(table.headers, ['assetclass'])
+  const level = exactCol(table.headers, ['levelofdetail'])
+  const symbol = exactCol(table.headers, ['symbol'])
+  const at = (r: string[], i: number) => (i >= 0 ? normalize(r[i] ?? '') : '')
+  const hasExecutions = table.rows.some((r) => at(r, level) === 'execution')
+  const rows = table.rows.filter((r) =>
+    ['', 'stk', 'fund'].includes(at(r, asset)) && (!hasExecutions || at(r, level) === 'execution'))
+    .map((r) => r.map((c, i) => (i === symbol ? dashed(c) : c)))
+  return { headers: table.headers, rows }
+}
+
+export function ibkrFlexCashExtras(table: TableData): TableExtras {
+  const c = (...names: string[]) => exactCol(table.headers, names)
+  const col = { type: c('type'), amount: c('amount'), ccy: c('currencyprimary'), desc: c('description'), symbol: c('symbol'), date: c('settledate', 'datetime', 'reportdate'), id: c('transactionid'), level: c('levelofdetail') }
+  const cell = (r: string[], i: number) => (i >= 0 ? String(r[i] ?? '').trim() : '')
+  const hasDetail = table.rows.some((r) => normalize(cell(r, col.level)) === 'detail')
+  const key = compositeKeyer()
+  const deposits: BrokerDeposit[] = []
+  const dividends: BrokerDividend[] = []
+  const taxes: TaxLine[] = []
+  const cashMovements: BrokerCashMovement[] = []
+  for (const r of table.rows) {
+    if (hasDetail && normalize(cell(r, col.level)) !== 'detail') continue // resumo = as mesmas linhas somadas
+    const type = normalize(cell(r, col.type))
+    const amount = usNumber(cell(r, col.amount))
+    if (!type || amount == null || amount === 0) continue
+    const date = parseDate(cell(r, col.date))
+    const currency = (cell(r, col.ccy) || 'EUR').toUpperCase().slice(0, 3)
+    const desc = cell(r, col.desc)
+    const symbol = dashed(cell(r, col.symbol) || (desc.match(/^\s*([^(]+?)\s*\(/)?.[1] ?? ''))
+    const isDividend = /dividend/.test(type)
+    // Chaves iguais às do Activity Statement: importar os dois ficheiros não duplica.
+    if (type.startsWith('deposits')) {
+      deposits.push({ date, amount, currency, externalId: key(`ibkr:dep:${date}:${amount}`) })
+    } else if (isDividend && symbol && amount > 0) {
+      const same = dividends.find((x) => x.providerSymbol === symbol && x.date === date)
+      if (same) same.amountGross = round6(same.amountGross + amount)
+      else dividends.push({ providerSymbol: symbol, date, amountGross: amount, withholdingTax: 0, currency, externalId: key(`ibkr:div:${date}:${symbol}:${amount}`) })
+    } else if (type === 'withholding tax' && symbol && amount < 0) {
+      taxes.push({ symbol, date, amount: -amount })
+    } else {
+      cashMovements.push({
+        date, amount, currency, description: desc || cell(r, col.type),
+        kind: /interest/.test(type) ? 'interest' : /fee|commission|tax/.test(type) ? 'fee' : 'other',
+        externalId: `ibkr:cash:${cell(r, col.id) || key(`${date}:${type}:${amount}`)}`,
+      })
+    }
+  }
+  return { deposits, dividends: attachWithholding(dividends, taxes), cashMovements }
+}
 
 export const ibkrFlexAdapter: TableAdapter = {
   id: 'ibkr',
@@ -20,11 +85,15 @@ export const ibkrFlexAdapter: TableAdapter = {
   kind: 'table',
   detect(ctx: StatementContext) {
     const h = ctx.table?.headers ?? []
+    if (ctx.table && isFlexCash(ctx.table)) return 0.9
     const specific = headerScore(h, [['clientaccountid'], ['tradeprice'], ['ibcommission'], ['fxratetobase'], ['assetclass'], ['ibexecid'], ['currencyprimary']])
     if (specific * 7 >= 2) return 0.9
     return specific > 0 ? 0.4 : 0
   },
-  extras: () => ({}),
+  noTrades: isFlexCash,
+  extendedExchanges: true,
+  prepare: prepareFlex,
+  extras: (table) => (isFlexCash(table) ? ibkrFlexCashExtras(table) : {}),
 }
 
 /** Números da IBKR: formato US com separador de milhares ("1,000.50"). */

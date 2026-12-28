@@ -1,6 +1,6 @@
 import { InvestmentOperation } from '@/types/investment'
 import type { BrokerTrade } from '@/types/investment'
-import { normalize, parseNumber, parseDate, guessType, applyExchangeSuffix } from './shared'
+import { normalize, parseNumber, parseDate, isIsoDate, guessType, applyExchangeSuffix } from './shared'
 import type { NormalizedImport, TableData } from './types'
 
 export { parseNumber, parseDate } from './shared'
@@ -59,8 +59,8 @@ const SYNONYMS: Record<FieldKey, string[]> = {
 
 // Correspondência por raiz (sem \b) para apanhar palavras compostas (aankoop, verkoop, kaufen…).
 // IMPORTANTE: testar SELL primeiro — "verkoop"/"verkauf" contêm a raiz de compra (koop/kauf).
-const BUY_RE = /(buy|bought|compra|comprar|kauf|aankoop|koop|kopen|achat|acquist|acquir|\bkop)/i
-const SELL_RE = /(sell|sold|sale|venda|vender|verkauf|verkoop|verkopen|vente|vendit|salj|\bsale)/i
+export const BUY_RE = /(buy|bought|compra|comprar|kauf|aankoop|koop|kopen|achat|acquist|acquir|\bkop)/i
+export const SELL_RE = /(sell|sold|sale|venda|vender|verkauf|verkoop|verkopen|vente|vendit|salj|\bsale)/i
 
 // Termos de movimentos que NÃO são compras/vendas (ignorados).
 const NON_TRADE_RE = /(dividend|deposit|withdraw|interest|fee|tax|transfer|cash|topup|top up|funding|reward|conversion|juro|imposto|deposito|levantamento)/i
@@ -78,6 +78,7 @@ export function autoMap(headers: string[]): ColumnMapping {
     for (let i = 0; i < norm.length; i++) {
       if (used.has(i) || !norm[i]) continue
       const h = norm[i]
+      if ((field.key === 'exchange' || field.key === 'currency') && /\brate\b/.test(h)) continue // "Exchange/Currency rate" é câmbio, não a bolsa nem a moeda
       for (const syn of syns) {
         let score = 0
         if (h === syn) score = 100
@@ -91,6 +92,19 @@ export function autoMap(headers: string[]): ColumnMapping {
     if (best >= 0) { mapping[field.key] = best; used.add(best) }
   }
   return mapping
+}
+
+/** Datas americanas (mm/dd/aaaa): só se alguma linha o provar (2.º número > 12) e nenhuma o contrariar. */
+function isMonthFirst(dates: string[]): boolean {
+  const parts = dates.map((d) => d.match(/^(\d{1,2})\/(\d{1,2})\/\d{2,4}/)).filter((m): m is RegExpMatchArray => m !== null)
+  return parts.some((m) => Number(m[2]) > 12) && !parts.some((m) => Number(m[1]) > 12)
+}
+
+/** Moeda escrita junto do preço ("£110.79", "89,162.28 SEK"), quando o ficheiro não tem coluna de moeda. */
+function currencyInPrice(price: string): string {
+  const symbol = price.match(/US\$|[€£$]/)?.[0]
+  if (symbol) return symbol === '€' ? 'EUR' : symbol === '£' ? 'GBP' : 'USD'
+  return price.match(/\b[A-Z]{3}\b/)?.[0] ?? ''
 }
 
 export interface SideInfo {
@@ -117,7 +131,7 @@ export interface BuildResult {
 }
 
 /** Constrói as transações a partir das linhas + mapeamento. profileKey namespaceia o externalId/dedup. */
-export function buildTrades(rows: string[][], mapping: ColumnMapping, profileKey: string): BuildResult {
+export function buildTrades(rows: string[][], mapping: ColumnMapping, profileKey: string, extendedExchanges = false): BuildResult {
   const side = detectSideMode(rows, mapping)
   const items: BrokerTrade[] = []
   let skippedNonTrade = 0
@@ -125,9 +139,13 @@ export function buildTrades(rows: string[][], mapping: ColumnMapping, profileKey
 
   const cell = (r: string[], k: FieldKey): string => (mapping[k] != null ? String(r[mapping[k] as number] ?? '').trim() : '')
 
+  const monthFirst = isMonthFirst(rows.map((r) => cell(r, 'date')))
+
   for (const r of rows) {
     const ticker = cell(r, 'ticker').toUpperCase()
-    const isin = cell(r, 'isin').toUpperCase()
+    // InvestEngine: "Vanguard FTSE All-World / ISIN IE00BK5BQT80" na mesma célula.
+    const rawIsin = cell(r, 'isin').toUpperCase()
+    const isin = rawIsin.match(/\b[A-Z]{2}[A-Z0-9]{9}\d\b/)?.[0] ?? rawIsin
     const symbolBase = ticker || isin
     if (!symbolBase) { continue }
 
@@ -164,10 +182,16 @@ export function buildTrades(rows: string[][], mapping: ColumnMapping, profileKey
     if (!(quantity > 0) || !(price >= 0)) { failed++; continue }
 
     const exchange = cell(r, 'exchange')
-    const providerSymbol = ticker ? applyExchangeSuffix(ticker, exchange) : isin
-    const currency = (cell(r, 'currency') || 'EUR').toUpperCase().slice(0, 3)
+    // "GBp" = pence, não libras: segue como GBX e o servidor converte (÷ 100).
+    const rawCurrency = cell(r, 'currency') || currencyInPrice(cell(r, 'price'))
+    const currency = rawCurrency === 'GBp' ? 'GBX' : (rawCurrency || 'EUR').toUpperCase().slice(0, 3)
+    let providerSymbol = ticker ? applyExchangeSuffix(ticker, exchange, extendedExchanges) : isin
+    // Preço em pence só existe em Londres (a Trading 212 não indica a bolsa).
+    if (currency === 'GBX' && ticker && !providerSymbol.includes('.')) providerSymbol += '.L'
     const name = cell(r, 'name') || symbolBase
-    const date = parseDate(cell(r, 'date'))
+    const date = parseDate(cell(r, 'date'), monthFirst)
+    // Sem data certa não se importa: o servidor assumiria o dia de hoje.
+    if (!isIsoDate(date)) { failed++; continue }
     const id = cell(r, 'id')
 
     const externalId = id

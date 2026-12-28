@@ -2,6 +2,7 @@ import type { BrokerDeposit, BrokerDividend } from '@/types/investment'
 import { attachWithholding, compositeKeyer, exactCol, headerScore, normalize, parseDate, parseNumber, round6 } from './shared'
 import type { TaxLine } from './shared'
 import { aggregateFxFee, explicitFeePercent } from './fxFee'
+import type { ColumnMapping } from './generic'
 import type { TableAdapter, TableExtras } from './tableAdapter'
 import type { StatementContext, TableData } from './types'
 
@@ -62,9 +63,19 @@ function transactionExtras(table: TableData): TableExtras {
   return { fxFee: aggregateFxFee(samples, 'explicit') }
 }
 
+/** A moeda do preço vem na coluna SEM cabeçalho a seguir a ele; sem isto, um preço em USD entrava como EUR. */
+function refineMapping(table: TableData, mapping: ColumnMapping): ColumnMapping {
+  if (mapping.currency != null || mapping.price == null) return mapping
+  const next = mapping.price + 1
+  if (normalize(table.headers[next] ?? '') !== '') return mapping
+  const hasCcy = table.rows.some((r) => CCY.test(String(r[next] ?? '').trim().toUpperCase()))
+  return hasCcy ? { ...mapping, currency: next } : mapping
+}
+
 const DIV_TAX_RE = /(imposto sobre dividendo|dividend tax|dividendbelasting|dividendensteuer|retencao)/
 const DIV_RE = /^(dividendo|dividend|dividende)\b/
-const RESERVE_RE = /(reserv|cash sweep|conta de caixa|cash account|geldmarkt|money market)/
+// Inclui as conversões de moeda ("Levantamento de divisa", "FX Debit"): não são dinheiro que entra ou sai.
+const RESERVE_RE = /(divisa|valuta|wahrung|\bfx\b|currency|reserv|cash sweep|conta de caixa|cash account|geldmarkt|money market)/
 const DEPOSIT_RE = /(deposito|deposit|storting|einzahlung)/
 const WITHDRAW_RE = /(levantamento|withdrawal|terugstorting|auszahlung)/
 
@@ -111,7 +122,9 @@ function accountExtras(table: TableData): TableExtras {
     }
     if (RESERVE_RE.test(desc)) continue
     if (DEPOSIT_RE.test(desc) || WITHDRAW_RE.test(desc)) {
-      const signed = WITHDRAW_RE.test(desc) ? -Math.abs(amount) : Math.abs(amount)
+      // "Processed Flatex Withdrawal" (+) é a contrapartida interna do levantamento (−): contar só o real.
+      if (WITHDRAW_RE.test(desc) ? amount > 0 : amount < 0) continue
+      const signed = amount
       deposits.push({
         date,
         amount: round6(signed),
@@ -130,11 +143,14 @@ export const degiroAdapter: TableAdapter = {
   kind: 'table',
   detect(ctx: StatementContext) {
     const h = ctx.table?.headers ?? []
-    const tx = headerScore(h, TX_GROUPS)
+    // O "Valor local" é obrigatório: sem ele, a Freetrade (ISIN/Venue/Quantity/Order ID) passava por DEGIRO.
+    const tx = headerScore(h, [TX_GROUPS[2]]) ? headerScore(h, TX_GROUPS) : 0
     const acc = headerScore(h, ACCOUNT_GROUPS)
     const best = Math.max(tx, acc)
     return best >= 0.8 ? 0.9 : best >= 0.6 ? 0.5 : 0
   },
   noTrades: isDegiroAccount,
+  refineMapping,
+  repeatedIds: true,
   extras: (table) => (isDegiroAccount(table) ? accountExtras(table) : transactionExtras(table)),
 }

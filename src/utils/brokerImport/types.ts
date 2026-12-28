@@ -1,7 +1,7 @@
 import type { BrokerTrade, BrokerDeposit, BrokerDividend, BrokerCashMovement, InvestmentOperation } from '@/types/investment'
 
 /** Corretoras com adaptador dedicado ('generic' = mapeamento de colunas). */
-export type BrokerId = 'xtb' | 'trading212' | 'degiro' | 'ibkr' | 'revolut' | 'tradeRepublic' | 'generic'
+export type BrokerId = 'xtb' | 'trading212' | 'degiro' | 'ibkr' | 'revolut' | 'tradeRepublic' | 'scalable' | 'etoro' | 'saxo' | 'generic'
 
 /** Estimativa da taxa de conversão de moeda da corretora (%). */
 export interface FxFeeEstimate {
@@ -34,7 +34,7 @@ export interface NormalizedImport {
   trades: BrokerTrade[]
   deposits: BrokerDeposit[]
   dividends: BrokerDividend[]
-  /** Outros movimentos de caixa (juros, taxas, spinoffs) — só para os Fundos livres. Só a XTB por agora. */
+  /** Outros movimentos de caixa (juros, taxas, spinoffs) — só para os Fundos livres. */
   cashMovements?: BrokerCashMovement[]
   /** Taxa explícita (calculada no cliente a partir do extrato). */
   fxFee?: FxFeeEstimate

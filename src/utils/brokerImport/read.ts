@@ -1,4 +1,5 @@
 import type { StatementContext, TableData } from './types'
+import { parseNumber } from './shared'
 
 /** Leitura de ficheiro (CSV/Excel) → contexto de deteção (SheetJS, carregado on-demand). */
 
@@ -16,13 +17,13 @@ export function xtbNewToLegacyRows(rows: unknown[][]): unknown[][] | null {
   const norm = (c: unknown) => String(c ?? '').trim().toLowerCase()
   const headerIdx = rows.findIndex((r) => {
     const cells = r.map(norm)
-    return cells.includes('type') && cells.includes('id') && cells.includes('ticker') && cells.includes('amount')
+    return cells.includes('type') && cells.includes('id') && (cells.includes('ticker') || cells.includes('symbol')) && cells.includes('amount') && cells.includes('comment')
   })
   if (headerIdx < 0) return null
   const header = rows[headerIdx].map(norm)
   const col = (name: string) => header.indexOf(name)
   const iId = col('id'), iType = col('type'), iTime = col('time'), iComment = col('comment')
-  const iTicker = col('ticker'), iAmount = col('amount'), iInstrument = col('instrument'), iCategory = col('category')
+  const iTicker = Math.max(col('ticker'), col('symbol')), iAmount = col('amount'), iInstrument = col('instrument'), iCategory = col('category')
   const out: unknown[][] = [['ID', 'Type', 'Time', 'Comment', 'Symbol', 'Amount', 'Instrument', 'Category']]
   for (const r of rows.slice(headerIdx + 1)) {
     const id = r[iId]
@@ -33,7 +34,7 @@ export function xtbNewToLegacyRows(rows: unknown[][]): unknown[][] | null {
       iTime >= 0 ? r[iTime] : null,
       iComment >= 0 ? r[iComment] : null,
       r[iTicker],
-      r[iAmount],
+      typeof r[iAmount] === 'string' ? parseNumber(r[iAmount]) : r[iAmount], // CSV: "-50,25"
       iInstrument >= 0 ? r[iInstrument] : null,
       iCategory >= 0 ? r[iCategory] : null,
     ])
@@ -95,11 +96,15 @@ export async function readStatement(file: File): Promise<StatementContext> {
   }
 
   // Escolhe a folha com mais linhas (mais provável de ser a de transações).
+  // Exceção: a eToro traz várias folhas e os movimentos estão sempre em "Account Activity".
+  const activity = sheetNames.find((n) => /^account activity$/i.test(n.trim()))
   let bestAoa: unknown[][] = []
-  for (const name of sheetNames) {
+  for (const name of activity ? [activity] : sheetNames) {
     const aoa = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[name], { header: 1, raw: true, defval: '' })
     if (aoa.length > bestAoa.length) bestAoa = aoa
   }
   const rawRows = bestAoa.map((r) => (r as unknown[]).map(cellToStr))
+  // XTB em CSV: não há nome de folha, reconhece-se pelo cabeçalho (ID/Type/Comment/Symbol/Amount).
+  if (!xtbRows && isCsv) xtbRows = xtbNewToLegacyRows(rawRows)
   return { fileName: file.name, sheetNames, xtbRows, rawRows, table: tableFromRows(rawRows) }
 }
