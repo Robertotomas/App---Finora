@@ -35,3 +35,12 @@ export function explicitFeePercent(fee: number | null, gross: number | null): nu
   if (fee == null || gross == null || !Number.isFinite(fee) || !Number.isFinite(gross) || gross === 0) return null
   return (Math.abs(fee) / Math.abs(gross)) * 100
 }
+
+/**
+ * Vale a pena propor a taxa detetada? A estimada compara com o câmbio diário do BCE, por isso uma
+ * diferença até 0,05 é ruído (ex.: XTB 0,50% → 0,55%) e não se pergunta nada; a explícita é exata.
+ */
+export function shouldSuggestFee(detected: FxFeeEstimate, currentPercent: number): boolean {
+  const tolerance = detected.source === 'inferred' ? FX_FEE_RULES.step : 0
+  return Math.abs(detected.percent - currentPercent) > tolerance + 0.005
+}
