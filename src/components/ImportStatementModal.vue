@@ -4,12 +4,14 @@ import { ref, computed } from 'vue'
 import BaseModal from './BaseModal.vue'
 import BaseSelect from './BaseSelect.vue'
 import UiButton from './ui/UiButton.vue'
+import BrandLogo from './BrandLogo.vue'
 import { investmentsApi } from '@/api/investments'
 import { useInvestmentsStore } from '@/stores/investments'
 import { useToast } from '@/composables/useToast'
 import {
-  parseStatement, importWithMapping, detectSideMode, saveMapping, isMappingValid, FIELD_DEFS,
+  parseStatement, importWithMapping, detectSideMode, saveMapping, shouldSuggestFee, isMappingValid, FIELD_DEFS,
 } from '@/utils/brokerImport'
+import { EXPORT_GUIDES } from '@/utils/brokerImport/exportGuides'
 import type { ColumnMapping, FieldKey, NormalizedImport, TableAdapter, TableData, FxFeeEstimate } from '@/utils/brokerImport'
 import type { InvestmentImportResult } from '@/types/investment'
 
@@ -39,6 +41,12 @@ const mappingLabel = ref('')
 // Taxa de conversão: definição atual do agregado + checkbox "Usar X%" (só aplicada ao importar).
 const currentFee = ref<number | null>(null)
 const applyFee = ref(false)
+
+// Guia "Como obter o ficheiro?" por corretora.
+const guideId = ref('')
+const guideOptions = EXPORT_GUIDES.map((g) => ({ value: g.id, label: g.label }))
+const guide = computed(() => EXPORT_GUIDES.find((g) => g.id === guideId.value) ?? null)
+const guideDomain = (id: string | number) => EXPORT_GUIDES.find((g) => g.id === id)?.domain
 
 const fields = FIELD_DEFS
 const headers = computed(() => table.value?.headers ?? [])
@@ -237,7 +245,7 @@ const detectedFee = computed<FxFeeEstimate | null>(() => {
   return inferred ? { percent: Number(inferred.percent), source: inferred.source, sampleSize: inferred.sampleSize } : null
 })
 const showFeeNotice = computed(
-  () => !!detectedFee.value && currentFee.value != null && Math.abs(detectedFee.value.percent - currentFee.value) >= 0.01,
+  () => !!detectedFee.value && currentFee.value != null && shouldSuggestFee(detectedFee.value, currentFee.value),
 )
 function fmtPct(v: number): string {
   return new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + '%'
@@ -286,6 +294,21 @@ function fmtDate(iso: string): string {
 
         <p v-if="error" class="imp-error">{{ error }}</p>
 
+        <section class="imp-guide" aria-labelledby="imp-guide-title">
+          <h3 id="imp-guide-title" class="imp-guide-title">Como obter o ficheiro?</h3>
+          <BaseSelect v-model="guideId" :options="guideOptions" placeholder="Escolha a sua corretora">
+            <template #icon="{ option }">
+              <BrandLogo :domain="guideDomain(option.value) || null" :size="20" />
+            </template>
+          </BaseSelect>
+          <template v-if="guide">
+            <ol class="imp-guide-steps">
+              <li v-for="s in guide.steps" :key="s">{{ s }}</li>
+            </ol>
+            <p v-if="guide.note" class="imp-guide-note">{{ guide.note }}</p>
+            <p class="imp-note">Os nomes dos menus podem variar com o idioma e a versão da corretora.</p>
+          </template>
+        </section>
       </template>
 
       <!-- Passo 2: mapeamento de colunas (genérico) -->
@@ -359,7 +382,10 @@ function fmtDate(iso: string): string {
         </p>
         <p v-for="(w, i) in warnings" :key="'w' + i" class="imp-note">{{ w }}</p>
 
-        <div v-if="detectedFee && currentFee != null" class="imp-fee">
+        <p v-if="detectedFee && currentFee != null && !showFeeNotice" class="imp-note">
+          A sua taxa de conversão atual ({{ fmtPct(currentFee) }}) está de acordo com o extrato.
+        </p>
+        <div v-else-if="detectedFee && currentFee != null" class="imp-fee">
           <p class="imp-fee-title">
             Taxa de conversão {{ detectedFee.source === 'explicit' ? 'indicada no extrato' : 'estimada' }}:
             <strong>{{ fmtPct(detectedFee.percent) }}</strong>
@@ -374,10 +400,6 @@ function fmtDate(iso: string): string {
               Pode diferir ligeiramente da taxa oficial da corretora — confirme no site da corretora.
             </template>
           </p>
-          <p v-if="!showFeeNotice" class="imp-fee-text">
-            É igual à taxa que já está definida — não é preciso alterar nada.
-          </p>
-          <template v-else>
           <label class="checkbox-row imp-fee-check">
             <input v-model="applyFee" type="checkbox" />
             Usar {{ fmtPct(detectedFee.percent) }} como taxa de conversão
@@ -386,7 +408,6 @@ function fmtDate(iso: string): string {
             Se não marcar, mantém-se a taxa atual de <strong>{{ fmtPct(currentFee) }}</strong>{{ currentFee === 0 ? ' (sem taxa)' : '' }}.
             Pode alterá-la a qualquer momento em Investimentos, no menu "⋯" → "Taxa de conversão da corretora".
           </p>
-          </template>
         </div>
         <p v-if="preview.depositsImported > 0" class="imp-note">
           + {{ preview.depositsImported }} {{ preview.depositsImported === 1 ? 'depósito' : 'depósitos' }} para a métrica de depósitos.
@@ -492,6 +513,42 @@ function fmtDate(iso: string): string {
 .imp-drop .imp-drop-sub {
   font-size: var(--text-xs);
   color: var(--color-text-muted);
+}
+
+/* Guia de exportação */
+.imp-guide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.imp-guide-title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-strong);
+}
+.imp-guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text);
+}
+.imp-guide-steps li::marker {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+}
+.imp-guide-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
 }
 
 /* Mapeamento */

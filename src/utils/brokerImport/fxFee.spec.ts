@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { aggregateFxFee, explicitFeePercent, median, roundToStep } from './fxFee'
+import { aggregateFxFee, explicitFeePercent, median, roundToStep, shouldSuggestFee } from './fxFee'
 
 describe('aggregateFxFee', () => {
   it('mediana, arredondada a 0,05', () => {
@@ -25,5 +25,19 @@ describe('helpers', () => {
     expect(explicitFeePercent(-0.15, 100)).toBeCloseTo(0.15)
     expect(explicitFeePercent(null, 100)).toBeNull()
     expect(explicitFeePercent(1, 0)).toBeNull()
+  })
+})
+
+describe('shouldSuggestFee', () => {
+  const fee = (percent: number, source: 'explicit' | 'inferred') => ({ percent, source, sampleSize: 71 })
+  it('estimada: até 0,05 de diferença não se pergunta nada', () => {
+    expect(shouldSuggestFee(fee(0.55, 'inferred'), 0.5)).toBe(false)
+    expect(shouldSuggestFee(fee(0.45, 'inferred'), 0.5)).toBe(false)
+    expect(shouldSuggestFee(fee(0.6, 'inferred'), 0.5)).toBe(true)
+    expect(shouldSuggestFee(fee(0.5, 'inferred'), 0)).toBe(true)
+  })
+  it('indicada no extrato: qualquer diferença conta', () => {
+    expect(shouldSuggestFee(fee(0.15, 'explicit'), 0.1)).toBe(true)
+    expect(shouldSuggestFee(fee(0.15, 'explicit'), 0.15)).toBe(false)
   })
 })
