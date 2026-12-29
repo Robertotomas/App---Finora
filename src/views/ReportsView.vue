@@ -10,6 +10,7 @@ import BaseSelect from '@/components/BaseSelect.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 import { zipSync } from 'fflate'
 import { useToast } from '@/composables/useToast'
 
@@ -278,8 +279,7 @@ function onKeydown(e: KeyboardEvent) {
 onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
   try {
-    await householdStore.fetchHousehold()
-    await subscriptionStore.fetchSubscription()
+    await Promise.all([householdStore.fetchHousehold(), subscriptionStore.fetchSubscription()])
   } catch {
     /* store handles */
   }
@@ -296,7 +296,10 @@ onUnmounted(() => {
 <template>
   <div class="reports-page">
     <!-- A carregar agregado + subscrição -->
-    <PageSkeleton v-if="!pageReady" variant="table" :rows="5" />
+    <template v-if="!pageReady">
+      <PageHeader :title="tr('Relatórios')" />
+      <PageSkeleton variant="table" :toolbar="false" :rows="5" />
+    </template>
 
     <!-- Sem agregado -->
     <EmptyState
@@ -328,7 +331,7 @@ onUnmounted(() => {
       <div v-else class="ui-stack">
         <div v-if="error" class="inline-error" role="alert">{{ error }}</div>
 
-        <PageSkeleton v-if="loading" variant="table" :rows="5" />
+        <PageSkeleton v-if="loading" variant="table" :toolbar="false" :rows="5" />
 
         <EmptyState
           v-else-if="items.length === 0"
@@ -487,8 +490,8 @@ onUnmounted(() => {
           </div>
           <div class="pdf-preview-body">
             <div v-if="previewLoading" class="preview-inline-loading" role="status">
-              <span class="spinner" aria-hidden="true" />
-              <p>{{ tr('A carregar PDF…') }}</p>
+              <span class="sr-only">{{ tr('A carregar PDF…') }}</span>
+              <UiSkeleton height="100%" radius="var(--radius-md)" />
             </div>
             <iframe
               v-else-if="previewUrl"
@@ -707,15 +710,10 @@ onUnmounted(() => {
 .preview-inline-loading {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
   height: 100%;
   min-height: 280px;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  padding: var(--space-4);
 }
-.preview-inline-loading p { margin: 0; }
 
 /* ── A gerar ── */
 .generating-overlay {

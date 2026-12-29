@@ -375,7 +375,7 @@ async function handleDeleteValuation() {
         :title="tr('Avaliações')"
         :subtitle="`${rows.length} ${rows.length === 1 ? tr('avaliação') : tr('avaliações')}`"
       >
-        <div class="ui-table-wrap">
+        <div v-scroll-focus class="ui-table-wrap">
           <table class="ui-table valuations-table">
             <thead>
               <tr>

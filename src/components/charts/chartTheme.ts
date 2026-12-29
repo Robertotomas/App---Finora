@@ -39,16 +39,16 @@ export function chartColors() {
     income: cssVar('--color-income', dark ? '#4ade80' : '#15803d'),
     expense: cssVar('--color-expense', dark ? '#f87171' : '#dc2626'),
     cost: dark ? '#fbbf24' : '#d97706', // linha de custo/investido (tracejada)
-    reference: cssVar('--color-border-strong', dark ? '#3a3a3a' : '#d1d5db'), // linha de referência neutra (hero)
+    reference: cssVar('--color-border-strong', dark ? '#4a4d54' : '#d1d5db'), // linha de referência neutra (hero)
     transfer: cssVar('--color-transfer', dark ? '#60a5fa' : '#2563eb'),
-    grid: cssVar('--color-border-subtle', dark ? '#222222' : '#eef0f3'),
-    axis: cssVar('--color-text-subtle', dark ? '#737373' : '#94a3b8'),
+    grid: cssVar('--color-border-subtle', dark ? '#2e3035' : '#eef0f3'),
+    axis: cssVar('--color-text-subtle', dark ? '#9c9ea4' : '#94a3b8'),
     text: cssVar('--color-text', dark ? '#ededed' : '#1e293b'),
     textMuted: cssVar('--color-text-muted', dark ? '#a3a3a3' : '#64748b'),
     textStrong: cssVar('--color-text-strong', dark ? '#fafafa' : '#0f172a'),
-    surface: cssVar('--color-surface', dark ? '#161616' : '#ffffff'),
-    border: cssVar('--color-border', dark ? '#2a2a2a' : '#e5e7eb'),
-    track: cssVar('--color-surface-muted', dark ? '#222222' : '#f1f5f9'),
+    surface: cssVar('--color-surface', dark ? '#222327' : '#ffffff'),
+    border: cssVar('--color-border', dark ? '#383a40' : '#e5e7eb'),
+    track: cssVar('--color-surface-muted', dark ? '#2c2e33' : '#f1f5f9'),
     crosshair: dark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.14)',
   }
 }

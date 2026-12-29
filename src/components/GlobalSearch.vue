@@ -350,7 +350,7 @@ onUnmounted(() => document.removeEventListener('keydown', onGlobalKey))
 .gs-input:focus {
   background: var(--color-surface);
   border-color: var(--color-primary-text);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring-input);
 }
 
 .gs-kbd {

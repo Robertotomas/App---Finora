@@ -14,6 +14,7 @@ import { LOCALE, tr } from '@/i18n'
  */
 import { computed, onBeforeUnmount, ref } from 'vue'
 import AssetsChart from './AssetsChart.vue'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 import type { AssetChartPoint } from './AssetsChart.vue'
 import { formatCurrency, formatPct } from './chartTheme'
 import { indexOfDate, periodChange, returnPct } from './heroSeries'
@@ -216,7 +217,8 @@ const totalNote = computed(() => {
           </div>
 
           <div class="vh-value">{{ bigValue }}</div>
-          <div v-if="change" class="vh-change">
+          <UiSkeleton v-if="loading" width="180px" height="14px" class="vh-change-skel" />
+          <div v-else-if="change" class="vh-change">
             <span v-if="hideValues" class="vh-change-amt vh-muted">•••••</span>
             <span v-else class="vh-change-amt" :class="change.abs < 0 ? 'neg' : 'pos'">
               {{ signed(change.abs, money) }}<template v-if="change.pct !== null"> ({{ signed(change.pct, pct) }})</template>
@@ -231,7 +233,7 @@ const totalNote = computed(() => {
     </div>
 
     <div class="vh-chart">
-      <div v-if="loading" class="vh-chart-state"><div class="vh-spinner" :aria-label="tr('A carregar')"></div></div>
+      <div v-if="loading" class="vh-chart-state" role="status" :aria-label="tr('A carregar')"><UiSkeleton height="100%" radius="var(--radius-md)" /></div>
       <AssetsChart
         v-else-if="hasChart"
         variant="hero"
@@ -443,18 +445,8 @@ const totalNote = computed(() => {
 .vh-empty {
   padding: 0 var(--vh-pad);
 }
-.vh-spinner {
-  width: 28px;
-  height: 28px;
-  border: 3px solid var(--color-border);
-  border-top-color: var(--color-primary);
-  border-radius: 50%;
-  animation: vh-spin 0.8s linear infinite;
-}
-@keyframes vh-spin {
-  to {
-    transform: rotate(360deg);
-  }
+.vh-change-skel {
+  margin: 3px 0;
 }
 
 /* ── Rodapé ── */

@@ -10,6 +10,7 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import ActionMenu, { type ActionMenuItem } from '@/components/ui/ActionMenu.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue'
 import ProgressMeter from '@/components/planning/ProgressMeter.vue'
@@ -19,7 +20,9 @@ const householdStore = useHouseholdStore()
 const householdId = computed(() => householdStore.household?.id)
 const toast = useToast()
 
-const progressLoading = ref(false)
+const progressLoading = ref(true)
+/** Agregado e planos carregados; antes disso não se sabe se já existe plano para o mês. */
+const ready = ref(false)
 const progressError = ref<string | null>(null)
 const progressData = ref<{ monthlyIncome: number; monthlyExpenses: number } | null>(null)
 
@@ -211,8 +214,10 @@ const balanceReal = computed(() => {
   return progressData.value.monthlyIncome - progressData.value.monthlyExpenses
 })
 
+let progressSeq = 0
 async function fetchProgressData() {
   if (!householdStore.household) return
+  const seq = ++progressSeq
   progressLoading.value = true
   progressError.value = null
   try {
@@ -221,6 +226,7 @@ async function fetchProgressData() {
       month: selectedMonth.value,
       trendMonths: 1,
     })
+    if (seq !== progressSeq) return // o utilizador já mudou de mês
     const res = data as unknown as Record<string, unknown>
     const get = (k: string) => res[k] ?? res[k.charAt(0).toUpperCase() + k.slice(1)]
     progressData.value = {
@@ -228,6 +234,7 @@ async function fetchProgressData() {
       monthlyExpenses: Number(get('monthlyExpenses')) || 0,
     }
   } catch (e: unknown) {
+    if (seq !== progressSeq) return
     const err = e as { response?: { status: number; data?: { message?: string } }; message?: string }
     if (err.response?.status === 404) {
       progressError.value = tr('Não encontrámos o seu agregado.')
@@ -239,7 +246,7 @@ async function fetchProgressData() {
       progressError.value = tr('Não foi possível carregar os valores reais deste mês.')
     }
   } finally {
-    progressLoading.value = false
+    if (seq === progressSeq) progressLoading.value = false
   }
 }
 
@@ -260,11 +267,12 @@ watch(showProgressSection, (visible) => {
 }, { immediate: true })
 
 onMounted(async () => {
+  await Promise.allSettled([householdStore.fetchHousehold(), budget.reload()])
   if (hasBudget.value) {
     inputIncome.value = currentBudget.value.expectedIncome
     inputExpenses.value = currentBudget.value.expectedExpenses
   }
-  await householdStore.fetchHousehold()
+  ready.value = true
   if (showProgressSection.value) fetchProgressData()
 })
 </script>
@@ -285,7 +293,7 @@ onMounted(async () => {
 
     <!-- Sem agregado -->
     <EmptyState
-      v-if="!householdStore.household && !householdStore.loading"
+      v-if="ready && !householdStore.household"
       :title="tr('Ainda não tem um agregado')"
       :description="tr('Configure primeiro o seu agregado para definir o plano mensal.')"
     >
@@ -295,7 +303,7 @@ onMounted(async () => {
       <router-link to="/household" class="link-btn">{{ tr('Configurar agregado') }}</router-link>
     </EmptyState>
 
-    <PageSkeleton v-else-if="householdStore.loading && !householdStore.household" variant="cards" :rows="2" />
+    <PageSkeleton v-else-if="!ready" variant="cards" :rows="2" />
 
     <div v-else class="plan-layout" :class="{ 'plan-layout--split': !showForm && showProgressSection }">
       <!-- ════ FORMULÁRIO: definir expectativas ════ -->
@@ -379,9 +387,9 @@ onMounted(async () => {
           <div>
             <dt>{{ tr('Saldo previsto') }}</dt>
             <dd class="ui-amount" :class="{ 'ui-amount--neg': balanceExpected < 0 }">{{ formatCurrency(balanceExpected) }}</dd>
-            <p v-if="currentBudget.expectedIncome > 0" class="balance-diff">
+            <dd v-if="currentBudget.expectedIncome > 0" class="balance-diff">
               {{ tr('Poupança prevista de {0}% da receita', [Math.round((balanceExpected / currentBudget.expectedIncome) * 100)]) }}
-            </p>
+            </dd>
           </div>
         </dl>
       </section>
@@ -396,8 +404,8 @@ onMounted(async () => {
         </header>
 
         <div v-if="progressLoading" class="progress-loading" role="status">
-          <span class="spinner" aria-hidden="true" />
-          {{ tr('A carregar valores reais…') }}
+          <span class="sr-only">{{ tr('A carregar valores reais…') }}</span>
+          <UiSkeleton v-for="i in 3" :key="i" height="56px" />
         </div>
 
         <div v-else-if="progressError" class="progress-error">
@@ -449,10 +457,10 @@ onMounted(async () => {
                 <svg v-else class="balance-arrow balance-arrow--up" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" :aria-label="tr('Acima do previsto')"><polyline points="17 11 12 6 7 11"/><line x1="12" x2="12" y1="6" y2="18"/></svg>
               </dt>
               <dd class="ui-amount" :class="{ 'ui-amount--neg': balanceReal < 0 }">{{ formatCurrency(balanceReal) }}</dd>
-              <p class="balance-diff">
+              <dd class="balance-diff">
                 <span :class="balanceReal - balanceExpected < 0 ? 'neg' : 'pos'">{{ balanceReal - balanceExpected >= 0 ? '+' : '−' }}{{ formatCurrency(Math.abs(balanceReal - balanceExpected)) }}</span>
                 {{ tr('face ao previsto') }}
-              </p>
+              </dd>
             </div>
           </dl>
         </div>
@@ -569,7 +577,7 @@ onMounted(async () => {
   font-variant-numeric: tabular-nums;
   color: var(--color-text);
   background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-sm);
   box-sizing: border-box;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
@@ -582,7 +590,7 @@ onMounted(async () => {
 .field-input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring-input);
 }
 .input-suffix {
   position: absolute;
@@ -675,20 +683,8 @@ onMounted(async () => {
 /* ── Progresso ── */
 .progress-loading {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-8) 0;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
-.spinner {
-  width: 18px;
-  height: 18px;
-  border: 2px solid var(--color-border);
-  border-top-color: var(--color-primary);
-  border-radius: var(--radius-full);
-  animation: spin 0.8s linear infinite;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 .progress-error {
@@ -830,9 +826,10 @@ onMounted(async () => {
   }
 }
 
-.balance-diff {
+.balance-dl .balance-diff {
   margin: 2px 0 0;
   font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
   color: var(--color-text-muted);
 }
 .balance-diff .pos { color: var(--color-income); font-weight: var(--weight-semibold); }

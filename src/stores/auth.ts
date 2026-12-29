@@ -113,6 +113,13 @@ export const useAuthStore = defineStore('auth', () => {
     return { requiresEmailConfirmation: false as const, user: auth.user }
   }
 
+  /** Muda a palavra-passe. O servidor termina as outras sessões; esta continua com tokens novos. */
+  async function changePassword(currentPassword: string, newPassword: string) {
+    const { data } = await authApi.changePassword(currentPassword, newPassword)
+    setAuth(data.accessToken, userFromProfileResponse(data.user), data.refreshToken)
+    scheduleRefresh(data.expiresIn)
+  }
+
   function logout() {
     // Revoga a sessão no servidor (best-effort, sem esperar: o logout local é imediato).
     // O localStorage é a fonte de verdade: a renovação automática do client.ts atualiza-o sem
@@ -152,6 +159,7 @@ export const useAuthStore = defineStore('auth', () => {
     setAuth,
     login,
     register,
+    changePassword,
     logout,
     loadFromStorage,
     applyUserFromProfileResponse,

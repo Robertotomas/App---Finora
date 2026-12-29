@@ -3,6 +3,7 @@ import { tr } from '@/i18n'
 import { ref, computed, watch, nextTick } from 'vue'
 import { useHouseholdStore } from '@/stores/household'
 import { clearAllBudgetsForHousehold } from '@/composables/useMonthlyBudget'
+import { useDialogFocus } from '@/composables/useDialogFocus'
 import UiButton from '@/components/ui/UiButton.vue'
 
 type Phase = 'main' | 'continueAck' | 'reset1' | 'reset2'
@@ -16,6 +17,7 @@ const actionLoading = ref(false)
 const errorMsg = ref('')
 
 const dialogRef = ref<HTMLElement | null>(null)
+useDialogFocus(dialogRef)
 const continueAckCheckboxRef = ref<HTMLInputElement | null>(null)
 const resetInputRef = ref<HTMLInputElement | null>(null)
 
@@ -127,7 +129,7 @@ async function confirmReset() {
       aria-modal="true"
       aria-labelledby="partner-left-title"
     >
-      <div class="partner-dialog" ref="dialogRef">
+      <div class="partner-dialog" ref="dialogRef" tabindex="-1">
         <!-- Escolha inicial -->
         <template v-if="phase === 'main'">
           <div class="partner-icon" aria-hidden="true">
@@ -353,7 +355,7 @@ async function confirmReset() {
   font-size: var(--text-base);
   font-family: ui-monospace, monospace;
   letter-spacing: 0.03em;
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text-strong);
@@ -363,7 +365,7 @@ async function confirmReset() {
 .partner-input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring-input);
 }
 
 .partner-error {

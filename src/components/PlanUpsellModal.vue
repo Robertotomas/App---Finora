@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { tr } from '@/i18n'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useDialogFocus } from '@/composables/useDialogFocus'
 import UiButton from '@/components/ui/UiButton.vue'
 
 withDefaults(
@@ -25,6 +27,8 @@ withDefaults(
 
 const emit = defineEmits<{ close: [] }>()
 const router = useRouter()
+const panel = ref<HTMLElement | null>(null)
+useDialogFocus(panel, () => emit('close'))
 
 function goToPlans() {
   emit('close')
@@ -35,7 +39,7 @@ function goToPlans() {
 <template>
   <Transition name="upsell">
     <div v-if="open" class="upsell-overlay" @click.self="emit('close')">
-      <div class="upsell-modal" role="dialog" aria-modal="true" aria-labelledby="upsell-modal-title">
+      <div ref="panel" tabindex="-1" class="upsell-modal" role="dialog" aria-modal="true" aria-labelledby="upsell-modal-title">
         <div class="upsell-icon" aria-hidden="true">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
         </div>

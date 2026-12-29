@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { tr } from '@/i18n'
 import { nextTick, onMounted, ref } from 'vue'
+import { useDialogFocus } from '@/composables/useDialogFocus'
 import UiButton from './ui/UiButton.vue'
 
 const emit = defineEmits<{
@@ -9,6 +10,8 @@ const emit = defineEmits<{
 }>()
 
 const bodyRef = ref<HTMLElement | null>(null)
+const panel = ref<HTMLElement | null>(null)
+useDialogFocus(panel, () => emit('close'))
 // Só permite aceitar depois de ler até ao fim.
 const reachedEnd = ref(false)
 // Progresso de leitura (0–100) para a barra no topo.
@@ -45,7 +48,7 @@ onMounted(async () => {
 
 <template>
   <div class="modal-overlay" @click.self="emit('close')">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="terms-title">
+    <div ref="panel" tabindex="-1" class="modal" role="dialog" aria-modal="true" aria-labelledby="terms-title">
       <div class="modal-header">
         <h2 id="terms-title" class="modal-title">{{ tr('Termos e Condições') }}</h2>
         <button type="button" class="modal-close" :aria-label="tr('Fechar')" @click="emit('close')">
@@ -57,7 +60,7 @@ onMounted(async () => {
         <div class="read-progress-fill" :style="{ width: progress + '%' }"></div>
       </div>
 
-      <div ref="bodyRef" class="modal-body terms-body" @scroll="checkScroll">
+      <div ref="bodyRef" tabindex="0" class="modal-body terms-body" @scroll="checkScroll">
         <p class="terms-updated">{{ tr('Última atualização: 28 de dezembro de 2026') }}</p>
 
         <h3>{{ tr('1. Identificação e aceitação') }}</h3>

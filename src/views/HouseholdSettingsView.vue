@@ -8,6 +8,8 @@ import { coupleInvitationsApi } from '@/api/coupleInvitations'
 import { useSubscriptionStore } from '@/stores/subscription'
 import type { HouseholdMember } from '@/types/household'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
@@ -78,12 +80,12 @@ async function saveHouseholdName() {
   }
 }
 
+const ready = ref(false)
+
 onMounted(async () => {
-  try {
-    await householdStore.fetchHousehold()
-  } catch {
-    // Handled in store
-  }
+  // Falhas tratadas nas stores
+  await Promise.allSettled([householdStore.fetchHousehold(), subscriptionStore.fetchSubscription()])
+  ready.value = true
 })
 
 async function handleInvite(e: Event) {
@@ -138,10 +140,7 @@ async function handleLeave() {
   <div class="household-page">
     <PageHeader :title="tr('Agregado')" />
 
-    <div v-if="householdStore.loading && !householdStore.household" class="loading-state">
-      <div class="spinner"></div>
-      <p>{{ tr('A carregar...') }}</p>
-    </div>
+    <PageSkeleton v-if="!ready" variant="cards" :rows="2" />
 
     <div v-else-if="householdStore.error && !householdStore.household" class="loading-state">
       <p class="load-error">{{ householdStore.error }}</p>
@@ -184,15 +183,15 @@ async function handleLeave() {
             </div>
             <span class="plan-type">{{ householdStore.isIndividual ? tr('Individual') : tr('Plano para casal') }}</span>
           </div>
-          <span :class="['ui-badge', householdStore.isIndividual ? '' : 'ui-badge--brand']">
-            {{ householdStore.isIndividual ? 'Free' : 'Couple' }}
+          <span :class="['ui-badge', subscriptionStore.isFree ? '' : 'ui-badge--brand']">
+            {{ subscriptionStore.plan }}
           </span>
         </div>
       </UiCard>
 
       <!-- Membros -->
       <UiCard :title="tr('Membros')" :subtitle="tr('Quem tem acesso a este agregado.')">
-        <p v-if="householdStore.membersLoading" class="hint-text">{{ tr('A carregar membros…') }}</p>
+        <UiSkeleton v-if="householdStore.membersLoading && householdStore.members.length === 0" height="48px" />
 
         <ul v-if="householdStore.members.length > 0" class="members-list">
           <li v-for="m in householdStore.members" :key="m.id" class="member-item">
@@ -323,15 +322,6 @@ async function handleLeave() {
   color: var(--color-danger);
 }
 
-.spinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid var(--color-border);
-  border-top-color: var(--color-primary);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  margin: 0 auto var(--space-4);
-}
 
 @keyframes spin {
   to { transform: rotate(360deg); }
@@ -448,7 +438,7 @@ async function handleLeave() {
 .field-input {
   height: 40px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-sm);
   font-size: var(--text-base);
   font-family: inherit;
@@ -460,7 +450,7 @@ async function handleLeave() {
 .field-input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring-input);
 }
 
 .form-actions {

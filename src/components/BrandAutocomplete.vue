@@ -214,7 +214,7 @@ onUnmounted(() => {
   box-sizing: border-box;
   padding: 0 12px;
   background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-sm);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
@@ -223,7 +223,7 @@ onUnmounted(() => {
 }
 .brand-ac-input-wrap:focus-within {
   border-color: var(--color-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring-input);
 }
 .brand-ac-input-wrap.is-error {
   border-color: var(--color-danger);

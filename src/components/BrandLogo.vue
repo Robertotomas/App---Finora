@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, useSlots } from 'vue'
 import { findBrand, logoDevEnabled, logoDevUrl, faviconUrl, FALLBACK_BRAND_ICON, type Brand } from '@/types/brandLogos'
+import { logoFitOf, type LogoFit } from '@/utils/logoFit'
 
 const props = withDefaults(
   defineProps<{
@@ -21,10 +22,10 @@ const hasFallbackSlot = computed(() => !!slots.fallback)
 /*
  * Cache de falhas (por domínio+fonte) em localStorage, para não repetir pedidos mortos.
  * As falhas EXPIRAM (FAIL_TTL): um erro temporário (rede, limite de pedidos do Logo.dev) não pode
- * esconder o logo para sempre. v4 = limpa as falhas "eternas" guardadas pelas versões antigas.
+ * esconder o logo durante dias. v5 = limpa as falhas "eternas" guardadas pelas versões antigas.
  */
-const FAIL_KEY = 'brandLogoFailed_v4'
-const FAIL_TTL = 3 * 24 * 60 * 60 * 1000 // 3 dias
+const FAIL_KEY = 'brandLogoFailed_v5'
+const FAIL_TTL = 6 * 60 * 60 * 1000 // 6 horas
 const failed = loadFailed()
 
 function loadFailed(): Map<string, number> {
@@ -46,6 +47,7 @@ function rememberFail(key: string) {
   try {
     localStorage.setItem(FAIL_KEY, JSON.stringify([...failed]))
     localStorage.removeItem('brandLogoFailed_v3')
+    localStorage.removeItem('brandLogoFailed_v4')
   } catch {
     /* quota/privado — ignora */
   }
@@ -103,9 +105,21 @@ function onError() {
   advance()
 }
 
+/** Ajuste do logo à moldura: cantos pintados (círculos) ou margem (símbolos encostados à borda). */
+const fit = ref<LogoFit | null>(null)
+watch(currentUrl, () => { fit.value = null })
+
+/** Branco só no miolo (letras transparentes); junto ao recorte já é a cor da moldura, senão via-se um fio claro. */
+const imageBackground = computed(() =>
+  fit.value?.background ? `radial-gradient(circle closest-side, #fff 80%, ${fit.value.background} 81%)` : undefined,
+)
+
 function onLoad(e: Event) {
-  if (currentKind.value !== 'favicon') return
   const img = e.target as HTMLImageElement
+  if (currentKind.value !== 'favicon') {
+    fit.value = logoFitOf(img)
+    return
+  }
   // Globo genérico do Google = 16px. Logos reais vêm maiores.
   if (img.naturalWidth && img.naturalWidth <= 16) advance()
 }
@@ -121,7 +135,7 @@ const shouldRender = computed(() => !!currentUrl.value || useSlotFallback.value 
     v-if="shouldRender"
     class="brand-logo"
     :class="{ 'brand-logo--plain': useSlotFallback }"
-    :style="{ width: size + 'px', height: size + 'px' }"
+    :style="{ width: size + 'px', height: size + 'px', background: currentUrl ? fit?.background : undefined }"
     aria-hidden="true"
   >
     <img
@@ -131,6 +145,8 @@ const shouldRender = computed(() => !!currentUrl.value || useSlotFallback.value 
       :height="size"
       alt=""
       loading="lazy"
+      :crossorigin="currentKind === 'logodev' ? 'anonymous' : undefined"
+      :style="{ clipPath: fit?.clip, background: imageBackground, padding: fit?.padded ? Math.round(size * 0.1) + 'px' : undefined }"
       class="brand-logo-img"
       @error="onError"
       @load="onLoad"
@@ -178,6 +194,7 @@ const shouldRender = computed(() => !!currentUrl.value || useSlotFallback.value 
 .brand-logo-img {
   width: 100%;
   height: 100%;
+  box-sizing: border-box;
   object-fit: contain;
   background: var(--color-logo-bg);
 }

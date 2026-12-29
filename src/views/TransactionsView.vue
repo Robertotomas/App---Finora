@@ -291,6 +291,10 @@ watch(summaryFilterType, () => {
 const summarySearch = ref('')
 const summaryTransactions = ref<Transaction[]>([])
 const summaryLoading = ref(true)
+/** Dados desta visita já carregados. Até lá mostram-se caixas: as stores podem ter dados de outra página. */
+const ready = ref(false)
+/** Lista de movimentos a recarregar por mudança de filtro ou de página. */
+const listLoading = ref(false)
 
 
 /* ── Date Range Picker ── */
@@ -604,7 +608,9 @@ onUnmounted(() => {
   document.removeEventListener('click', onDropdownOutsideClick, true)
 })
 
+let summarySeq = 0
 async function fetchSummaryTransactions() {
+  const seq = ++summarySeq
   summaryLoading.value = true
   try {
     const params: { from?: string; to?: string; accountId?: string } = {}
@@ -615,6 +621,7 @@ async function fetchSummaryTransactions() {
       transactionsApi.getAll(params),
       recurringStore.recurring.length === 0 ? recurringStore.fetchRecurring() : Promise.resolve(recurringStore.recurring),
     ])
+    if (seq !== summarySeq) return
     const regular: Transaction[] = (txResponse.data ?? []) as Transaction[]
 
     // Expand recurring transactions into virtual entries for each month in range
@@ -653,8 +660,12 @@ async function fetchSummaryTransactions() {
       }
     }
     summaryTransactions.value = [...regular, ...virtual]
-  } catch { /* handled */ } finally {
-    summaryLoading.value = false
+  } catch {
+    if (seq !== summarySeq) return
+    summaryTransactions.value = []
+    toast.error(tr('Não foi possível carregar os dados'))
+  } finally {
+    if (seq === summarySeq) summaryLoading.value = false
   }
 }
 
@@ -1270,20 +1281,20 @@ const canNextPage = computed(() => page.value < totalPages.value)
 function prevPage() {
   if (canPrevPage.value) {
     page.value--
-    fetchWithFilters(false)
+    reloadList(false)
   }
 }
 
 function nextPage() {
   if (canNextPage.value) {
     page.value++
-    fetchWithFilters(false)
+    reloadList(false)
   }
 }
 
 function goToPage(p: number) {
   page.value = p
-  fetchWithFilters(false)
+  reloadList(false)
 }
 
 const visiblePages = computed(() => {
@@ -1320,22 +1331,31 @@ async function loadMembers() {
 
 onMounted(async () => {
   try {
-    await householdStore.fetchHousehold()
+    // Agregado já conhecido (navegação dentro da app) → pede tudo em paralelo.
+    const household = householdStore.fetchHousehold()
+    if (!householdStore.household) await household
     if (householdStore.household) {
-      await Promise.all([
+      // allSettled: uma falha (tratada na store) não deixa as outras partes a carregar para sempre.
+      await Promise.allSettled([
+        household,
         accountsStore.fetchAccounts(),
         fetchWithFilters(),
-        recurringStore.fetchRecurring(),
-        subscriptionStore.fetchSubscription(),
+        // O resumo soma as recorrentes: só depois de as ter atualizadas.
+        recurringStore.fetchRecurring().catch(() => {}).then(() => {
+          if (activeTab.value === 'dashboard') return fetchSummaryTransactions()
+        }),
+        subscriptionStore.fetchSubscription().then(() => {
+          if (subscriptionStore.canAccessInvestments) return investmentsStore.fetchDeposits()
+        }),
         loadMembers(),
       ])
-      if (subscriptionStore.canAccessInvestments) investmentsStore.fetchDeposits()
-      if (activeTab.value === 'dashboard') await fetchSummaryTransactions()
     } else {
       await subscriptionStore.fetchSubscription()
     }
   } catch {
     // Handled in stores
+  } finally {
+    ready.value = true
   }
   if (routeRef.query.action === 'new') {
     if (activeTab.value === 'recurring') {
@@ -1344,6 +1364,15 @@ onMounted(async () => {
     router.replace({ query: { ...routeRef.query, action: undefined } })
   }
 })
+
+/** Recarrega a lista mostrando as caixas (filtro/página). Depois de criar/editar usa-se só fetchWithFilters. */
+let listSeq = 0
+async function reloadList(resetPage = true) {
+  const seq = ++listSeq
+  listLoading.value = true
+  await fetchWithFilters(resetPage)
+  if (seq === listSeq) listLoading.value = false
+}
 
 async function fetchWithFilters(resetPage = true) {
   if (resetPage) {
@@ -1359,8 +1388,8 @@ async function fetchWithFilters(resetPage = true) {
   if (filterTo.value) params.to = filterTo.value
 
   try {
-    await transactionsStore.fetchTransactionsPaged(params)
-    const txs = transactionsStore.transactions
+    const txs = await transactionsStore.fetchTransactionsPaged(params)
+    if (!txs) return // ultrapassado por um pedido mais recente
     if (txs.length) pageLastDates.value = { ...pageLastDates.value, [page.value]: txs[txs.length - 1].date.slice(0, 10) }
   } catch {
     // Handled in store
@@ -1368,7 +1397,7 @@ async function fetchWithFilters(resetPage = true) {
 }
 
 watch([filterAccountId, filterFrom, filterTo], () => {
-  fetchWithFilters()
+  reloadList()
 })
 
 function openCreateModal() {
@@ -1849,13 +1878,13 @@ function amountClass(type: TransactionType): string {
       </template>
     </PageHeader>
 
-    <UiCard v-if="!householdStore.household && !householdStore.loading">
+    <UiCard v-if="ready && !householdStore.household && !householdStore.error">
       <EmptyState :title="tr('Configure primeiro o seu agregado')" :description="tr('Precisa de um agregado para registar movimentos.')">
         <UiButton variant="secondary" @click="router.push('/overview')">{{ tr('Ir para o painel') }}</UiButton>
       </EmptyState>
     </UiCard>
 
-    <div v-else-if="householdStore.loading && !householdStore.household" class="skeleton-state"><PageSkeleton variant="table" /></div>
+    <div v-else-if="!ready && !householdStore.household" class="skeleton-state"><PageSkeleton variant="table" /></div>
 
     <UiCard v-else-if="householdStore.error && !householdStore.household">
       <EmptyState :title="tr('Não foi possível carregar os dados')" :description="tr('Tente novamente dentro de momentos.')" />
@@ -1927,15 +1956,8 @@ function amountClass(type: TransactionType): string {
         </div>
 
         <div class="summary-area">
-          <Transition name="fade">
-            <div v-if="summaryLoading" class="summary-loading" role="status">
-              <div class="spinner"></div>
-              <p>{{ tr('A carregar…') }}</p>
-            </div>
-          </Transition>
-
           <PeriodSummary
-            v-show="!summaryLoading"
+            :loading="summaryLoading"
             :period="summaryPeriodText"
             :balance="formatCurrencySummary(summaryBalance)"
             :income="formatCurrencySummary(summaryTotalIncome)"
@@ -1943,6 +1965,8 @@ function amountClass(type: TransactionType): string {
             :extra="summaryInvested > 0 ? { label: tr('Investimentos'), value: formatCurrencySummary(summaryInvested), title: tr('Depósitos na corretora neste período. Não contam como despesa.') } : null"
             @extra-click="goToDeposits"
           />
+
+          <PageSkeleton v-if="summaryLoading" variant="hero" />
 
           <!-- Fluxo por categoria (Sankey) -->
           <UiCard
@@ -2004,7 +2028,7 @@ function amountClass(type: TransactionType): string {
 
           <!-- Movimentos do período -->
           <UiCard v-if="!summaryLoading && summaryFiltered.length > 0" flush class="section">
-            <div class="ui-table-wrap">
+            <div v-scroll-focus class="ui-table-wrap">
               <table class="ui-table tx-table">
                 <thead>
                   <tr>
@@ -2114,13 +2138,14 @@ function amountClass(type: TransactionType): string {
         </div>
 
         <PeriodSummary
+          :loading="!ready || listLoading"
           :period="txPeriodText"
           :balance="formatCurrencySummary(txBalance)"
           :income="formatCurrencySummary(txTotalIncome)"
           :expenses="formatCurrencySummary(txTotalExpenses)"
         />
 
-        <div v-if="transactionsStore.loading && transactionsStore.transactions.length === 0" class="skeleton-state"><PageSkeleton variant="table" /></div>
+        <div v-if="!ready || listLoading" class="skeleton-state"><PageSkeleton variant="table" :toolbar="false" :rows="8" /></div>
 
         <UiCard v-else-if="transactionsStore.transactions.length === 0 && movementRows.length === 0">
           <!-- A lista só mostra movimentos reais do período; os totais acima também somam as recorrentes ativas. -->
@@ -2145,7 +2170,7 @@ function amountClass(type: TransactionType): string {
         </UiCard>
 
         <UiCard v-else flush>
-          <div class="ui-table-wrap">
+          <div v-scroll-focus class="ui-table-wrap">
             <table class="ui-table tx-table">
               <thead>
                 <tr>
@@ -2300,13 +2325,14 @@ function amountClass(type: TransactionType): string {
           </div>
 
           <PeriodSummary
+            :loading="!ready"
             :period="recPeriodText"
             :balance="formatCurrencySummary(recBalance)"
             :income="formatCurrencySummary(recTotalIncome)"
             :expenses="formatCurrencySummary(recTotalExpenses)"
           />
 
-          <div v-if="recurringStore.loading && activeRecurring.length === 0" class="skeleton-state"><PageSkeleton variant="table" /></div>
+          <div v-if="!ready" class="skeleton-state"><PageSkeleton variant="table" :toolbar="false" /></div>
           <UiCard v-else-if="activeRecurring.length === 0">
             <EmptyState
               :title="tr('Sem recorrentes neste período')"
@@ -2322,7 +2348,7 @@ function amountClass(type: TransactionType): string {
             <EmptyState :title="tr('Nenhuma recorrente corresponde aos filtros')" :description="tr('Experimente outro tipo, categoria ou conta.')" />
           </UiCard>
           <UiCard v-else flush>
-            <div class="ui-table-wrap">
+            <div v-scroll-focus class="ui-table-wrap">
               <table class="ui-table tx-table">
                 <thead>
                   <tr>
@@ -2581,7 +2607,7 @@ function amountClass(type: TransactionType): string {
 
 .search-field:focus-within {
   border-color: var(--color-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring-input);
 }
 
 .search-field input {
@@ -2624,32 +2650,6 @@ function amountClass(type: TransactionType): string {
 .summary-area {
   position: relative;
   min-height: 200px;
-}
-
-.summary-loading {
-  position: absolute;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: var(--space-12);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
-.spinner {
-  width: 32px;
-  height: 32px;
-  margin-bottom: var(--space-3);
-  border: 3px solid var(--color-border);
-  border-top-color: var(--color-primary);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
 }
 
 .fade-enter-active,

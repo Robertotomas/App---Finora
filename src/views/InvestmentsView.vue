@@ -112,10 +112,13 @@ onMounted(async () => {
     // evita a corrida que obrigava a um 2.º fetchHoldings de fallback.
     await Promise.all([householdStore.fetchHousehold(), subscriptionStore.fetchSubscription()])
     if (householdStore.household && subscriptionStore.canAccessInvestments) {
-      await investmentsStore.fetchHoldings().catch(() => {})
-      investmentsStore.fetchDeposits()
-      investmentsStore.fetchDividends() // tolerante: falha → "sem dividendos", sem banner
-      investmentsStore.fetchSettings() // tolerante: falha → taxa 0
+      // Tudo o que entra nos totais do topo chega junto: senão os números mudavam à vista do utilizador.
+      await Promise.allSettled([
+        investmentsStore.fetchHoldings(),
+        investmentsStore.fetchDeposits(),
+        investmentsStore.fetchDividends(), // tolerante: falha → "sem dividendos", sem banner
+        investmentsStore.fetchSettings(), // tolerante: falha → taxa 0
+      ])
       accountsStore.fetchAccounts().catch(() => {}) // para o dropdown de débito do depósito
       if (investmentsStore.holdings.length > 0) fetchHistory()
       if (route.query.action === 'new') openAdd()
@@ -625,502 +628,498 @@ async function handleDepositSubmit(payload: AddDepositRequest) {
 
 <template>
   <div class="investments-page">
-    <div v-if="!householdStore.household && householdStore.loading" class="skeleton-state"><PageSkeleton variant="hero" /></div>
+    <PageHeader :title="tr('Investimentos')">
+      <template v-if="!initialLoading && canAccess && investmentsStore.holdings.length > 0" #actions>
+        <UiButton @click="openAdd">
+          <template #icon>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+          </template>
+          {{ tr('Adicionar') }}
+        </UiButton>
+      </template>
+    </PageHeader>
+
+    <div v-if="initialLoading" class="skeleton-state"><PageSkeleton variant="hero" /></div>
+
+    <PlanUpsellCard
+      v-else-if="!canAccess"
+      :title="tr('Investimentos nos planos Pro e Couple')"
+      :description="tr('Acompanhe as suas ações e ETFs com preços atualizados todos os dias, e veja o valor entrar no seu Património Total.')"
+      :features="[
+        tr('Pesquise qualquer ticker (ações e ETFs)'),
+        tr('Registe compras e vendas, com data e comissão'),
+        tr('Preços de fecho atualizados 1×/dia, convertidos para EUR'),
+      ]"
+    >
+      <template #icon>
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      </template>
+    </PlanUpsellCard>
 
     <template v-else>
-      <PageHeader :title="tr('Investimentos')">
-        <template v-if="canAccess && investmentsStore.holdings.length > 0" #actions>
+      <div v-if="investmentsStore.error" class="global-error" role="alert">{{ investmentsStore.error }}</div>
+
+      <UiCard v-if="investmentsStore.holdings.length === 0">
+        <EmptyState
+          :title="tr('Ainda não tem investimentos')"
+          :description="tr('Adicione a sua primeira transação (compra de uma ação ou ETF) ou importe o extrato da sua corretora.')"
+        >
+          <template #icon>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+          </template>
           <UiButton @click="openAdd">
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
             </template>
-            {{ tr('Adicionar') }}
+            {{ tr('Adicionar transação') }}
           </UiButton>
-        </template>
-      </PageHeader>
-
-      <div v-if="initialLoading" class="skeleton-state"><PageSkeleton variant="hero" /></div>
-
-      <PlanUpsellCard
-        v-else-if="!canAccess"
-        :title="tr('Investimentos nos planos Pro e Couple')"
-        :description="tr('Acompanhe as suas ações e ETFs com preços atualizados todos os dias, e veja o valor entrar no seu Património Total.')"
-        :features="[
-          tr('Pesquise qualquer ticker (ações e ETFs)'),
-          tr('Registe compras e vendas, com data e comissão'),
-          tr('Preços de fecho atualizados 1×/dia, convertidos para EUR'),
-        ]"
-      >
-        <template #icon>
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-        </template>
-      </PlanUpsellCard>
+        </EmptyState>
+      </UiCard>
 
       <template v-else>
-        <div v-if="investmentsStore.error" class="global-error" role="alert">{{ investmentsStore.error }}</div>
+        <!-- Hero: valor da carteira + gráfico -->
+        <ValueHeroCard
+          class="hero-card"
+          :points="historyPoints"
+          :current-value="totalValue"
+          :current-cost="totalInvested"
+          :cost-label="tr('Investido')"
+          :period-label="periodLabel"
+          :year-ticks="chartYearTicks"
+          :loading="historyLoading"
+        >
+          <template #actions>
+            <SegmentedControl
+              :model-value="period"
+              :options="periodOptions"
+              size="sm"
+              :aria-label="tr('Período do gráfico')"
+              @update:model-value="selectPeriod"
+            />
+            <!-- span com o title: um botão desativado não recebe o hover, por isso a dica fica no invólucro -->
+            <span v-if="SHOW_REFRESH_BUTTON" class="refresh-wrap" :title="refreshTooltip">
+            <UiButton
+              variant="secondary"
+              size="sm"
+              :loading="refreshing"
+              :disabled="refreshDisabled"
+              @click="handleRefresh"
+            >
+              <template #icon>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+              </template>
+              {{ refreshing ? tr('A atualizar...') : tr('Atualizar') }}
+            </UiButton>
+            </span>
+            <ActionMenu :items="heroMenu" :aria-label="tr('Definições da carteira')" />
+          </template>
 
-        <UiCard v-if="investmentsStore.holdings.length === 0">
-          <EmptyState
-            :title="tr('Ainda não tem investimentos')"
-            :description="tr('Adicione a sua primeira transação (compra de uma ação ou ETF) ou importe o extrato da sua corretora.')"
-          >
-            <template #icon>
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-            </template>
-            <UiButton @click="openAdd">
+          <template #footer>
+            <HeroStat :label="tr('Investido')" :value="formatEur(totalInvested)" />
+            <HeroStat :label="tr('Depósitos')">
+              <span>{{ investmentsStore.depositsTotalEur > 0 ? formatEur(investmentsStore.depositsTotalEur) : '—' }}</span>
+            </HeroStat>
+            <HeroStat
+              v-if="investmentsStore.uninvestedCashEur > 0"
+              :label="tr('Fundos livres')"
+              :value="formatEur(investmentsStore.uninvestedCashEur)"
+              :hint="tr('Dinheiro parado na corretora: depósitos − compras + vendas + dividendos + juros e taxas importados. Conta para o Património Total.')"
+            />
+            <HeroStat
+              v-if="hasSales"
+              :label="tr('Ganhos realizados')"
+              :hint="tr('Resultado das vendas: receita líquida menos o custo médio das unidades vendidas.')"
+            >
+              <span class="ui-amount" :class="signClass(investmentsStore.totalRealizedGainEur)">
+                {{ formatSignedEur(investmentsStore.totalRealizedGainEur) }}
+              </span>
+            </HeroStat>
+            <HeroStat
+              v-if="investmentsStore.dividendsTotalNetEur > 0"
+              :label="tr('Dividendos recebidos')"
+              :hint="tr('Dividendos líquidos de retenção na fonte, em EUR.')"
+              :value="formatEur(investmentsStore.dividendsTotalNetEur)"
+            />
+            <HeroStat
+              v-if="showTotalReturn"
+              :label="tr('Retorno total')"
+              :hint="tr('Não realizado (valor − custo) + ganhos realizados + dividendos.')"
+            >
+              <span class="ui-amount" :class="signClass(investmentsStore.totalReturnEur)">
+                {{ formatSignedEur(investmentsStore.totalReturnEur) }}
+              </span>
+            </HeroStat>
+            <HeroStat
+              v-if="showFxFee"
+              :label="tr('Conversão')"
+              :value="fxFeeLabel"
+              :hint="tr('Valores em moeda estrangeira líquidos de {0} de conversão da corretora (o que receberia em euros ao vender).', [fxFeeLabel])"
+            />
+          </template>
+
+          <!-- (i) ao lado de "Valor de mercado": quando são atualizadas as cotações -->
+          <template #title-extra>
+            <InfoTip :label="tr('Quando são atualizados os valores?')">
+              {{ tr('Os valores são atualizados uma vez por dia, após o fecho dos mercados.') }}
+              <span v-if="lastUpdate" class="quote-date">{{ tr('Última atualização: {0}', [formatDate(lastUpdate)]) }}</span>
+            </InfoTip>
+          </template>
+        </ValueHeroCard>
+
+        <!-- Distribuição da carteira -->
+        <UiCard v-if="allocationItems.length > 0" class="alloc-card" :title="tr('Distribuição da carteira')">
+          <template #actions>
+            <SegmentedControl
+              v-model="allocationGrouping"
+              :options="allocationOptions"
+              size="sm"
+              :aria-label="tr('Agrupar distribuição por')"
+            />
+          </template>
+          <CategoryDoughnut :items="allocationItems" color-mode="series" full-legend />
+        </UiCard>
+
+        <div class="ui-toolbar">
+          <FilterChips :model-value="tab" :options="tabOptions" :aria-label="tr('Filtrar investimentos')" @update:model-value="selectTab" />
+          <div v-if="isListTab && selectedIds.length > 0" class="ui-toolbar-group">
+            <span class="bulk-count">{{ selectedIds.length }} {{ selectedIds.length === 1 ? tr('selecionada') : tr('selecionadas') }}</span>
+            <UiButton variant="ghost" size="sm" @click="clearSelection">{{ tr('Limpar') }}</UiButton>
+            <UiButton variant="danger-ghost" size="sm" @click="bulkDeleteOpen = true">
+              <template #icon>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+              </template>
+              {{ tr('Eliminar') }}
+            </UiButton>
+          </div>
+        </div>
+
+        <!-- Vista de Depósitos -->
+        <UiCard
+          v-if="tab === 'deposits'"
+          flush
+          :title="tr('Depósitos')"
+          :subtitle="tr('Total: {0}', [formatEur(investmentsStore.depositsTotalEur)])"
+        >
+          <template #actions>
+            <UiButton variant="secondary" size="sm" @click="openAddDeposit">
               <template #icon>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
               </template>
-              {{ tr('Adicionar transação') }}
+              {{ tr('Adicionar') }}
             </UiButton>
+          </template>
+
+          <EmptyState
+            v-if="deposits.length === 0"
+            compact
+            :title="tr('Ainda não há depósitos')"
+            :description="tr('Adicione um depósito ou importe o extrato da sua corretora.')"
+          >
+            <template #icon>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+            </template>
           </EmptyState>
+
+          <div v-else class="ui-table-wrap">
+            <table class="ui-table">
+              <thead>
+                <tr>
+                  <th>{{ tr('Data') }}</th>
+                  <th>{{ tr('Origem') }}</th>
+                  <th>{{ tr('Conta') }}</th>
+                  <th class="num">{{ tr('Montante') }}</th>
+                  <th class="col-act"><span class="sr-only">{{ tr('Ações') }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="d in deposits" :key="d.id">
+                  <td class="nowrap">{{ formatDate(d.date) }}</td>
+                  <td>
+                    <span class="ui-badge" :class="{ 'ui-badge--brand': d.source === 'import' }">
+                      {{ d.source === 'import' ? tr('Importado') : tr('Manual') }}
+                    </span>
+                  </td>
+                  <td><span :class="{ muted: !accountName(d.accountId) }">{{ accountName(d.accountId) ?? '—' }}</span></td>
+                  <td class="num">
+                    <span class="ui-amount" :class="{ 'ui-amount--neg': d.amount < 0 }">{{ formatSignedEur(d.amount) }}</span>
+                  </td>
+                  <td class="col-act">
+                    <ActionMenu :items="depositMenu(d)" :aria-label="tr('Ações do depósito')" />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </UiCard>
 
-        <template v-else>
-          <!-- Hero: valor da carteira + gráfico -->
-          <ValueHeroCard
-            class="hero-card"
-            :points="historyPoints"
-            :current-value="totalValue"
-            :current-cost="totalInvested"
-            :cost-label="tr('Investido')"
-            :period-label="periodLabel"
-            :year-ticks="chartYearTicks"
-            :loading="historyLoading"
+        <!-- Vista de Dividendos -->
+        <UiCard
+          v-else-if="tab === 'dividends'"
+          flush
+          :title="tr('Dividendos')"
+          :subtitle="tr('Líquido: {0} · Retido: {1}', [formatEur(investmentsStore.dividendsTotalNetEur), formatEur(investmentsStore.dividendsTotalTaxEur)])"
+        >
+          <template #actions>
+            <UiButton variant="secondary" size="sm" @click="openAddDividend">
+              <template #icon>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+              </template>
+              {{ tr('Adicionar') }}
+            </UiButton>
+          </template>
+
+          <EmptyState
+            v-if="dividends.length === 0"
+            compact
+            :title="tr('Ainda não há dividendos')"
+            :description="tr('Adicione um dividendo recebido ou importe o extrato da sua corretora.')"
           >
-            <template #actions>
-              <SegmentedControl
-                :model-value="period"
-                :options="periodOptions"
-                size="sm"
-                :aria-label="tr('Período do gráfico')"
-                @update:model-value="selectPeriod"
-              />
-              <!-- span com o title: um botão desativado não recebe o hover, por isso a dica fica no invólucro -->
-              <span v-if="SHOW_REFRESH_BUTTON" class="refresh-wrap" :title="refreshTooltip">
-              <UiButton
-                variant="secondary"
-                size="sm"
-                :loading="refreshing"
-                :disabled="refreshDisabled"
-                @click="handleRefresh"
-              >
-                <template #icon>
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
-                </template>
-                {{ refreshing ? tr('A atualizar...') : tr('Atualizar') }}
-              </UiButton>
-              </span>
-              <ActionMenu :items="heroMenu" :aria-label="tr('Definições da carteira')" />
+            <template #icon>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.4-1-1.4-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.1 0-2.1-.5-2.5-1.5"/><path d="M12 6.5V8m0 8v1.5"/></svg>
             </template>
+          </EmptyState>
 
-            <template #footer>
-              <HeroStat :label="tr('Investido')" :value="formatEur(totalInvested)" />
-              <HeroStat :label="tr('Depósitos')">
-                <span>{{ investmentsStore.depositsTotalEur > 0 ? formatEur(investmentsStore.depositsTotalEur) : '—' }}</span>
-              </HeroStat>
-              <HeroStat
-                v-if="investmentsStore.uninvestedCashEur > 0"
-                :label="tr('Fundos livres')"
-                :value="formatEur(investmentsStore.uninvestedCashEur)"
-                :hint="tr('Dinheiro parado na corretora: depósitos − compras + vendas + dividendos + juros e taxas importados. Conta para o Património Total.')"
-              />
-              <HeroStat
-                v-if="hasSales"
-                :label="tr('Ganhos realizados')"
-                :hint="tr('Resultado das vendas: receita líquida menos o custo médio das unidades vendidas.')"
-              >
-                <span class="ui-amount" :class="signClass(investmentsStore.totalRealizedGainEur)">
-                  {{ formatSignedEur(investmentsStore.totalRealizedGainEur) }}
-                </span>
-              </HeroStat>
-              <HeroStat
-                v-if="investmentsStore.dividendsTotalNetEur > 0"
-                :label="tr('Dividendos recebidos')"
-                :hint="tr('Dividendos líquidos de retenção na fonte, em EUR.')"
-                :value="formatEur(investmentsStore.dividendsTotalNetEur)"
-              />
-              <HeroStat
-                v-if="showTotalReturn"
-                :label="tr('Retorno total')"
-                :hint="tr('Não realizado (valor − custo) + ganhos realizados + dividendos.')"
-              >
-                <span class="ui-amount" :class="signClass(investmentsStore.totalReturnEur)">
-                  {{ formatSignedEur(investmentsStore.totalReturnEur) }}
-                </span>
-              </HeroStat>
-              <HeroStat
-                v-if="showFxFee"
-                :label="tr('Conversão')"
-                :value="fxFeeLabel"
-                :hint="tr('Valores em moeda estrangeira líquidos de {0} de conversão da corretora (o que receberia em euros ao vender).', [fxFeeLabel])"
-              />
-            </template>
-
-            <!-- (i) ao lado de "Valor de mercado": quando são atualizadas as cotações -->
-            <template #title-extra>
-              <InfoTip :label="tr('Quando são atualizados os valores?')">
-                {{ tr('Os valores são atualizados uma vez por dia, após o fecho dos mercados.') }}
-                <span v-if="lastUpdate" class="quote-date">{{ tr('Última atualização: {0}', [formatDate(lastUpdate)]) }}</span>
-              </InfoTip>
-            </template>
-          </ValueHeroCard>
-
-          <!-- Distribuição da carteira -->
-          <UiCard v-if="allocationItems.length > 0" class="alloc-card" :title="tr('Distribuição da carteira')">
-            <template #actions>
-              <SegmentedControl
-                v-model="allocationGrouping"
-                :options="allocationOptions"
-                size="sm"
-                :aria-label="tr('Agrupar distribuição por')"
-              />
-            </template>
-            <CategoryDoughnut :items="allocationItems" color-mode="series" full-legend />
-          </UiCard>
-
-          <div class="ui-toolbar">
-            <FilterChips :model-value="tab" :options="tabOptions" :aria-label="tr('Filtrar investimentos')" @update:model-value="selectTab" />
-            <div v-if="isListTab && selectedIds.length > 0" class="ui-toolbar-group">
-              <span class="bulk-count">{{ selectedIds.length }} {{ selectedIds.length === 1 ? tr('selecionada') : tr('selecionadas') }}</span>
-              <UiButton variant="ghost" size="sm" @click="clearSelection">{{ tr('Limpar') }}</UiButton>
-              <UiButton variant="danger-ghost" size="sm" @click="bulkDeleteOpen = true">
-                <template #icon>
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
-                </template>
-                {{ tr('Eliminar') }}
-              </UiButton>
-            </div>
+          <div v-else class="ui-table-wrap">
+            <table class="ui-table">
+              <thead>
+                <tr>
+                  <th>{{ tr('Data') }}</th>
+                  <th>{{ tr('Ativo') }}</th>
+                  <th class="num col-qty">{{ tr('Bruto') }}</th>
+                  <th class="num col-qty">{{ tr('Imposto') }}</th>
+                  <th class="num">{{ tr('Líquido') }}</th>
+                  <th class="col-price">{{ tr('Origem') }}</th>
+                  <th class="col-act"><span class="sr-only">{{ tr('Ações') }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="d in dividends" :key="d.id">
+                  <td class="nowrap">{{ formatDate(d.date) }}</td>
+                  <td>
+                    <div class="asset-cell">
+                      <InstrumentLogo
+                        :symbol="holdingOf(d)?.symbol ?? d.symbol"
+                        :name="holdingOf(d)?.name ?? d.symbol"
+                        :type="holdingOf(d)?.type"
+                        :domain="holdingOf(d)?.logoDomain"
+                        :size="28"
+                      />
+                      <div class="asset-text">
+                        <span class="asset-symbol">{{ holdingOf(d)?.providerSymbol || d.symbol || '—' }}</span>
+                        <span v-if="holdingOf(d)" class="asset-name">{{ holdingOf(d)?.name }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="num col-qty">{{ formatPrice(d.amountGross, d.currency) }}</td>
+                  <td class="num col-qty" :class="{ muted: !d.withholdingTax }">
+                    {{ d.withholdingTax ? formatPrice(d.withholdingTax, d.currency) : '—' }}
+                  </td>
+                  <td class="num"><span class="ui-amount ui-amount--pos">{{ formatEur(d.netEur) }}</span></td>
+                  <td class="col-price">
+                    <span class="ui-badge" :class="{ 'ui-badge--brand': d.source === 'import' }">
+                      {{ d.source === 'import' ? tr('Importado') : tr('Manual') }}
+                    </span>
+                  </td>
+                  <td class="col-act">
+                    <ActionMenu :items="dividendMenu(d)" :aria-label="tr('Ações do dividendo')" />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
+        </UiCard>
 
-          <!-- Vista de Depósitos -->
-          <UiCard
-            v-if="tab === 'deposits'"
-            flush
-            :title="tr('Depósitos')"
-            :subtitle="tr('Total: {0}', [formatEur(investmentsStore.depositsTotalEur)])"
-          >
-            <template #actions>
-              <UiButton variant="secondary" size="sm" @click="openAddDeposit">
-                <template #icon>
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
-                </template>
-                {{ tr('Adicionar') }}
-              </UiButton>
-            </template>
+        <!-- Posições -->
+        <UiCard v-else flush>
+          <EmptyState
+            v-if="visibleActive.length === 0 && visibleClosed.length === 0"
+            compact
+            :title="tab === 'closed' ? tr('Sem posições fechadas') : tr('Sem posições')"
+            :description="tab === 'closed' ? tr('As posições totalmente vendidas aparecem aqui.') : undefined"
+          />
 
-            <EmptyState
-              v-if="deposits.length === 0"
-              compact
-              :title="tr('Ainda não há depósitos')"
-              :description="tr('Adicione um depósito ou importe o extrato da sua corretora.')"
-            >
-              <template #icon>
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
-              </template>
-            </EmptyState>
-
-            <div v-else class="ui-table-wrap">
-              <table class="ui-table">
-                <thead>
-                  <tr>
-                    <th>{{ tr('Data') }}</th>
-                    <th>{{ tr('Origem') }}</th>
-                    <th>{{ tr('Conta') }}</th>
-                    <th class="num">{{ tr('Montante') }}</th>
-                    <th class="col-act"><span class="sr-only">{{ tr('Ações') }}</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="d in deposits" :key="d.id">
-                    <td class="nowrap">{{ formatDate(d.date) }}</td>
-                    <td>
-                      <span class="ui-badge" :class="{ 'ui-badge--brand': d.source === 'import' }">
-                        {{ d.source === 'import' ? tr('Importado') : tr('Manual') }}
-                      </span>
-                    </td>
-                    <td><span :class="{ muted: !accountName(d.accountId) }">{{ accountName(d.accountId) ?? '—' }}</span></td>
-                    <td class="num">
-                      <span class="ui-amount" :class="{ 'ui-amount--neg': d.amount < 0 }">{{ formatSignedEur(d.amount) }}</span>
-                    </td>
-                    <td class="col-act">
-                      <ActionMenu :items="depositMenu(d)" :aria-label="tr('Ações do depósito')" />
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </UiCard>
-
-          <!-- Vista de Dividendos -->
-          <UiCard
-            v-else-if="tab === 'dividends'"
-            flush
-            :title="tr('Dividendos')"
-            :subtitle="tr('Líquido: {0} · Retido: {1}', [formatEur(investmentsStore.dividendsTotalNetEur), formatEur(investmentsStore.dividendsTotalTaxEur)])"
-          >
-            <template #actions>
-              <UiButton variant="secondary" size="sm" @click="openAddDividend">
-                <template #icon>
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
-                </template>
-                {{ tr('Adicionar') }}
-              </UiButton>
-            </template>
-
-            <EmptyState
-              v-if="dividends.length === 0"
-              compact
-              :title="tr('Ainda não há dividendos')"
-              :description="tr('Adicione um dividendo recebido ou importe o extrato da sua corretora.')"
-            >
-              <template #icon>
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.4-1-1.4-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.1 0-2.1-.5-2.5-1.5"/><path d="M12 6.5V8m0 8v1.5"/></svg>
-              </template>
-            </EmptyState>
-
-            <div v-else class="ui-table-wrap">
-              <table class="ui-table">
-                <thead>
-                  <tr>
-                    <th>{{ tr('Data') }}</th>
-                    <th>{{ tr('Ativo') }}</th>
-                    <th class="num col-qty">{{ tr('Bruto') }}</th>
-                    <th class="num col-qty">{{ tr('Imposto') }}</th>
-                    <th class="num">{{ tr('Líquido') }}</th>
-                    <th class="col-price">{{ tr('Origem') }}</th>
-                    <th class="col-act"><span class="sr-only">{{ tr('Ações') }}</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="d in dividends" :key="d.id">
-                    <td class="nowrap">{{ formatDate(d.date) }}</td>
-                    <td>
-                      <div class="asset-cell">
-                        <InstrumentLogo
-                          :symbol="holdingOf(d)?.symbol ?? d.symbol"
-                          :name="holdingOf(d)?.name ?? d.symbol"
-                          :type="holdingOf(d)?.type"
-                          :domain="holdingOf(d)?.logoDomain"
-                          :size="28"
-                        />
-                        <div class="asset-text">
-                          <span class="asset-symbol">{{ holdingOf(d)?.providerSymbol || d.symbol || '—' }}</span>
-                          <span v-if="holdingOf(d)" class="asset-name">{{ holdingOf(d)?.name }}</span>
-                        </div>
-                      </div>
-                    </td>
-                    <td class="num col-qty">{{ formatPrice(d.amountGross, d.currency) }}</td>
-                    <td class="num col-qty" :class="{ muted: !d.withholdingTax }">
-                      {{ d.withholdingTax ? formatPrice(d.withholdingTax, d.currency) : '—' }}
-                    </td>
-                    <td class="num"><span class="ui-amount ui-amount--pos">{{ formatEur(d.netEur) }}</span></td>
-                    <td class="col-price">
-                      <span class="ui-badge" :class="{ 'ui-badge--brand': d.source === 'import' }">
-                        {{ d.source === 'import' ? tr('Importado') : tr('Manual') }}
-                      </span>
-                    </td>
-                    <td class="col-act">
-                      <ActionMenu :items="dividendMenu(d)" :aria-label="tr('Ações do dividendo')" />
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </UiCard>
-
-          <!-- Posições -->
-          <UiCard v-else flush>
-            <EmptyState
-              v-if="visibleActive.length === 0 && visibleClosed.length === 0"
-              compact
-              :title="tab === 'closed' ? tr('Sem posições fechadas') : tr('Sem posições')"
-              :description="tab === 'closed' ? tr('As posições totalmente vendidas aparecem aqui.') : undefined"
-            />
-
-            <div v-else class="ui-table-wrap">
-              <table class="ui-table">
-                <thead>
-                  <tr>
-                    <th class="check-col">
-                      <input
-                        type="checkbox"
-                        class="inv-check"
-                        :checked="allSelected"
-                        :indeterminate.prop="someSelected"
-                        :aria-label="tr('Selecionar todas')"
-                        @change="toggleSelectAll"
-                      />
-                    </th>
-                    <th
-                      v-for="col in positionColumns"
-                      :key="col.label"
-                      :class="col.cls"
-                      :title="col.key === 'day' ? undefined : col.title"
-                      :aria-sort="col.key ? ariaSort(col.key) : undefined"
+          <div v-else class="ui-table-wrap">
+            <table class="ui-table">
+              <thead>
+                <tr>
+                  <th class="check-col">
+                    <input
+                      type="checkbox"
+                      class="inv-check"
+                      :checked="allSelected"
+                      :indeterminate.prop="someSelected"
+                      :aria-label="tr('Selecionar todas')"
+                      @change="toggleSelectAll"
+                    />
+                  </th>
+                  <th
+                    v-for="col in positionColumns"
+                    :key="col.label"
+                    :class="col.cls"
+                    :title="col.key === 'day' ? undefined : col.title"
+                    :aria-sort="col.key ? ariaSort(col.key) : undefined"
+                  >
+                    <span class="th-inner">
+                    <button
+                      v-if="col.key"
+                      type="button"
+                      class="th-sort"
+                      :class="{ active: sortKey === col.key }"
+                      @click="toggleSort(col.key)"
                     >
-                      <span class="th-inner">
-                      <button
-                        v-if="col.key"
-                        type="button"
-                        class="th-sort"
-                        :class="{ active: sortKey === col.key }"
-                        @click="toggleSort(col.key)"
-                      >
-                        {{ col.label }}
-                        <svg
-                          class="th-sort-icon"
-                          :class="{ asc: sortKey === col.key && sortDir === 'asc' }"
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.5"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          aria-hidden="true"
-                        ><polyline points="6 9 12 15 18 9"/></svg>
-                      </button>
-                      <template v-else>{{ col.label }}</template>
-                      <!-- (i) na coluna da variação do dia: quando são atualizados os valores -->
-                      <InfoTip v-if="col.key === 'day'" placement="bottom-end" :label="tr('Quando são atualizados os valores?')">
-                        {{ tr('Os valores são atualizados uma vez por dia, após o fecho dos mercados.') }}
-                        <span v-if="lastUpdate" class="quote-date">{{ tr('Última atualização: {0}', [formatDate(lastUpdate)]) }}</span>
-                      </InfoTip>
-                      </span>
-                    </th>
-                    <th class="col-chev"><span class="sr-only">{{ tr('Abrir') }}</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr
-                    v-for="h in visibleActive"
-                    :key="h.id"
-                    class="inv-row"
-                    :class="{ 'row-selected': isSelected(h.id) }"
-                    @click="openPosition(h)"
-                  >
-                    <td class="check-col" @click.stop>
-                      <input
-                        type="checkbox"
-                        class="inv-check"
-                        :checked="isSelected(h.id)"
-                        :aria-label="tr('Selecionar {0}', [h.providerSymbol || h.symbol])"
-                        @change="toggleSelect(h.id)"
-                      />
-                    </td>
-                    <td>
-                      <div class="asset-cell">
-                        <InstrumentLogo :symbol="h.symbol" :name="h.name" :type="h.type" :domain="h.logoDomain" :size="32" />
-                        <div class="asset-text">
-                          <div class="asset-top">
-                            <span class="asset-symbol">{{ h.providerSymbol || h.symbol }}</span>
-                            <span class="ui-badge">{{ INSTRUMENT_TYPE_LABELS[h.type] }}</span>
-                          </div>
-                          <span class="asset-name">{{ h.name }}</span>
+                      {{ col.label }}
+                      <svg
+                        class="th-sort-icon"
+                        :class="{ asc: sortKey === col.key && sortDir === 'asc' }"
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      ><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <template v-else>{{ col.label }}</template>
+                    <!-- (i) na coluna da variação do dia: quando são atualizados os valores -->
+                    <InfoTip v-if="col.key === 'day'" placement="bottom-end" :label="tr('Quando são atualizados os valores?')">
+                      {{ tr('Os valores são atualizados uma vez por dia, após o fecho dos mercados.') }}
+                      <span v-if="lastUpdate" class="quote-date">{{ tr('Última atualização: {0}', [formatDate(lastUpdate)]) }}</span>
+                    </InfoTip>
+                    </span>
+                  </th>
+                  <th class="col-chev"><span class="sr-only">{{ tr('Abrir') }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="h in visibleActive"
+                  :key="h.id"
+                  class="inv-row"
+                  :class="{ 'row-selected': isSelected(h.id) }"
+                  @click="openPosition(h)"
+                >
+                  <td class="check-col" @click.stop>
+                    <input
+                      type="checkbox"
+                      class="inv-check"
+                      :checked="isSelected(h.id)"
+                      :aria-label="tr('Selecionar {0}', [h.providerSymbol || h.symbol])"
+                      @change="toggleSelect(h.id)"
+                    />
+                  </td>
+                  <td>
+                    <div class="asset-cell">
+                      <InstrumentLogo :symbol="h.symbol" :name="h.name" :type="h.type" :domain="h.logoDomain" :size="32" />
+                      <div class="asset-text">
+                        <div class="asset-top">
+                          <span class="asset-symbol">{{ h.providerSymbol || h.symbol }}</span>
+                          <span class="ui-badge">{{ INSTRUMENT_TYPE_LABELS[h.type] }}</span>
                         </div>
+                        <RouterLink :to="{ name: 'investimento-detalhe', params: { id: h.id } }" class="asset-name" @click.stop>{{ h.name }}</RouterLink>
                       </div>
-                    </td>
-                    <td class="num col-qty">{{ formatQty(h.quantity) }}</td>
-                    <td class="num col-price">
-                      <template v-if="h.currentPrice !== null">{{ formatPrice(h.currentPrice, h.priceCurrency || h.currency) }}</template>
-                      <span v-else class="muted">—</span>
-                    </td>
-                    <td class="num">
-                      <span v-if="h.currentValueEur !== null" class="ui-amount">{{ formatEur(h.currentValueEur) }}</span>
-                      <span v-else class="ui-amount muted">{{ formatEur(h.investedEur) }}</span>
-                    </td>
-                    <td class="num" :title="returnHint(h) || undefined">
-                      <span v-if="h.totalReturnEur !== null" class="ui-amount" :class="signClass(h.totalReturnEur)">
-                        {{ formatSignedEur(h.totalReturnEur) }}
-                      </span>
-                      <span v-else class="muted">—</span>
-                    </td>
-                    <td class="num">
-                      <span v-if="h.totalReturnPct !== null" class="ui-badge" :class="h.totalReturnPct < 0 ? 'ui-badge--danger' : 'ui-badge--success'">
-                        {{ formatPct(h.totalReturnPct) }}
-                      </span>
-                      <span v-else class="muted">—</span>
-                    </td>
-                    <td class="num col-weight">{{ formatWeight(weightOf(h)) }}</td>
-                    <td class="num col-day">
-                      <div v-if="h.dayChangeEur !== null" class="num-stack">
-                        <span class="ui-amount" :class="signClass(h.dayChangeEur)">{{ formatSignedEur(h.dayChangeEur) }}</span>
-                        <span v-if="h.dayChangePct !== null" class="num-sub">{{ formatPct(h.dayChangePct) }}</span>
-                      </div>
-                      <span v-else class="muted">—</span>
-                    </td>
-                    <td class="col-chev">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                    </td>
-                  </tr>
-                </tbody>
+                    </div>
+                  </td>
+                  <td class="num col-qty">{{ formatQty(h.quantity) }}</td>
+                  <td class="num col-price">
+                    <template v-if="h.currentPrice !== null">{{ formatPrice(h.currentPrice, h.priceCurrency || h.currency) }}</template>
+                    <span v-else class="muted">—</span>
+                  </td>
+                  <td class="num">
+                    <span v-if="h.currentValueEur !== null" class="ui-amount">{{ formatEur(h.currentValueEur) }}</span>
+                    <span v-else class="ui-amount muted">{{ formatEur(h.investedEur) }}</span>
+                  </td>
+                  <td class="num" :title="returnHint(h) || undefined">
+                    <span v-if="h.totalReturnEur !== null" class="ui-amount" :class="signClass(h.totalReturnEur)">
+                      {{ formatSignedEur(h.totalReturnEur) }}
+                    </span>
+                    <span v-else class="muted">—</span>
+                  </td>
+                  <td class="num">
+                    <span v-if="h.totalReturnPct !== null" class="ui-badge" :class="h.totalReturnPct < 0 ? 'ui-badge--danger' : 'ui-badge--success'">
+                      {{ formatPct(h.totalReturnPct) }}
+                    </span>
+                    <span v-else class="muted">—</span>
+                  </td>
+                  <td class="num col-weight">{{ formatWeight(weightOf(h)) }}</td>
+                  <td class="num col-day">
+                    <div v-if="h.dayChangeEur !== null" class="num-stack">
+                      <span class="ui-amount" :class="signClass(h.dayChangeEur)">{{ formatSignedEur(h.dayChangeEur) }}</span>
+                      <span v-if="h.dayChangePct !== null" class="num-sub">{{ formatPct(h.dayChangePct) }}</span>
+                    </div>
+                    <span v-else class="muted">—</span>
+                  </td>
+                  <td class="col-chev">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                  </td>
+                </tr>
+              </tbody>
 
-                <!-- Posições fechadas (quantidade ≤ 0) -->
-                <tbody v-if="visibleClosed.length > 0">
-                  <tr v-if="tab === 'all'" class="closed-sep">
-                    <td :colspan="COLSPAN">{{ tr('Fechadas') }}</td>
-                  </tr>
-                  <tr
-                    v-for="h in visibleClosed"
-                    :key="h.id"
-                    class="inv-row inv-row--closed"
-                    :class="{ 'row-selected': isSelected(h.id) }"
-                    @click="openPosition(h)"
-                  >
-                    <td class="check-col" @click.stop>
-                      <input
-                        type="checkbox"
-                        class="inv-check"
-                        :checked="isSelected(h.id)"
-                        :aria-label="tr('Selecionar {0}', [h.providerSymbol || h.symbol])"
-                        @change="toggleSelect(h.id)"
-                      />
-                    </td>
-                    <td>
-                      <div class="asset-cell">
-                        <InstrumentLogo :symbol="h.symbol" :name="h.name" :type="h.type" :domain="h.logoDomain" :size="32" />
-                        <div class="asset-text">
-                          <div class="asset-top">
-                            <span class="asset-symbol">{{ h.providerSymbol || h.symbol }}</span>
-                            <span class="ui-badge">{{ INSTRUMENT_TYPE_LABELS[h.type] }}</span>
-                          </div>
-                          <span class="asset-name">{{ h.name }}</span>
+              <!-- Posições fechadas (quantidade ≤ 0) -->
+              <tbody v-if="visibleClosed.length > 0">
+                <tr v-if="tab === 'all'" class="closed-sep">
+                  <td :colspan="COLSPAN">{{ tr('Fechadas') }}</td>
+                </tr>
+                <tr
+                  v-for="h in visibleClosed"
+                  :key="h.id"
+                  class="inv-row inv-row--closed"
+                  :class="{ 'row-selected': isSelected(h.id) }"
+                  @click="openPosition(h)"
+                >
+                  <td class="check-col" @click.stop>
+                    <input
+                      type="checkbox"
+                      class="inv-check"
+                      :checked="isSelected(h.id)"
+                      :aria-label="tr('Selecionar {0}', [h.providerSymbol || h.symbol])"
+                      @change="toggleSelect(h.id)"
+                    />
+                  </td>
+                  <td>
+                    <div class="asset-cell">
+                      <InstrumentLogo :symbol="h.symbol" :name="h.name" :type="h.type" :domain="h.logoDomain" :size="32" />
+                      <div class="asset-text">
+                        <div class="asset-top">
+                          <span class="asset-symbol">{{ h.providerSymbol || h.symbol }}</span>
+                          <span class="ui-badge">{{ INSTRUMENT_TYPE_LABELS[h.type] }}</span>
                         </div>
+                        <RouterLink :to="{ name: 'investimento-detalhe', params: { id: h.id } }" class="asset-name" @click.stop>{{ h.name }}</RouterLink>
                       </div>
-                    </td>
-                    <td class="num col-qty">{{ formatQty(h.quantity) }}</td>
-                    <td class="num col-price"><span class="muted">—</span></td>
-                    <td class="num"><span class="ui-badge">{{ tr('Fechada') }}</span></td>
-                    <td class="num" :title="returnHint(h) || undefined">
-                      <span v-if="h.totalReturnEur !== null && (h.realizedCostEur > 0 || h.dividendsEur > 0)" class="ui-amount" :class="signClass(h.totalReturnEur)">
-                        {{ formatSignedEur(h.totalReturnEur) }}
-                      </span>
-                      <span v-else class="muted">—</span>
-                    </td>
-                    <td class="num">
-                      <span
-                        v-if="h.totalReturnPct !== null && (h.realizedCostEur > 0 || h.dividendsEur > 0)"
-                        class="ui-badge"
-                        :class="h.totalReturnPct < 0 ? 'ui-badge--danger' : 'ui-badge--success'"
-                      >
-                        {{ formatPct(h.totalReturnPct) }}
-                      </span>
-                      <span v-else class="muted">—</span>
-                    </td>
-                    <td class="num col-weight"><span class="muted">—</span></td>
-                    <td class="num col-day"><span class="muted">—</span></td>
-                    <td class="col-chev">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </UiCard>
-        </template>
+                    </div>
+                  </td>
+                  <td class="num col-qty">{{ formatQty(h.quantity) }}</td>
+                  <td class="num col-price"><span class="muted">—</span></td>
+                  <td class="num"><span class="ui-badge">{{ tr('Fechada') }}</span></td>
+                  <td class="num" :title="returnHint(h) || undefined">
+                    <span v-if="h.totalReturnEur !== null && (h.realizedCostEur > 0 || h.dividendsEur > 0)" class="ui-amount" :class="signClass(h.totalReturnEur)">
+                      {{ formatSignedEur(h.totalReturnEur) }}
+                    </span>
+                    <span v-else class="muted">—</span>
+                  </td>
+                  <td class="num">
+                    <span
+                      v-if="h.totalReturnPct !== null && (h.realizedCostEur > 0 || h.dividendsEur > 0)"
+                      class="ui-badge"
+                      :class="h.totalReturnPct < 0 ? 'ui-badge--danger' : 'ui-badge--success'"
+                    >
+                      {{ formatPct(h.totalReturnPct) }}
+                    </span>
+                    <span v-else class="muted">—</span>
+                  </td>
+                  <td class="num col-weight"><span class="muted">—</span></td>
+                  <td class="num col-day"><span class="muted">—</span></td>
+                  <td class="col-chev">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </UiCard>
       </template>
     </template>
 
@@ -1462,14 +1461,6 @@ th.num .th-inner {
   border: 0;
 }
 
-.spinner {
-  width: 28px;
-  height: 28px;
-  border: 3px solid var(--color-border);
-  border-top-color: var(--color-primary);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
 
 @keyframes spin {
   to {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { tr } from '@/i18n'
 import PasswordInput from '@/components/PasswordInput.vue'
+import { isPasswordValid, passwordRules } from '@/utils/passwordRules'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import AppLogo from '@/components/AppLogo.vue'
@@ -21,15 +22,8 @@ const error = ref('')
 const loading = ref(false)
 const done = ref(false)
 
-const passwordRules = computed(() => ({
-  minLength: password.value.length >= 8,
-  hasUpper: /[A-Z]/.test(password.value),
-  hasLower: /[a-z]/.test(password.value),
-  hasNumber: /\d/.test(password.value),
-}))
-const passwordValid = computed(() =>
-  passwordRules.value.minLength && passwordRules.value.hasUpper && passwordRules.value.hasLower && passwordRules.value.hasNumber
-)
+const rules = computed(() => passwordRules(password.value))
+const passwordValid = computed(() => isPasswordValid(password.value))
 const matches = computed(() => confirm.value.length > 0 && confirm.value === password.value)
 
 async function handleSubmit() {
@@ -70,7 +64,7 @@ function goToLogin() {
 
 <template>
   <div class="auth-page">
-    <div class="auth-left">
+    <main class="auth-left">
       <div class="auth-brand">
         <AppLogo :size="36" class="auth-brand-img" />
       </div>
@@ -105,10 +99,10 @@ function goToLogin() {
             <label for="password">{{ tr('Nova palavra-passe') }}</label>
             <PasswordInput id="password" v-model="password" autocomplete="new-password" :placeholder="tr('Introduza a nova palavra-passe')" />
             <ul v-if="password.length > 0" class="pw-rules">
-              <li :class="{ ok: passwordRules.minLength }">{{ tr('Mínimo 8 caracteres') }}</li>
-              <li :class="{ ok: passwordRules.hasUpper }">{{ tr('Uma letra maiúscula') }}</li>
-              <li :class="{ ok: passwordRules.hasLower }">{{ tr('Uma letra minúscula') }}</li>
-              <li :class="{ ok: passwordRules.hasNumber }">{{ tr('Um número') }}</li>
+              <li :class="{ ok: rules.minLength }">{{ tr('Mínimo 8 caracteres') }}</li>
+              <li :class="{ ok: rules.hasUpper }">{{ tr('Uma letra maiúscula') }}</li>
+              <li :class="{ ok: rules.hasLower }">{{ tr('Uma letra minúscula') }}</li>
+              <li :class="{ ok: rules.hasNumber }">{{ tr('Um número') }}</li>
             </ul>
           </div>
           <div class="auth-field">
@@ -125,7 +119,7 @@ function goToLogin() {
           {{ tr('Lembrou-se?') }} <RouterLink to="/login">{{ tr('Iniciar sessão') }}</RouterLink>
         </p>
       </div>
-    </div>
+    </main>
     <AuthShowcase />
   </div>
 </template>

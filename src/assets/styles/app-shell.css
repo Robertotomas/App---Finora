@@ -103,7 +103,8 @@ body {
 }
 
 .shell-menu-item:focus-visible {
-  outline: none;
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
   background: var(--color-surface-muted);
 }
 
@@ -153,12 +154,6 @@ body {
 
 /* ── Utilitários ainda usados pelas vistas ────────────────── */
 
-/* Spinners de carregamento — cor de marca */
-.app-layout main.main-content .spinner {
-  border-color: var(--color-border);
-  border-top-color: var(--color-primary-text);
-}
-
 /* Links de ação secundária nas vistas */
 .app-layout main.main-content .link {
   color: var(--color-primary-text);
@@ -176,6 +171,7 @@ body {
 /* Sidebar (modo claro): verde sólido da marca (--brand-600, o mesmo dos botões) com texto e ícones
    brancos; item ativo em branco translúcido. Escolha do utilizador (nov/2026). O modo escuro mantém-se. */
 html:not(.dark) .sidebar {
+  --focus-ring: 0 0 0 2px #ffffff; /* o aro verde não se via sobre o verde */
   background: var(--brand-600);
   border-right-color: var(--brand-600);
   color: rgba(255, 255, 255, 0.86);
@@ -207,7 +203,7 @@ html:not(.dark) .sidebar-link::before {
 }
 html:not(.dark) .sidebar-section-title,
 html:not(.dark) .sidebar-household-name {
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.78);
 }
 html:not(.dark) .sidebar-plan-badge {
   border-color: rgba(255, 255, 255, 0.55);

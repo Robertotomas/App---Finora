@@ -28,6 +28,10 @@ export const authApi = {
   resetPassword: (token: string, newPassword: string) =>
     api.post<{ message: string }>('/api/auth/reset-password', { token, newPassword }),
 
+  // Termina as outras sessões e devolve tokens novos para esta.
+  changePassword: (currentPassword: string, newPassword: string) =>
+    api.post<AuthResponse>('/api/auth/change-password', { currentPassword, newPassword }),
+
   me: () => api.get('/api/auth/me'),
 
   getProfile: () => api.get<User>('/api/auth/profile'),

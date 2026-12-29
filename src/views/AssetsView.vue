@@ -57,11 +57,10 @@ const canAccess = computed(() => subscriptionStore.canAccessAssets)
 
 onMounted(async () => {
   try {
-    // household + subscrição em paralelo; depois (uma vez) garante os ativos via ensureLoaded
-    // (não repete o GET se já estiverem em memória de uma visita anterior).
+    // Sempre dados frescos: no plano Couple o parceiro pode ter mexido nos bens entretanto.
     await Promise.all([householdStore.fetchHousehold(), subscriptionStore.fetchSubscription()])
     if (householdStore.household && subscriptionStore.canAccessAssets) {
-      await assetsStore.ensureLoaded().catch(() => {})
+      await assetsStore.fetchAssets().catch(() => {})
       if (route.query.action === 'new') openCreateModal()
     }
   } catch {
@@ -202,144 +201,140 @@ function openAsset(asset: Asset) {
 
 <template>
   <div class="assets-page">
-    <PageSkeleton v-if="!householdStore.household && householdStore.loading" variant="hero" />
+    <PageHeader :title="tr('Bens e valores')">
+      <template v-if="!initialLoading && canAccess && assetsStore.assets.length > 0" #actions>
+        <UiButton variant="primary" @click="openCreateModal">
+          <template #icon>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+          </template>
+          {{ tr('Adicionar') }}
+        </UiButton>
+      </template>
+    </PageHeader>
+
+    <PageSkeleton v-if="initialLoading" variant="hero" />
+
+    <!-- Gating -->
+    <PlanUpsellCard
+      v-else-if="!canAccess"
+      :title="tr('Bens e valores nos planos Pro e Couple')"
+      :description="tr('Registe imóveis, arte, veículos e outros bens, e veja como valorizam ao longo do tempo no seu património.')"
+      :features="[
+        tr('Adicione ativos com custo e data de aquisição'),
+        tr('Registe avaliações quando quiser e acompanhe a performance'),
+        tr('O valor atual entra no seu Património Total'),
+      ]"
+    >
+      <template #icon>
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 13L2 9z"/><path d="M2 9h20"/><path d="m10 3 2 6"/><path d="m14 3-2 6"/></svg>
+      </template>
+    </PlanUpsellCard>
 
     <template v-else>
-      <PageHeader :title="tr('Bens e valores')">
-        <template v-if="canAccess && assetsStore.assets.length > 0" #actions>
-          <UiButton variant="primary" @click="openCreateModal">
-            <template #icon>
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
-            </template>
-            {{ tr('Adicionar') }}
-          </UiButton>
-        </template>
-      </PageHeader>
+      <div v-if="assetsStore.error" class="notice notice--danger">{{ assetsStore.error }}</div>
 
-      <PageSkeleton v-if="initialLoading" variant="hero" />
-
-      <!-- Gating -->
-      <PlanUpsellCard
-        v-else-if="!canAccess"
-        :title="tr('Bens e valores nos planos Pro e Couple')"
-        :description="tr('Registe imóveis, arte, veículos e outros bens, e veja como valorizam ao longo do tempo no seu património.')"
-        :features="[
-          tr('Adicione ativos com custo e data de aquisição'),
-          tr('Registe avaliações quando quiser e acompanhe a performance'),
-          tr('O valor atual entra no seu Património Total'),
-        ]"
-      >
-        <template #icon>
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 13L2 9z"/><path d="M2 9h20"/><path d="m10 3 2 6"/><path d="m14 3-2 6"/></svg>
-        </template>
-      </PlanUpsellCard>
+      <!-- Empty -->
+      <UiCard v-if="assetsStore.assets.length === 0">
+        <EmptyState
+          :title="tr('Ainda não tem bens registados')"
+          :description="tr('Adicione o seu primeiro ativo para começar a acompanhar o seu valor.')"
+        >
+          <template #icon>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 13L2 9z"/><path d="M2 9h20"/><path d="m10 3 2 6"/><path d="m14 3-2 6"/></svg>
+          </template>
+          <UiButton variant="secondary" @click="openCreateModal">{{ tr('Adicionar ativo') }}</UiButton>
+        </EmptyState>
+      </UiCard>
 
       <template v-else>
-        <div v-if="assetsStore.error" class="notice notice--danger">{{ assetsStore.error }}</div>
+        <!-- Hero + gráfico -->
+        <ValueHeroCard
+          :points="chartPoints"
+          :current-value="totalValue"
+          :current-cost="totalCost"
+          :cost-label="tr('Custo')"
+          :period-label="periodLabel"
+          :year-ticks="chartYearTicks"
+        >
+          <template #actions>
+            <DateRangePicker initial-preset="year" align="right" @change="onRangeChange" />
+          </template>
+          <template #footer>
+            <HeroStat :label="tr('Custo de aquisição')" :value="formatCurrency(totalCost)" />
+          </template>
+        </ValueHeroCard>
 
-        <!-- Empty -->
-        <UiCard v-if="assetsStore.assets.length === 0">
-          <EmptyState
-            :title="tr('Ainda não tem bens registados')"
-            :description="tr('Adicione o seu primeiro ativo para começar a acompanhar o seu valor.')"
-          >
-            <template #icon>
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 13L2 9z"/><path d="M2 9h20"/><path d="m10 3 2 6"/><path d="m14 3-2 6"/></svg>
-            </template>
-            <UiButton variant="secondary" @click="openCreateModal">{{ tr('Adicionar ativo') }}</UiButton>
-          </EmptyState>
-        </UiCard>
-
-        <template v-else>
-          <!-- Hero + gráfico -->
-          <ValueHeroCard
-            :points="chartPoints"
-            :current-value="totalValue"
-            :current-cost="totalCost"
-            :cost-label="tr('Custo')"
-            :period-label="periodLabel"
-            :year-ticks="chartYearTicks"
-          >
-            <template #actions>
-              <DateRangePicker initial-preset="year" align="right" @change="onRangeChange" />
-            </template>
-            <template #footer>
-              <HeroStat :label="tr('Custo de aquisição')" :value="formatCurrency(totalCost)" />
-            </template>
-          </ValueHeroCard>
-
-          <!-- Tabela -->
-          <UiCard flush>
-            <template #header>
-              <div class="table-head">
-                <h2 class="table-title">{{ tr('Ativos') }}</h2>
-                <span class="ui-badge">{{ assetsStore.assets.length }}</span>
-              </div>
-            </template>
-            <div class="ui-table-wrap">
-              <table class="ui-table assets-table">
-                <thead>
-                  <tr>
-                    <th>{{ tr('Ativo') }}</th>
-                    <th class="col-cat">{{ tr('Categoria') }}</th>
-                    <th class="num col-cost">{{ tr('Custo') }}</th>
-                    <th class="num">
-                      <button type="button" class="sort-btn" @click="toggleSort">
-                        {{ tr('Valor atual') }}
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-                          :class="{ 'sort-up': sortDir === 'asc' }"
-                        ><polyline points="6 9 12 15 18 9"/></svg>
-                      </button>
-                    </th>
-                    <th class="num">{{ tr('Variação') }}</th>
-                    <th class="col-chev" aria-hidden="true"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="asset in sortedAssets" :key="asset.id" class="asset-row" @click="openAsset(asset)">
-                    <td>
-                      <div class="asset-cell">
-                        <span
-                          class="asset-icon"
-                          :style="{ background: assetCategoryColor(asset.category) + '1f', color: assetCategoryColor(asset.category) }"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" v-html="assetCategoryIcon(asset.category)"></svg>
-                        </span>
-                        <span class="asset-text">
-                          <span class="asset-name">{{ asset.name }}</span>
-                          <span class="asset-cat-inline">{{ ASSET_CATEGORY_LABELS[asset.category] }}</span>
-                        </span>
-                      </div>
-                    </td>
-                    <td class="col-cat">
-                      <span class="ui-badge">{{ ASSET_CATEGORY_LABELS[asset.category] }}</span>
-                    </td>
-                    <td class="num col-cost muted">{{ formatCurrency(asset.acquisitionCost) }}</td>
-                    <td class="num"><span class="ui-amount">{{ formatCurrency(asset.currentValue) }}</span></td>
-                    <td class="num">
-                      <div class="change-cell">
-                        <span class="change-abs" :class="assetReturn(asset).abs >= 0 ? 'ui-amount--pos' : 'ui-amount--neg'">
-                          {{ formatSigned(assetReturn(asset).abs) }}
-                        </span>
-                        <span
-                          v-if="assetReturn(asset).pct !== null"
-                          class="ui-badge"
-                          :class="(assetReturn(asset).pct ?? 0) < 0 ? 'ui-badge--danger' : 'ui-badge--success'"
-                        >
-                          {{ formatPct(assetReturn(asset).pct as number) }}
-                        </span>
-                      </div>
-                    </td>
-                    <td class="col-chev">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+        <!-- Tabela -->
+        <UiCard flush>
+          <template #header>
+            <div class="table-head">
+              <h2 class="table-title">{{ tr('Ativos') }}</h2>
+              <span class="ui-badge">{{ assetsStore.assets.length }}</span>
             </div>
-          </UiCard>
-        </template>
+          </template>
+          <div v-scroll-focus class="ui-table-wrap">
+            <table class="ui-table assets-table">
+              <thead>
+                <tr>
+                  <th>{{ tr('Ativo') }}</th>
+                  <th class="col-cat">{{ tr('Categoria') }}</th>
+                  <th class="num col-cost">{{ tr('Custo') }}</th>
+                  <th class="num">
+                    <button type="button" class="sort-btn" @click="toggleSort">
+                      {{ tr('Valor atual') }}
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                        :class="{ 'sort-up': sortDir === 'asc' }"
+                      ><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                  </th>
+                  <th class="num">{{ tr('Variação') }}</th>
+                  <th class="col-chev" aria-hidden="true"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="asset in sortedAssets" :key="asset.id" class="asset-row" @click="openAsset(asset)">
+                  <td>
+                    <div class="asset-cell">
+                      <span
+                        class="asset-icon"
+                        :style="{ background: assetCategoryColor(asset.category) + '1f', color: assetCategoryColor(asset.category) }"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" v-html="assetCategoryIcon(asset.category)"></svg>
+                      </span>
+                      <span class="asset-text">
+                        <RouterLink :to="{ name: 'bem-detalhe', params: { id: asset.id } }" class="asset-name" @click.stop>{{ asset.name }}</RouterLink>
+                        <span class="asset-cat-inline">{{ ASSET_CATEGORY_LABELS[asset.category] }}</span>
+                      </span>
+                    </div>
+                  </td>
+                  <td class="col-cat">
+                    <span class="ui-badge">{{ ASSET_CATEGORY_LABELS[asset.category] }}</span>
+                  </td>
+                  <td class="num col-cost muted">{{ formatCurrency(asset.acquisitionCost) }}</td>
+                  <td class="num"><span class="ui-amount">{{ formatCurrency(asset.currentValue) }}</span></td>
+                  <td class="num">
+                    <div class="change-cell">
+                      <span class="change-abs" :class="assetReturn(asset).abs >= 0 ? 'ui-amount--pos' : 'ui-amount--neg'">
+                        {{ formatSigned(assetReturn(asset).abs) }}
+                      </span>
+                      <span
+                        v-if="assetReturn(asset).pct !== null"
+                        class="ui-badge"
+                        :class="(assetReturn(asset).pct ?? 0) < 0 ? 'ui-badge--danger' : 'ui-badge--success'"
+                      >
+                        {{ formatPct(assetReturn(asset).pct as number) }}
+                      </span>
+                    </div>
+                  </td>
+                  <td class="col-chev">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </UiCard>
       </template>
     </template>
 
@@ -418,6 +413,7 @@ function openAsset(asset: Asset) {
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 280px;
+  text-decoration: none;
 }
 .asset-cat-inline {
   display: none;

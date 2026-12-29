@@ -8,9 +8,10 @@ import { tr } from '@/i18n'
  * - `hero`      — cartão de topo com gráfico + linhas (Investimentos, Bens e valores)
  * - `dashboard` — cabeçalho + cartão de topo + 3 cartões (Visão geral)
  */
-withDefaults(defineProps<{ variant?: 'table' | 'cards' | 'hero' | 'dashboard'; rows?: number }>(), {
+withDefaults(defineProps<{ variant?: 'table' | 'cards' | 'hero' | 'dashboard'; rows?: number; toolbar?: boolean }>(), {
   variant: 'table',
   rows: 6,
+  toolbar: true, // false = só as linhas (a página já mostra os filtros)
 })
 </script>
 
@@ -56,7 +57,7 @@ withDefaults(defineProps<{ variant?: 'table' | 'cards' | 'hero' | 'dashboard'; r
 
     <!-- Tabela -->
     <template v-if="variant === 'table' || variant === 'hero'">
-      <div v-if="variant === 'table'" class="sk-toolbar">
+      <div v-if="variant === 'table' && toolbar" class="sk-toolbar">
         <div v-for="i in 4" :key="i" class="sk-pill" />
       </div>
       <div class="sk-card sk-table">

@@ -11,6 +11,8 @@ defineProps<{
   id: string
   autocomplete: 'current-password' | 'new-password'
   placeholder?: string
+  /** Id do texto com regras ou erro deste campo. */
+  describedby?: string
 }>()
 
 const model = defineModel<string>({ required: true })
@@ -25,6 +27,7 @@ const visible = ref(false)
       :type="visible ? 'text' : 'password'"
       :autocomplete="autocomplete"
       :placeholder="placeholder"
+      :aria-describedby="describedby"
       required
     />
     <button

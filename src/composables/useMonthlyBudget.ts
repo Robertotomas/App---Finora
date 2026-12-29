@@ -10,9 +10,15 @@ function storageKey(householdId: string, year: number, month: number): string {
 
 const budgetStoreRef = ref<BudgetStore>({})
 let loaded = false
+let inFlight: Promise<void> | null = null
 
-async function ensureLoaded() {
-  if (loaded) return
+function ensureLoaded(): Promise<void> {
+  if (loaded) return Promise.resolve()
+  inFlight ??= load().finally(() => { inFlight = null })
+  return inFlight
+}
+
+async function load() {
   try {
     const { data } = await budgetsApi.list()
     const store: BudgetStore = {}

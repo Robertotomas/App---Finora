@@ -212,12 +212,15 @@ function distributeLocalSavings(ov: ReturnType<typeof normalizeOverview>) {
   return ov
 }
 
+let overviewLoaded = false
 async function loadOverview() {
-  loading.value = true
+  // Caixas só na 1.ª vez: ao recarregar depois de uma ação os cartões ficam no ecrã.
+  loading.value = !overviewLoaded
   error.value = null
   try {
     const { data } = await objectivesApi.getOverview()
     overview.value = distributeLocalSavings(normalizeOverview(data))
+    overviewLoaded = true
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } }; message?: string }
     error.value = err.response?.data?.message || err.message || tr('Não foi possível carregar os objetivos.')
@@ -370,20 +373,20 @@ function formatDate(value: string): string {
 
 onMounted(async () => {
   try {
-    await householdStore.fetchHousehold()
-    await subscriptionStore.fetchSubscription()
+    await Promise.all([householdStore.fetchHousehold(), subscriptionStore.fetchSubscription()])
   } catch {
     // handled below
   }
-  pageReady.value = true
   if (householdStore.household && !objectivesLocked.value) {
-    await loadOverview()
+    await loadOverview() // só depois se mostra a página: antes os totais apareciam a 0,00 €
+    pageReady.value = true
     if (route.query.action === 'new') {
       openCreateForm()
       router.replace({ query: { ...route.query, action: undefined } })
     }
   } else {
     loading.value = false
+    pageReady.value = true
   }
 })
 
@@ -398,7 +401,10 @@ watch(() => route.query.action, (action) => {
 <template>
   <div class="objectives-page">
     <!-- A carregar agregado + subscrição -->
-    <PageSkeleton v-if="!pageReady" variant="cards" :rows="3" />
+    <template v-if="!pageReady">
+      <PageHeader :title="tr('Objetivos')" />
+      <PageSkeleton variant="cards" :rows="3" />
+    </template>
 
     <!-- Sem agregado -->
     <EmptyState
@@ -700,7 +706,7 @@ watch(() => route.query.action, (action) => {
   width: 100%;
   height: 40px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-sm);
   font-family: inherit;
   font-size: var(--text-base);
@@ -713,7 +719,7 @@ watch(() => route.query.action, (action) => {
 .field-input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring-input);
 }
 .field-input--suffixed { padding-right: 2.25rem; }
 .field-input[type='number'] { -moz-appearance: textfield; appearance: textfield; }

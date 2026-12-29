@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { DECIMAL, LOCALE, tr } from '@/i18n'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { ref, computed, watch, onMounted } from 'vue'
 import { Line } from 'vue-chartjs'
@@ -183,13 +184,13 @@ const chartOptions = computed(() => {
     </div>
 
     <div class="mini-body">
-      <div v-if="loading" class="mini-state">
-        <span class="mini-spinner"></span>
+      <div v-if="loading" class="mini-state" role="status" :aria-label="tr('A carregar')">
+        <UiSkeleton height="100%" />
       </div>
       <div v-else-if="!hasData" class="mini-state">
         <span class="mini-empty">{{ tr('Sem cotações para este período') }}</span>
       </div>
-      <Line v-else :key="chartKey" :data="chartData" :options="chartOptions" :plugins="plugins" />
+      <Line v-else :aria-label="tr('Gráfico de evolução')" :key="chartKey" :data="chartData" :options="chartOptions" :plugins="plugins" />
     </div>
   </div>
 </template>
@@ -284,14 +285,6 @@ const chartOptions = computed(() => {
   color: var(--color-text-muted);
 }
 
-.mini-spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid var(--color-border);
-  border-top-color: var(--color-primary-text);
-  border-radius: 50%;
-  animation: mini-spin 0.7s linear infinite;
-}
 
 @keyframes mini-spin {
   to {

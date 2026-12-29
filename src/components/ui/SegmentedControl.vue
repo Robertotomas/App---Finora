@@ -15,15 +15,14 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
 </script>
 
 <template>
-  <div class="seg" :class="`seg--${size ?? 'md'}`" role="tablist" :aria-label="ariaLabel">
+  <div class="seg" :class="`seg--${size ?? 'md'}`" role="group" :aria-label="ariaLabel">
     <button
       v-for="opt in options"
       :key="String(opt.value)"
       type="button"
-      role="tab"
       class="seg-item"
       :class="{ active: opt.value === modelValue, locked: opt.locked }"
-      :aria-selected="opt.value === modelValue"
+      :aria-pressed="opt.value === modelValue"
       @click="emit('update:modelValue', opt.value)"
     >
       {{ opt.label }}
@@ -72,7 +71,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
   box-shadow: var(--shadow-sm);
 }
 .seg-item.locked {
-  color: var(--color-text-subtle);
+  font-weight: var(--weight-regular);
 }
 .seg-item:focus-visible {
   outline: none;

@@ -21,6 +21,7 @@ function isCacheValid(key: string): boolean {
 }
 
 export function useDashboard() {
+  let fetchSeq = 0 // só a resposta ao último período pedido conta
   const data = shallowRef<Dashboard | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
@@ -120,6 +121,7 @@ export function useDashboard() {
       return cachedData!
     }
 
+    const seq = ++fetchSeq
     loading.value = true
     error.value = null
     try {
@@ -183,6 +185,7 @@ export function useDashboard() {
         })) as AccountBalanceAtPeriod[],
       }
 
+      if (seq !== fetchSeq) return mapped
       data.value = mapped
       cachedData = mapped
       cacheKey = key
@@ -199,7 +202,7 @@ export function useDashboard() {
       }
       throw e
     } finally {
-      loading.value = false
+      if (seq === fetchSeq) loading.value = false
     }
   }
 

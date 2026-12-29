@@ -374,7 +374,7 @@ onMounted(async () => {
       </UiButton>
     </header>
 
-    <div class="sub-content">
+    <main class="sub-content">
       <!-- Hero -->
       <div class="hero">
         <h1 class="hero-title">{{ tr('Planos que crescem consigo') }}</h1>
@@ -483,7 +483,7 @@ onMounted(async () => {
           <UiButton variant="danger" :loading="withdrawing" @click="confirmWithdrawal">{{ tr('Confirmar desistência') }}</UiButton>
         </template>
       </BaseModal>
-    </div>
+    </main>
 
     <BaseModal v-if="leavingCoupleFor" :title="tr('Terminar o plano Couple?')" size="sm" @close="leavingCoupleFor = null">
       <ul class="withdraw-list">
@@ -877,7 +877,7 @@ onMounted(async () => {
   font-family: inherit;
   font-variant-numeric: tabular-nums;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-control-border);
   background: var(--color-surface);
   color: var(--color-text-strong);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
@@ -886,7 +886,7 @@ onMounted(async () => {
 .otp-input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring-input);
 }
 
 .otp-migrate {
@@ -975,7 +975,7 @@ onMounted(async () => {
 .field-input {
   height: 40px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-sm);
   font-size: var(--text-base);
   font-family: inherit;
@@ -987,7 +987,7 @@ onMounted(async () => {
 .field-input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring-input);
 }
 
 .field-input--error {
