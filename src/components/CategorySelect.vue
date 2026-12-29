@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { tr } from '@/i18n'
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
+import { useListbox } from '@/composables/useListbox'
 import { TRANSACTION_CATEGORY_LABELS, type TransactionCategory } from '@/types/transaction'
 import { CATEGORY_GROUPS, categoryIcon, categoryColor } from '@/types/categoryMeta'
 
@@ -75,6 +76,17 @@ function select(value: number) {
   closeMenu()
 }
 
+const flat = computed(() => groups.value.flatMap((g) => g.categories))
+const { listId, optionId, activeIndex, activeId, fieldLabel, onKeydown } = useListbox({
+  root,
+  open,
+  labels: () => flat.value.map((c) => TRANSACTION_CATEGORY_LABELS[c]),
+  selectedIndex: () => flat.value.findIndex((c) => c === props.modelValue),
+  openMenu,
+  closeMenu,
+  selectAt: (i) => select(flat.value[i]),
+})
+
 function onClickOutside(e: MouseEvent) {
   if (open.value && root.value && !root.value.contains(e.target as Node)) {
     closeMenu()
@@ -91,7 +103,20 @@ onUnmounted(() => {
 
 <template>
   <div ref="root" class="cat-select" :class="{ 'is-open': open, 'is-error': error, 'is-disabled': disabled }">
-    <button type="button" class="cat-select-trigger" :disabled="disabled" @click.stop="toggle">
+    <button
+      type="button"
+      class="cat-select-trigger"
+      role="combobox"
+      aria-haspopup="listbox"
+      :aria-expanded="open"
+      :aria-controls="listId"
+      :aria-activedescendant="activeId"
+      :aria-label="[fieldLabel || tr('Categoria'), selectedLabel || tr('Selecionar categoria')].join(': ')"
+      :aria-invalid="error || undefined"
+      :disabled="disabled"
+      @click.stop="toggle"
+      @keydown="onKeydown"
+    >
       <span class="cat-select-value">
         <span
           v-if="selectedLabel"
@@ -107,15 +132,17 @@ onUnmounted(() => {
       <svg class="cat-select-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
     </button>
     <Transition name="select-pop">
-      <div v-show="open" class="cat-select-menu" role="listbox" :style="menuStyle">
+      <div v-show="open" :id="listId" class="cat-select-menu" role="listbox" :aria-label="tr('Categoria')" :style="menuStyle">
         <template v-for="group in groups" :key="group.key">
-          <div class="cat-group-label">{{ group.label }}</div>
+          <div class="cat-group-label" role="presentation">{{ group.label }}</div>
           <button
             v-for="cat in group.categories"
+            :id="optionId(flat.indexOf(cat))"
             :key="cat"
             type="button"
+            tabindex="-1"
             class="cat-option"
-            :class="{ 'is-selected': cat === modelValue }"
+            :class="{ 'is-selected': cat === modelValue, 'is-active': flat.indexOf(cat) === activeIndex }"
             role="option"
             :aria-selected="cat === modelValue"
             @click="select(cat)"
@@ -147,7 +174,7 @@ onUnmounted(() => {
   height: 40px;
   padding: 0 10px 0 6px;
   background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-sm);
   font-family: inherit;
   font-size: var(--text-base);
@@ -163,7 +190,7 @@ onUnmounted(() => {
 .cat-select.is-open .cat-select-trigger {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring-input);
 }
 .cat-select.is-error .cat-select-trigger {
   border-color: var(--color-danger);
@@ -283,5 +310,10 @@ onUnmounted(() => {
 .select-pop-leave-to {
   opacity: 0;
   transform: translateY(-4px);
+}
+
+.cat-option.is-active {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
 }
 </style>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DECIMAL, LOCALE, tr } from '@/i18n'
 import PageSkeleton from '@/components/PageSkeleton.vue'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 import { PT_GROUPING } from '@/utils/numberFormat'
 import { onMounted, onUnmounted, computed, ref, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -390,17 +391,20 @@ async function loadDashboard() {
 
     await Promise.race([
       (async () => {
-        await householdStore.fetchHousehold()
+        // Agregado já conhecido (navegação dentro da app) → pede tudo em paralelo.
+        const household = householdStore.fetchHousehold()
+        if (!householdStore.household) await household
         if (householdStore.household) {
           dashboard.setPeriod(selectedYear.value, selectedMonth.value)
           dashboard.invalidateCache()
           await Promise.all([
+            household,
             dashboard.fetch(true).then(() => {
               const trend = dashboard.monthlyTrend.value
               trendChartData.value = fillMissingMonths(trend, trendChartMonths.value)
             }),
             accountsStore.fetchAccounts(),
-            assetsStore.ensureLoaded().catch(() => {}),
+            assetsStore.fetchAssets().catch(() => {}),
             investmentsStore.fetchHoldings().catch(() => {}),
             investmentsStore.fetchDeposits(), // dinheiro por investir → Património
             loadObjectivesPreview(),
@@ -799,10 +803,13 @@ const chartDays = computed(() => {
   return Math.round((today0.getTime() - start.getTime()) / 86400000)
 })
 
+let dailySeq = 0
 async function fetchDailyBalance() {
+  const seq = ++dailySeq
   chartLoading.value = true
   try {
     const response = await dashboardApi.getDailyBalance(chartDays.value)
+    if (seq !== dailySeq) return // o utilizador já escolheu outro período
     const res = (response.data ?? response) as unknown as Record<string, unknown>
     const get = (key: string) => res[key] ?? res[key.charAt(0).toUpperCase() + key.slice(1)]
     const pts = get('points')
@@ -815,7 +822,7 @@ async function fetchDailyBalance() {
   } catch {
     // keep existing data
   } finally {
-    chartLoading.value = false
+    if (seq === dailySeq) chartLoading.value = false
   }
 }
 
@@ -890,12 +897,15 @@ function fillMissingMonths(data: MonthlyTrend[], totalMonths: number): MonthlyTr
   return allMonths
 }
 
+let trendSeq = 0
 async function fetchTrendChartData() {
+  const seq = ++trendSeq
   trendChartLoading.value = true
   try {
     const response = await import('@/api/dashboard').then((m) =>
       m.dashboardApi.get({ trendMonths: trendChartMonths.value })
     )
+    if (seq !== trendSeq) return
     const res = (((response as unknown as Record<string, unknown>).data) ?? response) as Record<string, unknown>
     const get = (key: string) => res[key] ?? res[key.charAt(0).toUpperCase() + key.slice(1)]
     const arr = get('monthlyTrend')
@@ -911,7 +921,7 @@ async function fetchTrendChartData() {
       trendChartData.value = fillMissingMonths(parsed, trendChartMonths.value)
     }
   } catch { /* keep existing */ }
-  finally { trendChartLoading.value = false }
+  finally { if (seq === trendSeq) trendChartLoading.value = false }
 }
 
 watch(trendChartPeriod, () => fetchTrendChartData())
@@ -1279,7 +1289,7 @@ const showContent = computed(() =>
                       <span class="row-name">{{ goal.name }}</span>
                       <span class="objective-pct">{{ goal.progressPercent.toFixed(0) }}%</span>
                     </div>
-                    <div class="objective-track" role="progressbar" :aria-valuenow="goal.progressPercent" aria-valuemin="0" aria-valuemax="100">
+                    <div class="objective-track" role="progressbar" :aria-label="goal.name" :aria-valuenow="goal.progressPercent" aria-valuemin="0" aria-valuemax="100">
                       <div class="objective-fill" :style="{ width: `${Math.min(100, goal.progressPercent)}%` }" />
                     </div>
                     <p class="objective-meta">
@@ -1503,7 +1513,9 @@ const showContent = computed(() =>
             @update:model-value="selectTrendPeriod"
           />
         </template>
-        <div v-if="trendChartLoading" class="chart-state chart-state--tall"><div class="spinner"></div></div>
+        <div v-if="trendChartLoading" class="tile-grid" :class="{ 'tile-grid--stacked': trendChartData.length > 8 }" role="status" :aria-label="tr('A carregar')">
+          <UiSkeleton v-for="i in 2" :key="i" height="300px" radius="var(--radius-md)" />
+        </div>
         <div v-else class="tile-grid" :class="{ 'tile-grid--stacked': trendChartData.length > 8 }">
           <div class="chart-tile">
             <h3 class="tile-title">{{ tr('Evolução mensal') }}</h3>
@@ -1605,9 +1617,11 @@ const showContent = computed(() =>
           </div>
         </template>
 
-        <div v-if="periodChangeLoading" class="chart-state chart-state--tall">
-          <div class="spinner"></div>
-          <p class="chart-empty-text">{{ tr('A atualizar os dados…') }}</p>
+        <div v-if="periodChangeLoading" class="period-body" role="status" :aria-label="tr('A atualizar os dados…')">
+          <div class="kpi-grid">
+            <UiSkeleton v-for="i in 3" :key="i" height="86px" radius="var(--radius-md)" />
+          </div>
+          <UiSkeleton height="280px" radius="var(--radius-md)" />
         </div>
 
         <div v-else class="period-body">
@@ -1861,14 +1875,6 @@ const showContent = computed(() =>
   margin-top: var(--space-2);
 }
 
-.spinner {
-  width: 28px;
-  height: 28px;
-  border: 3px solid var(--color-border);
-  border-top-color: var(--color-primary-text);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
@@ -2041,6 +2047,10 @@ const showContent = computed(() =>
   position: relative;
   top: auto;
   right: auto;
+  /* alvo de 24px sem empurrar o texto à volta (WCAG 2.5.8) */
+  width: 24px;
+  height: 24px;
+  margin: -5px;
 }
 .card-info--inline .card-tooltip {
   right: auto;

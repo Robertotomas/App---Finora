@@ -277,6 +277,7 @@ onUnmounted(() => {
             <div class="dp-select dp-select--month">
               <BaseSelect
                 :model-value="viewMonth"
+                :aria-label="tr('Mês')"
                 :options="monthOptions"
                 @update:model-value="(v) => (viewMonth = Number(v))"
               />
@@ -284,6 +285,7 @@ onUnmounted(() => {
             <div class="dp-select dp-select--year">
               <BaseSelect
                 :model-value="viewYear"
+                :aria-label="tr('Ano')"
                 :options="yearOptions"
                 @update:model-value="(v) => { viewYear = Number(v); clampView() }"
               />
@@ -330,7 +332,7 @@ onUnmounted(() => {
   height: 40px;
   box-sizing: border-box;
   background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-sm);
   font-family: inherit;
   font-size: var(--text-base);
@@ -352,7 +354,7 @@ onUnmounted(() => {
 .dp-input-wrap:focus-within {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring-input);
 }
 .date-picker.is-error .dp-trigger,
 .date-picker.is-error .dp-input-wrap {

@@ -62,6 +62,19 @@ function closeDrawer() {
 
 watch(() => route.fullPath, closeDrawer)
 
+const mainRef = ref<HTMLElement | null>(null)
+function focusMain() {
+  mainRef.value?.focus()
+}
+// O scroll é do <main>, não da janela: sem isto uma página nova abria a meio.
+watch(() => route.name, () => mainRef.value?.scrollTo({ top: 0, behavior: 'instant' }))
+/** Nome da página nova, lido por leitores de ecrã (numa SPA a navegação é silenciosa). */
+const announcedPage = ref('')
+watch(
+  () => [route.name, route.query.tab],
+  () => setTimeout(() => { announcedPage.value = document.title.split(' | ')[0] }, 100),
+)
+
 function onKeydown(e: KeyboardEvent) {
   if (e.key !== 'Escape') return
   if (drawerOpen.value) drawerOpen.value = false
@@ -72,7 +85,8 @@ function onKeydown(e: KeyboardEvent) {
 function logout() {
   userMenuOpen.value = false
   authStore.logout()
-  router.replace({ name: 'entrar' })
+  // Recarrega a página: limpa as stores, para a próxima conta neste browser nunca ver dados desta.
+  window.location.replace(router.resolve({ name: 'entrar' }).href)
 }
 
 function toggleMenu() {
@@ -223,6 +237,10 @@ function isActive(path: string) {
 
 <template>
   <div class="app-layout">
+    <!-- Teclado/leitores de ecrã: saltar o menu e anunciar a mudança de página -->
+    <a href="#main-content" class="skip-link" @click.prevent="focusMain">{{ tr('Saltar para o conteúdo') }}</a>
+    <span class="sr-only" role="status" aria-live="polite">{{ announcedPage }}</span>
+
     <!-- Barra superior - largura total -->
     <header class="top-header">
       <button
@@ -381,7 +399,7 @@ function isActive(path: string) {
       <aside
         class="sidebar"
         :class="{ collapsed, open: drawerOpen }"
-        :aria-hidden="isMobile && !drawerOpen ? 'true' : undefined"
+        :inert="isMobile && !drawerOpen"
       >
         <!-- Cabeçalho da gaveta (só mobile) -->
         <div class="drawer-head">
@@ -396,7 +414,7 @@ function isActive(path: string) {
             v-if="subscriptionStore.planKnown"
             :to="{ name: 'subscricao' }"
             class="sidebar-plan-badge"
-            :aria-label="tr('Ver planos e subscrição')"
+            :aria-label="`${planLabel} — ${tr('Ver planos e subscrição')}`"
           >
             {{ planLabel }}
           </RouterLink>
@@ -455,7 +473,7 @@ function isActive(path: string) {
         </div>
       </aside>
 
-      <main class="main-content">
+      <main id="main-content" ref="mainRef" class="main-content" tabindex="-1">
         <div class="main-inner">
           <RouterView />
         </div>
@@ -467,6 +485,28 @@ function isActive(path: string) {
 </template>
 
 <style scoped>
+.skip-link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: var(--z-toast);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-primary-text);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+  box-shadow: var(--focus-ring);
+}
+.main-content:focus {
+  outline: none;
+  box-shadow: none;
+}
+
 .menu-choice:not(.active):not(:hover),
 .menu-choice:not(.active):not(:hover) :deep(svg) {
   color: var(--color-text-subtle);
@@ -1014,13 +1054,17 @@ function isActive(path: string) {
     padding: 0 2px;
   }
 
-  .user-name,
   .user-chevron {
     display: none;
   }
 
-  .user-name--guest {
-    display: inline;
+  /* Só o avatar à vista; o nome fica para leitores de ecrã (é o nome do botão) */
+  .user-name:not(.user-name--guest) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
   }
 
   .user-dropdown {

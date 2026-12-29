@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { tr } from '@/i18n'
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
+import { useListbox } from '@/composables/useListbox'
 
 interface SelectOption {
   value: string | number
@@ -13,6 +14,8 @@ const props = defineProps<{
   placeholder?: string
   error?: boolean
   disabled?: boolean
+  /** Nome para leitores de ecrã; por defeito usa o rótulo do grupo de formulário. */
+  ariaLabel?: string
 }>()
 
 const emit = defineEmits<{
@@ -75,6 +78,19 @@ function select(opt: SelectOption) {
   closeMenu()
 }
 
+const { listId, optionId, activeIndex, activeId, fieldLabel, onKeydown } = useListbox({
+  root,
+  open,
+  labels: () => props.options.map((o) => o.label),
+  selectedIndex: () => props.options.findIndex((o) => o.value === props.modelValue),
+  openMenu,
+  closeMenu,
+  selectAt: (i) => select(props.options[i]),
+})
+const accessibleName = computed(() =>
+  [props.ariaLabel || fieldLabel.value, selectedLabel.value || props.placeholder || tr('Selecionar')].filter(Boolean).join(': '),
+)
+
 function onClickOutside(e: MouseEvent) {
   if (open.value && root.value && !root.value.contains(e.target as Node)) {
     closeMenu()
@@ -91,7 +107,20 @@ onUnmounted(() => {
 
 <template>
   <div ref="root" class="base-select" :class="{ 'is-open': open, 'is-error': error, 'is-disabled': disabled }">
-    <button type="button" class="base-select-trigger" :disabled="disabled" @click.stop="toggle">
+    <button
+      type="button"
+      class="base-select-trigger"
+      role="combobox"
+      aria-haspopup="listbox"
+      :aria-expanded="open"
+      :aria-controls="listId"
+      :aria-activedescendant="activeId"
+      :aria-label="accessibleName"
+      :aria-invalid="error || undefined"
+      :disabled="disabled"
+      @click.stop="toggle"
+      @keydown="onKeydown"
+    >
       <span v-if="slots.icon && selectedOption" class="base-select-icon">
         <slot name="icon" :option="selectedOption" />
       </span>
@@ -101,12 +130,13 @@ onUnmounted(() => {
       <svg class="base-select-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
     </button>
     <Transition name="select-pop">
-      <ul v-show="open" class="base-select-menu" role="listbox" :style="menuStyle">
+      <ul v-show="open" :id="listId" class="base-select-menu" role="listbox" :aria-label="ariaLabel || fieldLabel || tr('Selecionar')" :style="menuStyle">
         <li
-          v-for="opt in options"
+          v-for="(opt, i) in options"
+          :id="optionId(i)"
           :key="String(opt.value)"
           class="base-select-option"
-          :class="{ 'is-selected': opt.value === modelValue }"
+          :class="{ 'is-selected': opt.value === modelValue, 'is-active': i === activeIndex }"
           role="option"
           :aria-selected="opt.value === modelValue"
           @click="select(opt)"
@@ -137,7 +167,7 @@ onUnmounted(() => {
   height: 40px;
   padding: 0 10px 0 12px;
   background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-sm);
   font-family: inherit;
   font-size: var(--text-base);
@@ -153,7 +183,7 @@ onUnmounted(() => {
 .base-select.is-open .base-select-trigger {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring-input);
 }
 .base-select.is-error .base-select-trigger {
   border-color: var(--color-danger);
@@ -248,5 +278,10 @@ onUnmounted(() => {
 .select-pop-leave-to {
   opacity: 0;
   transform: translateY(-4px);
+}
+
+.base-select-option.is-active {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
 }
 </style>

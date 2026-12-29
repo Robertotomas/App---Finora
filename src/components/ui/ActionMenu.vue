@@ -17,6 +17,7 @@ defineProps<{ items: ActionMenuItem[]; ariaLabel?: string }>()
 
 const open = ref(false)
 const trigger = ref<HTMLButtonElement | null>(null)
+const menu = ref<HTMLElement | null>(null)
 const pos = ref({ top: 0, left: 0 })
 const MENU_W = 180
 
@@ -35,6 +36,8 @@ async function toggle() {
     document.addEventListener('click', onOutside, true)
     window.addEventListener('scroll', close, true)
     window.addEventListener('resize', close)
+    // O menu está no fim do <body>: sem isto o Tab não chegava lá.
+    menuItems()[0]?.focus({ preventScroll: true })
   } else close()
 }
 function close() {
@@ -42,6 +45,22 @@ function close() {
   document.removeEventListener('click', onOutside, true)
   window.removeEventListener('scroll', close, true)
   window.removeEventListener('resize', close)
+}
+function menuItems() {
+  return [...(menu.value?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])]
+}
+function onMenuKeydown(e: KeyboardEvent) {
+  const items = menuItems()
+  const i = items.indexOf(document.activeElement as HTMLButtonElement)
+  if (e.key === 'ArrowDown') items[(i + 1) % items.length]?.focus()
+  else if (e.key === 'ArrowUp') items[(i - 1 + items.length) % items.length]?.focus()
+  else if (e.key === 'Home') items[0]?.focus()
+  else if (e.key === 'End') items[items.length - 1]?.focus()
+  else if (e.key === 'Escape' || e.key === 'Tab') {
+    close()
+    trigger.value?.focus()
+  } else return
+  e.preventDefault()
 }
 function onOutside(e: MouseEvent) {
   if (trigger.value?.contains(e.target as Node)) return
@@ -51,6 +70,7 @@ function onOutside(e: MouseEvent) {
 function select(item: ActionMenuItem) {
   if (item.disabled) return
   close()
+  trigger.value?.focus() // um modal que abra a seguir devolve aqui o foco ao fechar
   item.onSelect()
 }
 onBeforeUnmount(close)
@@ -73,8 +93,11 @@ onBeforeUnmount(close)
     <Transition name="action-menu">
       <div
         v-if="open"
+        ref="menu"
         class="action-menu"
         role="menu"
+        :aria-label="ariaLabel ?? tr('Mais ações')"
+        @keydown="onMenuKeydown"
         :style="{ top: pos.top + 'px', left: pos.left + 'px', width: MENU_W + 'px' }"
       >
         <button
@@ -82,6 +105,7 @@ onBeforeUnmount(close)
           :key="item.label"
           type="button"
           role="menuitem"
+          tabindex="-1"
           class="action-menu-item"
           :class="{ danger: item.danger }"
           :disabled="item.disabled"

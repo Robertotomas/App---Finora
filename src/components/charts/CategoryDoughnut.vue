@@ -34,6 +34,9 @@ const activeIndex = ref<number | null>(null)
 
 const chartKey = computed(() => `${isDark.value}-${props.items.length}-${props.colorMode}`)
 
+/** Resumo lido por leitores de ecrã (a legenda ao lado tem os valores). */
+const summary = computed(() => props.items.map((d) => `${d.categoryName} ${formatPct(d.percentage)}`).join(', '))
+
 const total = computed(() => props.items.reduce((s, d) => s + d.amount, 0))
 
 /**
@@ -126,7 +129,7 @@ function highlight(i: number | null) {
   <div class="donut-root">
   <div class="donut">
     <div class="donut-chart">
-      <Doughnut ref="chartRef" :key="chartKey" :data="chartData" :options="options" />
+      <Doughnut ref="chartRef" :aria-label="summary" :key="chartKey" :data="chartData" :options="options" />
       <div class="donut-center">
         <span class="donut-center-label">{{ tr('Total') }}</span>
         <span class="donut-center-value">{{ formatCurrency(total) }}</span>

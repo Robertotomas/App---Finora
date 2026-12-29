@@ -32,6 +32,9 @@ withDefaults(defineProps<{ text?: string; label?: string; placement?: 'right' | 
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  width: 24px; /* alvo de 24px sem empurrar o texto à volta (WCAG 2.5.8) */
+  height: 24px;
+  margin: -5px;
   color: var(--color-text-subtle);
   cursor: help;
   outline: none;

@@ -38,6 +38,13 @@ const tickLabels = computed<(string | null)[]>(() => {
   return thinLabels(raw, 7)
 })
 
+/** O gráfico em texto, para leitores de ecrã. */
+const summary = computed(() =>
+  props.data
+    .map((d) => `${d.label}: ${tr('Receitas')} ${formatCurrency(d.income)}, ${tr('Despesas')} ${formatCurrency(d.expenses)}`)
+    .join('; '),
+)
+
 const chartData = computed(() => {
   void isDark.value
   const c = chartColors()
@@ -94,7 +101,7 @@ const options = computed(() => {
     </div>
     <div class="chart-container">
       <div v-if="data.length === 0" class="chart-empty">{{ tr('Sem dados para mostrar') }}</div>
-      <Line v-else :key="chartKey" :data="chartData" :options="options" :plugins="plugins" />
+      <Line v-else :aria-label="summary" :key="chartKey" :data="chartData" :options="options" :plugins="plugins" />
     </div>
   </div>
 </template>

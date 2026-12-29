@@ -6,7 +6,8 @@ const openModalStack: string[] = []
 
 <script setup lang="ts">
 import { tr } from '@/i18n'
-import { useId, onMounted, onUnmounted } from 'vue'
+import { ref, useId, onMounted, onUnmounted } from 'vue'
+import { useDialogFocus } from '@/composables/useDialogFocus'
 
 /**
  * Modal base da app. Overlay com blur, painel centrado (bottom sheet em ecrãs ≤640px),
@@ -35,6 +36,8 @@ const emit = defineEmits<{
 }>()
 
 const titleId = `bm-title-${useId()}`
+const panel = ref<HTMLElement | null>(null)
+useDialogFocus(panel)
 
 const stack = openModalStack
 
@@ -61,7 +64,7 @@ onUnmounted(() => {
 
 <template>
   <div class="bm-overlay" @click.self="onBackdropClick">
-    <div class="bm-panel" :class="`bm-panel--${size}`" role="dialog" aria-modal="true" :aria-labelledby="titleId">
+    <div ref="panel" tabindex="-1" class="bm-panel" :class="`bm-panel--${size}`" role="dialog" aria-modal="true" :aria-labelledby="titleId">
       <header class="bm-header">
         <div class="bm-heading">
           <h2 :id="titleId" class="bm-title">{{ title }}</h2>
@@ -110,6 +113,10 @@ onUnmounted(() => {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   animation: bm-in 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.bm-panel:focus {
+  outline: none;
+  box-shadow: var(--shadow-lg);
 }
 .bm-panel--sm {
   max-width: 420px;
@@ -286,7 +293,7 @@ onUnmounted(() => {
   height: 40px;
   padding: 0 12px;
   background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-sm);
   font-family: inherit;
   font-size: var(--text-base);
@@ -311,7 +318,7 @@ onUnmounted(() => {
 .bm-body .input:focus-visible {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring-input);
 }
 .bm-body .input:disabled {
   background: var(--color-surface-2);
@@ -410,12 +417,12 @@ onUnmounted(() => {
 .bm-body .type-toggle-btn.active-expense {
   background: var(--color-danger-soft);
   border-color: var(--color-danger-border);
-  color: var(--color-danger);
+  color: var(--color-type-expense-text);
 }
 .bm-body .type-toggle-btn.active-income {
   background: var(--color-success-soft);
   border-color: var(--color-primary-soft-border);
-  color: var(--color-success);
+  color: var(--color-type-income-text);
 }
 .bm-body .type-toggle-btn.active-neutral {
   background: var(--color-surface);

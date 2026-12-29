@@ -9,6 +9,8 @@ import BaseSelect from '@/components/BaseSelect.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
+import ChangePasswordCard from '@/components/ChangePasswordCard.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import { useToast } from '@/composables/useToast'
 
@@ -77,7 +79,7 @@ const ensuredOptions = computed(() => {
   return copy
 })
 
-const loading = ref(false)
+const loading = ref(true)
 const saving = ref(false)
 const error = ref('')
 const success = ref(false)
@@ -145,12 +147,10 @@ async function handleSubmit() {
   <div class="profile-page">
     <PageHeader :title="tr('Perfil')" />
 
-    <div v-if="loading" class="loading-state">
-      <div class="spinner"></div>
-      <p>{{ tr('A carregar perfil…') }}</p>
-    </div>
+    <PageSkeleton v-if="loading" variant="cards" :rows="2" />
 
-    <form v-else class="ui-stack" @submit.prevent="handleSubmit">
+    <template v-else>
+    <form class="ui-stack" @submit.prevent="handleSubmit">
       <div class="identity">
         <UserAvatar :first-name="firstName" :last-name="lastName" :size="56" />
         <div class="identity-text">
@@ -203,6 +203,9 @@ async function handleSubmit() {
         </div>
       </UiCard>
     </form>
+
+    <ChangePasswordCard class="password-card" />
+    </template>
   </div>
 </template>
 
@@ -245,6 +248,10 @@ async function handleSubmit() {
   text-overflow: ellipsis;
 }
 
+.password-card {
+  margin-top: var(--space-6);
+}
+
 /* ── Couple hint ── */
 .couple-hint {
   display: flex;
@@ -266,26 +273,8 @@ async function handleSubmit() {
 }
 
 /* ── Loading ── */
-.loading-state {
-  text-align: center;
-  padding: var(--space-12);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
 
-.spinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid var(--color-border);
-  border-top-color: var(--color-primary);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  margin: 0 auto var(--space-4);
-}
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
 
 /* ── Erro ── */
 .form-error {
@@ -321,7 +310,7 @@ async function handleSubmit() {
 .field-input {
   height: 40px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-sm);
   font-size: var(--text-base);
   font-family: inherit;
@@ -333,7 +322,7 @@ async function handleSubmit() {
 .field-input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring-input);
 }
 
 .field-input:disabled {

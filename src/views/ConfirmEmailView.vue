@@ -43,7 +43,7 @@ function goToLogin() {
 
 <template>
   <div class="auth-page">
-    <div class="auth-left">
+    <main class="auth-left">
       <div class="auth-brand">
         <AppLogo :size="36" class="auth-brand-img" />
       </div>
@@ -86,7 +86,7 @@ function goToLogin() {
           <RouterLink to="/login">{{ tr('Voltar ao início de sessão') }}</RouterLink>
         </p>
       </div>
-    </div>
+    </main>
     <AuthShowcase />
   </div>
 </template>

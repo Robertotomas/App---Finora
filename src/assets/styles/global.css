@@ -90,6 +90,18 @@ html.dark textarea:focus-visible {
   box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.15);
 }
 
+/* Quem pede menos movimento ao sistema não vê animações nem scroll suave */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Smooth transitions for theme switching */
 body,
 .sidebar,

@@ -159,17 +159,17 @@ function isPrimaryBadge(account: Account): boolean {
   return !!pid && pid === account.id && subscriptionStore.isFree && accountsStore.activeAccounts.length > 1
 }
 
+/** Saldos desta visita já carregados; até lá, caixas (a store pode ter saldos de antes). */
+const ready = ref(false)
+
 onMounted(async () => {
-  try {
-    await Promise.all([
-      householdStore.fetchHousehold().then(() => {
-        if (householdStore.household) return accountsStore.fetchAccounts()
-      }),
-      subscriptionStore.fetchSubscription(),
-    ])
-  } catch {
-    // Handled in stores
-  }
+  const household = householdStore.fetchHousehold()
+  const accounts = householdStore.household
+    ? accountsStore.fetchAccounts()
+    : household.then(() => (householdStore.household ? accountsStore.fetchAccounts() : undefined))
+  // Falhas tratadas nas stores
+  await Promise.allSettled([household, accounts, subscriptionStore.fetchSubscription()])
+  ready.value = true
   if (route.query.action === 'new') {
     openCreateModal()
     router.replace({ query: { ...route.query, action: undefined } })
@@ -373,11 +373,14 @@ function accountIcon(type: AccountType): string {
 <template>
   <div class="accounts-page">
     <!-- Loading -->
-    <PageSkeleton v-if="!householdStore.household && householdStore.loading" variant="cards" :rows="3" />
+    <template v-if="!ready">
+      <PageHeader :title="tr('Contas')" />
+      <PageSkeleton variant="cards" :rows="3" />
+    </template>
 
     <!-- No household -->
     <EmptyState
-      v-else-if="!householdStore.household && !householdStore.loading"
+      v-else-if="!householdStore.household && !householdStore.error"
       :title="tr('Ainda não tem um agregado')"
       :description="tr('Configure primeiro o seu agregado para começar a adicionar contas.')"
     >
@@ -469,12 +472,9 @@ function accountIcon(type: AccountType): string {
         <router-link :to="{ name: 'subscricao' }" class="banner-link">{{ tr('Ver planos') }}</router-link>
       </div>
 
-      <!-- Loading accounts -->
-      <PageSkeleton v-if="accountsStore.loading && accountsStore.accounts.length === 0" variant="cards" :rows="3" />
-
       <!-- Empty state -->
       <div
-        v-else-if="accountsStore.activeAccounts.length === 0 && accountsStore.archivedAccounts.length === 0"
+        v-if="accountsStore.activeAccounts.length === 0 && accountsStore.archivedAccounts.length === 0"
         class="empty-card"
       >
         <EmptyState

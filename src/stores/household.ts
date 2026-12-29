@@ -22,7 +22,14 @@ export const useHouseholdStore = defineStore('household', () => {
     () => !!household.value?.partnerLeftNoticeAtUtc,
   )
 
-  async function fetchHousehold() {
+  // Deduplica pedidos concorrentes (o layout e a página pedem o agregado ao mesmo tempo ao abrir a app).
+  let inFlight: ReturnType<typeof loadHousehold> | null = null
+  function fetchHousehold() {
+    inFlight ??= loadHousehold().finally(() => { inFlight = null })
+    return inFlight
+  }
+
+  async function loadHousehold() {
     loading.value = true
     error.value = null
     try {
@@ -117,7 +124,7 @@ export const useHouseholdStore = defineStore('household', () => {
     try {
       const { data } = await householdApi.leaveCouple()
       authStore.setAuth(data.accessToken, userFromProfileResponse(data.user))
-      await fetchHousehold()
+      await loadHousehold() // sem deduplicar: um pedido anterior à saída traria o agregado antigo
       useNotificationStore().fetchUnreadCount()
     } catch (e: unknown) {
       const err = e as { response?: { data?: { message?: string } } }

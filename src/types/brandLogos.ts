@@ -201,7 +201,7 @@ export const BRANDS: Brand[] = [
   { name: 'Kia', domain: 'kia.com', type: 'other' },
   { name: 'Nissan', domain: 'nissan.pt', type: 'other' },
   { name: 'Dacia', domain: 'dacia.pt', type: 'other' },
-  { name: 'Volvo', domain: 'volvocars.com', type: 'other', aliases: ['volvo'] },
+  { name: 'Volvo', domain: 'volvo.com', type: 'other', aliases: ['volvo'] },
   { name: 'Mazda', domain: 'mazda.pt', type: 'other' },
   { name: 'Mini', domain: 'mini.pt', type: 'other' },
   { name: 'Jeep', domain: 'jeep.com', type: 'other' },

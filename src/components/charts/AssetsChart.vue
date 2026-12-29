@@ -68,6 +68,14 @@ const emit = defineEmits<{
 
 const { isDark } = useChartTheme()
 
+/** Resumo lido por leitores de ecrã. */
+const summary = computed(() => {
+  const first = props.points[0]
+  const last = props.points[props.points.length - 1]
+  if (!first || props.hideValues) return tr('Gráfico de evolução')
+  return tr('Gráfico de evolução: de {0} para {1}', [formatCurrency(first.value, props.currency), formatCurrency(last.value, props.currency)])
+})
+
 const isHero = computed(() => props.variant === 'hero')
 const isPerf = computed(() => isHero.value && props.mode === 'performance')
 
@@ -425,7 +433,7 @@ function onMouseLeave() {
     </div>
     <div class="assets-chart" @mouseleave="onMouseLeave">
       <div v-if="points.length === 0" class="chart-empty">{{ tr('Sem dados para mostrar') }}</div>
-      <Line v-else :key="chartKey" :data="chartData" :options="chartOptions" :plugins="plugins" />
+      <Line v-else :aria-label="summary" :key="chartKey" :data="chartData" :options="chartOptions" :plugins="plugins" />
     </div>
     <div v-if="isHero && points.length > 0" class="hero-axis" aria-hidden="true">
       <span>{{ axisStart }}</span>

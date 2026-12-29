@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { tr } from '@/i18n'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 /**
  * Resumo compacto do período (Movimentos / Resumo / Recorrentes):
  * linha do período + Saldo em destaque + Receitas e Despesas ao lado. Cores neutras.
@@ -10,29 +11,34 @@ defineProps<{
   balance: string
   income: string
   expenses: string
+  /** Valores ainda a carregar: caixas em vez de números (nunca mostrar 0,00 € provisório). */
+  loading?: boolean
   extra?: { label: string; value: string; title?: string } | null
 }>()
 const emit = defineEmits<{ extraClick: [] }>()
 </script>
 
 <template>
-  <section class="period-summary" :aria-label="tr('Resumo do período')">
+  <section class="period-summary" :aria-label="tr('Resumo do período')" :aria-busy="loading">
     <p class="ps-period">{{ period }}</p>
     <div class="ps-row">
       <div class="ps-item ps-item--main">
         <span class="ui-label">{{ tr('Saldo') }}</span>
-        <span class="ps-value ps-value--main">{{ balance }}</span>
+        <UiSkeleton v-if="loading" width="140px" height="28px" />
+        <span v-else class="ps-value ps-value--main">{{ balance }}</span>
       </div>
       <div class="ps-item">
         <span class="ui-label">{{ tr('Receitas') }}</span>
-        <span class="ps-value">{{ income }}</span>
+        <UiSkeleton v-if="loading" width="90px" height="20px" />
+        <span v-else class="ps-value">{{ income }}</span>
       </div>
       <div class="ps-item">
         <span class="ui-label">{{ tr('Despesas') }}</span>
-        <span class="ps-value">{{ expenses }}</span>
+        <UiSkeleton v-if="loading" width="90px" height="20px" />
+        <span v-else class="ps-value">{{ expenses }}</span>
       </div>
       <button
-        v-if="extra"
+        v-if="extra && !loading"
         type="button"
         class="ps-item ps-item--link"
         :title="extra.title"

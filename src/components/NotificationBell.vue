@@ -4,6 +4,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useNotificationStore } from '@/stores/notifications'
 import ShellIcon from '@/components/shell/ShellIcon.vue'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 
 const router = useRouter()
 const store = useNotificationStore()
@@ -101,7 +102,7 @@ onUnmounted(() => {
       @click.stop="toggle"
     >
       <ShellIcon name="bell" :size="18" />
-      <span v-if="store.unreadCount > 0" class="notification-badge">{{ store.unreadCount > 9 ? '9+' : store.unreadCount }}</span>
+      <span v-if="store.unreadCount > 0" class="notification-badge" aria-hidden="true">{{ store.unreadCount > 9 ? '9+' : store.unreadCount }}</span>
     </button>
     <Transition name="dropdown">
       <div v-show="open" class="shell-menu notification-dropdown">
@@ -125,9 +126,8 @@ onUnmounted(() => {
           </button>
         </div>
 
-        <div v-if="store.loading && store.notifications.length === 0" class="notification-empty">
-          <span class="notification-spinner" aria-hidden="true" />
-          {{ tr('A carregar…') }}
+        <div v-if="store.loading && store.notifications.length === 0" class="notification-skeleton" role="status" :aria-label="tr('A carregar')">
+          <UiSkeleton v-for="i in 3" :key="i" height="44px" />
         </div>
         <div v-else-if="store.notifications.length === 0" class="notification-empty">
           <span class="notification-empty-icon"><ShellIcon name="bell" :size="20" /></span>
@@ -261,15 +261,6 @@ onUnmounted(() => {
   color: var(--color-text-strong);
 }
 
-.notification-spinner {
-  width: 18px;
-  height: 18px;
-  margin-bottom: var(--space-2);
-  border-radius: 50%;
-  border: 2px solid var(--color-border);
-  border-top-color: var(--color-primary-text);
-  animation: notification-spin 0.7s linear infinite;
-}
 
 @keyframes notification-spin {
   to {
@@ -374,5 +365,12 @@ onUnmounted(() => {
     right: var(--space-2);
     width: auto;
   }
+}
+
+.notification-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
 }
 </style>

@@ -73,7 +73,7 @@ async function resendConfirmation() {
 
 <template>
   <div class="auth-page">
-    <div class="auth-left">
+    <main class="auth-left">
       <div class="auth-brand">
         <AppLogo :size="36" class="auth-brand-img" />
       </div>
@@ -111,7 +111,7 @@ async function resendConfirmation() {
           {{ tr('Não tem conta?') }} <RouterLink to="/register">{{ tr('Criar conta') }}</RouterLink>
         </p>
       </div>
-    </div>
+    </main>
     <AuthShowcase />
 
     <ForgotPasswordModal

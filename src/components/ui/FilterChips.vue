@@ -12,15 +12,14 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
 </script>
 
 <template>
-  <div class="chips" role="tablist" :aria-label="ariaLabel">
+  <div class="chips" role="group" :aria-label="ariaLabel">
     <button
       v-for="opt in options"
       :key="String(opt.value)"
       type="button"
-      role="tab"
       class="chip"
       :class="{ active: opt.value === modelValue }"
-      :aria-selected="opt.value === modelValue"
+      :aria-pressed="opt.value === modelValue"
       @click="emit('update:modelValue', opt.value)"
     >
       {{ opt.label }}

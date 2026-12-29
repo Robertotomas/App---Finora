@@ -316,7 +316,7 @@ function handleClose() {
 .search-input:focus-visible {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring-input);
 }
 
 .country-select {

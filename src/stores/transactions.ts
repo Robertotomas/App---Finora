@@ -57,11 +57,17 @@ export const useTransactionsStore = defineStore('transactions', () => {
   const loading = ref(true)
   const error = ref<string | null>(null)
 
+  // Só o pedido de leitura mais recente escreve na lista: ao trocar de filtro ou de página depressa, uma
+  // resposta antiga que chegasse mais tarde substituía a certa. Os ultrapassados devolvem null.
+  let readSeq = 0
+
   async function fetchTransactions(params?: { accountId?: string; from?: string; to?: string; limit?: number }) {
+    const seq = ++readSeq
     loading.value = true
     error.value = null
     try {
       const { data } = await transactionsApi.getAll(params)
+      if (seq !== readSeq) return null
       transactions.value = data.map(mapTransaction)
       return transactions.value
     } catch (e: unknown) {
@@ -77,10 +83,12 @@ export const useTransactionsStore = defineStore('transactions', () => {
   }
 
   async function fetchTransactionsPaged(params?: GetTransactionsPagedParams) {
+    const seq = ++readSeq
     loading.value = true
     error.value = null
     try {
       const { data } = await transactionsApi.getPaged(params)
+      if (seq !== readSeq) return null
       const res = data as unknown as Record<string, unknown>
       const get = (key: string) => res[key] ?? res[key.charAt(0).toUpperCase() + key.slice(1)]
       const items = get('items')
