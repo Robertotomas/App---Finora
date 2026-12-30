@@ -1,24 +1,32 @@
 <script setup lang="ts">
 import { tr } from '@/i18n'
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import ShellIcon from '@/components/shell/ShellIcon.vue'
 import { adminUnlocked } from '@/api/admin'
+import { healthAlerts, refreshHealth } from '@/api/adminHealth'
 import { inboxCount, inboxItems, refreshInbox } from '@/api/adminInbox'
 import { feedbackTypeLabel, formatDayTime } from '@/types/feedback'
 
-/** Sino do backoffice: pedidos novos, até serem respondidos, postos em análise ou fechados. */
+/** Sino do backoffice: alertas do sistema (enquanto durarem) e pedidos novos, até serem respondidos, postos em análise ou fechados. */
 const POLL_MS = 60_000
 const router = useRouter()
 const open = ref(false)
+const total = computed(() => inboxCount.value + healthAlerts.value.length)
 let timer: ReturnType<typeof setInterval> | undefined
 
 function refresh() {
-  if (adminUnlocked.value && !document.hidden) refreshInbox()
+  if (!adminUnlocked.value || document.hidden) return
+  refreshInbox()
+  refreshHealth()
 }
 function toggle() {
   open.value = !open.value
   if (open.value) refresh()
+}
+function openHealth() {
+  open.value = false
+  router.push({ name: 'admin-dashboard' })
 }
 function openTicket(id: string) {
   open.value = false
@@ -53,16 +61,23 @@ onUnmounted(() => {
       type="button"
       class="shell-icon-btn"
       :class="{ 'is-open': open }"
-      :aria-label="inboxCount > 0 ? tr('Feedback por tratar ({0})', [inboxCount]) : tr('Feedback por tratar')"
-      :title="tr('Feedback por tratar')"
+      :aria-label="total > 0 ? tr('Alertas e pedidos ({0})', [total]) : tr('Alertas e pedidos')"
+      :title="tr('Alertas e pedidos')"
       :aria-expanded="open"
       @click="toggle"
     >
       <ShellIcon name="bell" :size="18" />
-      <span v-if="inboxCount > 0" class="bell-badge" aria-hidden="true">{{ inboxCount > 9 ? '9+' : inboxCount }}</span>
+      <span v-if="total > 0" class="bell-badge" aria-hidden="true">{{ total > 9 ? '9+' : total }}</span>
     </button>
     <Transition name="dropdown">
       <div v-show="open" class="shell-menu bell-menu">
+        <template v-if="healthAlerts.length">
+          <span class="shell-menu-label">{{ tr('Alertas do sistema') }}</span>
+          <button v-for="a in healthAlerts" :key="a.key" type="button" class="bell-item" @click="openHealth">
+            <span class="bell-item-meta">{{ a.title }}</span>
+            <span class="bell-item-text">{{ a.summary }}</span>
+          </button>
+        </template>
         <span class="shell-menu-label">{{ tr('Feedback por tratar') }}</span>
         <p v-if="!inboxItems.length" class="bell-empty">{{ tr('Está tudo em dia') }}</p>
         <button v-for="t in inboxItems" :key="t.id" type="button" class="bell-item" @click="openTicket(t.id)">
