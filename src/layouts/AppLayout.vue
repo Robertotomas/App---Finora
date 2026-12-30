@@ -9,6 +9,8 @@ import { useSubscriptionStore } from '@/stores/subscription'
 import AppLogo from '@/components/AppLogo.vue'
 import PartnerLeftModal from '@/components/PartnerLeftModal.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
+import NewsMenu from '@/components/NewsMenu.vue'
+import FeedbackModal from '@/components/FeedbackModal.vue'
 import GlobalSearch from '@/components/GlobalSearch.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
@@ -61,6 +63,20 @@ function closeDrawer() {
 }
 
 watch(() => route.fullPath, closeDrawer)
+
+/* ── Feedback: aberto pelo menu ou pelo aviso de resposta (?feedback=<id>) ── */
+const feedbackOpen = ref(false)
+const feedbackTicketId = computed(() => (typeof route.query.feedback === 'string' ? route.query.feedback : undefined))
+
+function openFeedback() {
+  drawerOpen.value = false
+  feedbackOpen.value = true
+}
+
+function closeFeedback() {
+  feedbackOpen.value = false
+  if (feedbackTicketId.value) router.replace({ query: { ...route.query, feedback: undefined } })
+}
 
 const mainRef = ref<HTMLElement | null>(null)
 function focusMain() {
@@ -292,6 +308,7 @@ function isActive(path: string) {
           </Transition>
         </div>
 
+        <NewsMenu v-if="authStore.isAuthenticated" />
         <NotificationBell v-if="authStore.isAuthenticated" />
 
         <div class="user-menu">
@@ -459,6 +476,19 @@ function isActive(path: string) {
           <RouterLink to="/register" class="sidebar-link sidebar-link--register">{{ tr('Registar') }}</RouterLink>
         </div>
 
+        <!-- Por cima da linha; por baixo fica só o "Recolher menu" -->
+        <div v-if="authStore.isAuthenticated" class="sidebar-feedback">
+          <button
+            type="button"
+            class="sidebar-link sidebar-feedback-btn"
+            :title="collapsed ? tr('Enviar feedback') : undefined"
+            :aria-label="tr('Enviar feedback')"
+            @click="openFeedback"
+          >
+            <ShellIcon name="message" class="sidebar-icon" />
+            <span class="sidebar-label">{{ tr('Enviar feedback') }}</span>
+          </button>
+        </div>
         <div v-if="authStore.isAuthenticated" class="sidebar-foot">
           <button
             type="button"
@@ -481,644 +511,13 @@ function isActive(path: string) {
     </div>
 
     <PartnerLeftModal v-if="authStore.isAuthenticated" />
+    <FeedbackModal
+      v-if="authStore.isAuthenticated && (feedbackOpen || feedbackTicketId)"
+      :key="feedbackTicketId"
+      :ticket-id="feedbackTicketId"
+      @close="closeFeedback"
+    />
   </div>
 </template>
 
-<style scoped>
-.skip-link {
-  position: fixed;
-  top: var(--space-2);
-  left: var(--space-2);
-  z-index: var(--z-toast);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-primary-text);
-  font-weight: var(--weight-semibold);
-  text-decoration: none;
-  transform: translateY(-200%);
-}
-.skip-link:focus {
-  transform: none;
-  box-shadow: var(--focus-ring);
-}
-.main-content:focus {
-  outline: none;
-  box-shadow: none;
-}
-
-.menu-choice:not(.active):not(:hover),
-.menu-choice:not(.active):not(:hover) :deep(svg) {
-  color: var(--color-text-subtle);
-}
-
-.app-layout {
-  --top-bar-height: 60px;
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
-  background: var(--color-bg);
-}
-
-.content-row {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
-
-/* ═══ Barra superior ═══ */
-.top-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  height: var(--top-bar-height);
-  flex-shrink: 0;
-  padding: 0 var(--space-5) 0 var(--space-4);
-  background: var(--color-header-bg);
-  border-bottom: 1px solid var(--color-header-border);
-  position: relative;
-  z-index: 100; /* menus suspensos acima do conteúdo das páginas */
-}
-
-.header-menu-btn {
-  display: none;
-}
-
-.header-brand {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  line-height: 0;
-  text-decoration: none;
-  border-radius: var(--radius-sm);
-  transition: opacity var(--transition-fast);
-}
-
-.header-brand:hover {
-  opacity: 0.85;
-}
-
-.header-brand:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.header-brand-img {
-  display: inline-flex;
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  margin-left: auto;
-  min-width: 0;
-}
-
-.header-search {
-  margin-right: var(--space-2);
-}
-
-/* Ação rápida */
-.quick-action-menu {
-  position: relative;
-}
-
-.quick-action-dropdown {
-  min-width: 208px;
-}
-
-/* Menu do utilizador */
-.user-menu {
-  position: relative;
-  margin-left: var(--space-1);
-}
-
-.user-trigger {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: var(--control-h);
-  padding: 0 var(--space-2) 0 2px;
-  border: none;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--color-text-strong);
-  font-family: inherit;
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-
-.user-trigger:hover,
-.user-trigger.is-open {
-  background: var(--color-surface-muted);
-}
-
-.user-trigger:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.user-name {
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
-  max-width: 180px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.user-name--guest {
-  padding-left: var(--space-2);
-}
-
-.user-chevron {
-  color: var(--color-text-muted);
-  transition: transform var(--transition-fast);
-}
-
-.user-trigger.is-open .user-chevron {
-  transform: rotate(180deg);
-}
-
-.user-dropdown {
-  min-width: 248px;
-  max-width: 288px;
-}
-
-.dropdown-profile {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) 10px;
-}
-
-.dropdown-profile-info {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.dropdown-profile-name {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  color: var(--color-text-strong);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dropdown-profile-email {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dropdown-item-label {
-  flex: 1;
-}
-
-.shell-menu-item > .dropdown-check {
-  color: var(--color-primary-text);
-}
-
-/* ═══ Sidebar ═══ */
-.sidebar {
-  width: 240px;
-  min-width: 240px;
-  display: flex;
-  flex-direction: column;
-  background: var(--color-sidebar-bg);
-  border-right: 1px solid var(--color-sidebar-border);
-  color: var(--color-sidebar-text);
-  transition: width var(--transition-base), min-width var(--transition-base);
-  position: relative;
-  z-index: 1;
-}
-
-.drawer-head {
-  display: none;
-}
-
-.sidebar-plan {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 52px;
-  padding: var(--space-4) var(--space-4) var(--space-2);
-}
-
-.sidebar-plan-badge--loading {
-  width: 52px;
-  border-color: transparent;
-  background: var(--color-surface-muted);
-}
-
-.sidebar-plan-badge {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 10px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--color-primary-soft-border);
-  background: var(--color-primary-soft);
-  color: var(--color-primary-text);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  text-decoration: none;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: border-color var(--transition-fast);
-}
-
-.sidebar-plan-badge:hover {
-  border-color: var(--color-primary-text);
-}
-
-.sidebar-plan-badge:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.sidebar-household-name {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  color: var(--color-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sidebar-nav {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-2) var(--space-3) var(--space-4);
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-
-.sidebar-nav::-webkit-scrollbar {
-  display: none;
-}
-
-.sidebar-section {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: var(--space-5);
-}
-
-.sidebar-section-title {
-  display: block;
-  padding: 0 10px var(--space-2);
-  color: var(--color-text-muted); /* contraste suficiente sobre o fundo esverdeado da sidebar */
-  user-select: none;
-}
-
-.sidebar-link {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: var(--control-h);
-  padding: 0 10px;
-  border-radius: var(--radius-sm);
-  color: var(--color-sidebar-text);
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-
-.sidebar-icon {
-  flex-shrink: 0;
-  color: var(--color-text-muted);
-  transition: color var(--transition-fast);
-}
-
-.sidebar-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sidebar-link:hover {
-  background: var(--color-sidebar-hover);
-  color: var(--color-text-strong);
-}
-
-.sidebar-link:hover .sidebar-icon {
-  color: var(--color-text-strong);
-}
-
-.sidebar-link:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.sidebar-link.active {
-  background: var(--color-sidebar-active);
-  color: var(--color-selected-text);
-  font-weight: var(--weight-semibold);
-}
-
-.sidebar-link.active .sidebar-icon {
-  color: var(--color-primary-text);
-}
-
-/* Indicador do item ativo: barra fina verde encostada à borda da sidebar (fora do fundo cinza) */
-.sidebar-link::before {
-  content: '';
-  position: absolute;
-  left: calc(-1 * var(--space-3));
-  top: 50%;
-  width: 3px;
-  height: 18px;
-  border-radius: 0 3px 3px 0;
-  background: var(--color-primary-text);
-  transform: translateY(-50%) scaleY(0.4);
-  opacity: 0;
-  transition: opacity var(--transition-fast), transform var(--transition-fast);
-}
-
-.sidebar-link.active::before {
-  opacity: 1;
-  transform: translateY(-50%) scaleY(1);
-}
-
-.sidebar-guest {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-4) var(--space-3);
-}
-
-.sidebar-link--register {
-  justify-content: center;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-weight: var(--weight-semibold);
-}
-
-.sidebar-link--register:hover {
-  background: var(--color-primary-hover);
-  color: var(--color-on-primary);
-}
-
-.sidebar-foot {
-  padding: var(--space-2) var(--space-3) var(--space-3);
-  border-top: 1px solid var(--color-border-subtle);
-}
-
-.sidebar-collapse-btn {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 32px;
-  padding: 0 10px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-family: inherit;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-
-.sidebar-collapse-btn:hover {
-  background: var(--color-sidebar-hover);
-  color: var(--color-text-strong);
-}
-
-.sidebar-collapse-btn:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-/* Recolhida (desktop) */
-.sidebar.collapsed {
-  width: 64px;
-  min-width: 64px;
-}
-
-.sidebar.collapsed .sidebar-label,
-.sidebar.collapsed .sidebar-household-name {
-  display: none;
-}
-
-.sidebar.collapsed .sidebar-plan {
-  justify-content: center;
-  padding-left: var(--space-2);
-  padding-right: var(--space-2);
-}
-
-.sidebar.collapsed .sidebar-plan-badge {
-  padding: 0 6px;
-  font-size: 0.5625rem;
-  letter-spacing: 0.02em;
-}
-
-.sidebar.collapsed .sidebar-nav,
-.sidebar.collapsed .sidebar-foot {
-  padding-left: var(--space-3);
-  padding-right: var(--space-3);
-}
-
-.sidebar.collapsed .sidebar-link,
-.sidebar.collapsed .sidebar-collapse-btn {
-  justify-content: center;
-  padding: 0;
-}
-
-/* Rótulos de secção dão lugar a um separador fino */
-.sidebar.collapsed .sidebar-section-title {
-  height: 1px;
-  margin: 0 var(--space-2) var(--space-2);
-  padding: 0;
-  overflow: hidden;
-  color: transparent;
-  background: var(--color-border-subtle);
-}
-
-.sidebar.collapsed .sidebar-section {
-  margin-top: var(--space-3);
-}
-
-/* ═══ Conteúdo principal ═══ */
-.main-content {
-  flex: 1;
-  min-width: 0;
-  /* Contém os elementos `position: absolute` do conteúdo (ex.: `.sr-only` em cabeçalhos de tabela).
-     Sem isto ficavam fora do scroll do main, esticavam a página e, ao abrir um menu/dropdown,
-     o documento inteiro rolava (barra escura no fundo, só desaparecia ao ir ao fim da página). */
-  position: relative;
-  overflow-y: auto;
-  overflow-x: hidden;
-  /* Reserva sempre o espaço da barra de scroll: o conteúdo centrado não "salta" 5px entre
-     páginas curtas (sem barra) e compridas (com barra). */
-  scrollbar-gutter: stable;
-  padding: var(--space-8);
-  background: var(--color-bg);
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-}
-
-.main-inner {
-  width: 100%;
-  max-width: var(--page-max);
-  margin: 0 auto;
-  min-width: 0;
-}
-
-/* Fundo da gaveta (mobile) */
-.drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 110;
-  background: var(--color-modal-overlay);
-}
-
-.backdrop-enter-active,
-.backdrop-leave-active {
-  transition: opacity var(--transition-base);
-}
-
-.backdrop-enter-from,
-.backdrop-leave-to {
-  opacity: 0;
-}
-
-/* ─── Tablet: sidebar ligeiramente mais estreita ─── */
-@media (min-width: 769px) and (max-width: 1024px) {
-  .sidebar:not(.collapsed) {
-    width: 220px;
-    min-width: 220px;
-  }
-
-  .main-content {
-    padding: var(--space-6);
-  }
-
-  .user-name {
-    max-width: 120px;
-  }
-}
-
-/* ─── Mobile: sidebar como gaveta sobreposta ─── */
-@media (max-width: 768px) {
-  .app-layout {
-    --top-bar-height: 56px;
-  }
-
-  .top-header {
-    gap: var(--space-2);
-    padding: 0 var(--space-2) 0 var(--space-2);
-  }
-
-  .header-menu-btn {
-    display: inline-flex;
-  }
-
-
-  .header-actions {
-    gap: 6px;
-  }
-
-  .header-search {
-    margin-right: 0;
-  }
-
-  .user-menu {
-    margin-left: 2px;
-  }
-
-  .user-trigger {
-    padding: 0 2px;
-  }
-
-  .user-chevron {
-    display: none;
-  }
-
-  /* Só o avatar à vista; o nome fica para leitores de ecrã (é o nome do botão) */
-  .user-name:not(.user-name--guest) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-  }
-
-  .user-dropdown {
-    position: fixed;
-    top: calc(var(--top-bar-height) + 4px);
-    right: var(--space-2);
-    left: auto;
-    max-width: calc(100vw - 16px);
-  }
-
-  .quick-action-dropdown {
-    position: fixed;
-    top: calc(var(--top-bar-height) + 4px);
-    right: var(--space-2);
-  }
-
-  .sidebar,
-  .sidebar.collapsed {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 120;
-    width: min(288px, 85vw);
-    min-width: 0;
-    border-right: 1px solid var(--color-sidebar-border);
-    box-shadow: var(--shadow-lg);
-    transform: translateX(-100%);
-    visibility: hidden;
-    transition: transform var(--transition-slow), visibility 0s linear 300ms;
-  }
-
-  .sidebar.open {
-    transform: translateX(0);
-    visibility: visible;
-    transition: transform var(--transition-slow), visibility 0s;
-  }
-
-  .drawer-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: var(--top-bar-height);
-    flex-shrink: 0;
-    padding: 0 var(--space-2) 0 var(--space-4);
-    border-bottom: 1px solid var(--color-border-subtle);
-  }
-
-  .sidebar-foot {
-    display: none;
-  }
-
-  .main-content {
-    padding: var(--space-4);
-  }
-}
-</style>
+<style scoped src="./layout.css"></style>

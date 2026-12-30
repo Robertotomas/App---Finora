@@ -113,6 +113,36 @@ const router = createRouter({
         },
       ],
     },
+    {
+      // Backoffice: layout próprio. A conta de administração só vê isto; as outras nunca cá chegam (ver o guard).
+      path: '/admin',
+      component: () => import('@/layouts/AdminLayout.vue'),
+      meta: { requiresAuth: true, admin: true },
+      children: [
+        // Os emails de pedidos novos apontam para /admin?ticket=<id>
+        { path: '', redirect: (to) => ({ name: to.query.ticket ? 'admin-feedback' : 'admin-dashboard', query: to.query }) },
+        {
+          path: 'dashboard',
+          name: 'admin-dashboard',
+          component: () => import('@/views/admin/AdminDashboardView.vue'),
+        },
+        {
+          path: 'feedback',
+          name: 'admin-feedback',
+          component: () => import('@/views/admin/AdminFeedbackView.vue'),
+        },
+        {
+          path: 'announcements',
+          name: 'admin-novidades',
+          component: () => import('@/views/admin/AdminAnnouncementsView.vue'),
+        },
+        {
+          path: 'account',
+          name: 'admin-conta',
+          component: () => import('@/views/admin/AdminAccountView.vue'),
+        },
+      ],
+    },
   ],
 })
 
@@ -121,6 +151,17 @@ router.beforeEach(async (to, _from, next) => {
   authStore.loadFromStorage()
 
   const isAuthenticated = authStore.isAuthenticated
+
+  // Só decide que interface se mostra: os dados do backoffice são protegidos pelo servidor.
+  const isAdmin = isAuthenticated && authStore.user?.isAdmin === true
+  if (isAdmin && !to.meta.admin && (to.meta.requiresAuth || to.meta.guestOnly || to.path === '/')) {
+    next({ name: 'admin-dashboard' })
+    return
+  }
+  if (to.meta.admin && isAuthenticated && !isAdmin) {
+    next({ name: 'inicio' })
+    return
+  }
 
   // Landing "/" não deve existir: encaminha sempre para o destino correto.
   if (to.path === '/') {
@@ -160,6 +201,10 @@ const ROUTE_TITLES: Record<string, string> = {
   objetivos: tr('Objetivos'),
   relatorios: tr('Relatórios'),
   perfil: tr('Perfil'),
+  'admin-dashboard': tr('Dashboard'),
+  'admin-feedback': tr('Feedback'),
+  'admin-novidades': tr('Novidades'),
+  'admin-conta': tr('Conta'),
 }
 
 router.afterEach((to) => {

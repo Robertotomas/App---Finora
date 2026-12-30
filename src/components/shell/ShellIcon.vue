@@ -9,7 +9,7 @@ export type ShellIconName =
   | 'home' | 'calendar' | 'calendar-check' | 'target' | 'grid' | 'swap' | 'clock' | 'wallet'
   | 'trending' | 'gem' | 'report' | 'plus' | 'plus-circle' | 'user' | 'users' | 'sun' | 'moon'
   | 'monitor' | 'logout' | 'check' | 'upgrade' | 'menu' | 'x' | 'chevron-down' | 'chevron-right'
-  | 'panel-close' | 'panel-open' | 'search' | 'bell'
+  | 'panel-close' | 'panel-open' | 'search' | 'bell' | 'megaphone' | 'message' | 'lock'
 
 const props = withDefaults(defineProps<{ name: ShellIconName; size?: number }>(), { size: 18 })
 const stroke = computed(() => (props.size >= 20 ? 1.75 : 2))
@@ -57,5 +57,8 @@ const stroke = computed(() => (props.size >= 20 ? 1.75 : 2))
     <template v-else-if="name === 'panel-open'"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /><path d="m14 9 3 3-3 3" /></template>
     <template v-else-if="name === 'search'"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></template>
     <template v-else-if="name === 'bell'"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></template>
+    <template v-else-if="name === 'megaphone'"><path d="m3 11 18-5v12L3 14v-3z" /><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" /></template>
+    <template v-else-if="name === 'lock'"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></template>
+    <template v-else-if="name === 'message'"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></template>
   </svg>
 </template>
