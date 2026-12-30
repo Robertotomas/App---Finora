@@ -1278,8 +1278,6 @@ const en: Record<string, string> = {
   'PDF pronto a descarregar e partilhar': 'PDF ready to download and share',
   'Ainda não há relatórios': 'No reports yet',
   'Os relatórios são gerados automaticamente no fim de cada mês. O primeiro aparece aqui assim que o mês fechar.': 'Reports are generated automatically at the end of each month. The first one appears here as soon as the month closes.',
-  'Relatórios mensais': 'Monthly reports',
-  'Alterou movimentos de um mês já fechado? Atualize o PDF para refletir as mudanças.': 'Changed transactions in a month that has already closed? Update the PDF to reflect the changes.',
   'Relatórios selecionados': 'Selected reports',
   'selecionado': 'selected',
   'selecionados': 'selected',
@@ -1676,6 +1674,10 @@ const en: Record<string, string> = {
   'Data do registo': 'Sign-up date',
   'Ninguém se registou neste período': 'Nobody signed up in this period',
   'Maior perda: entre «{0}» e «{1}» (menos {2}).': 'Biggest drop: between “{0}” and “{1}” ({2} fewer).',
+  'Período': 'Period',
+  'Ano de {0}': 'Year {0}',
+  'Os seus relatórios': 'Your reports',
+  'Um por mês e, em janeiro, o do ano inteiro. Alterou movimentos antigos? Atualize o PDF para refletir as mudanças.': 'One per month and, in January, one for the whole year. Changed old transactions? Update the PDF to reflect the changes.',
 }
 
 export default en

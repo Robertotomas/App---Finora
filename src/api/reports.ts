@@ -1,8 +1,12 @@
 import api from './client'
 
+/** Valor de `month` que identifica o relatório do ano inteiro. */
+export const WHOLE_YEAR = 0
+
 export interface MonthlyReportListItem {
   id: string
   year: number
+  /** 1-12, ou `WHOLE_YEAR` no relatório anual. */
   month: number
   generatedAt: string
   fileSizeBytes: number | null

@@ -3,7 +3,7 @@ import { LOCALE, tr } from '@/i18n'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useHouseholdStore } from '@/stores/household'
 import { useSubscriptionStore } from '@/stores/subscription'
-import { reportsApi, type MonthlyReportListItem } from '@/api/reports'
+import { reportsApi, WHOLE_YEAR, type MonthlyReportListItem } from '@/api/reports'
 import PlanUpsellCard from '@/components/PlanUpsellCard.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import BaseSelect from '@/components/BaseSelect.vue'
@@ -34,6 +34,8 @@ const reportsLocked = computed(() => !subscriptionStore.canAccessMonthlyReports)
 
 const filterYear = ref<number | null>(null)
 const filterMonth = ref<number | null>(null)
+/** Opção "Anual" do filtro de meses (0 já quer dizer "todos"). */
+const ANNUAL_FILTER = -1
 
 const availableYears = computed(() => {
   const years = [...new Set(items.value.map((i) => i.year))].sort((a, b) => b - a)
@@ -44,14 +46,17 @@ const availableMonths = computed(() => {
   const filtered = filterYear.value
     ? items.value.filter((i) => i.year === filterYear.value)
     : items.value
-  const months = [...new Set(filtered.map((i) => i.month))].sort((a, b) => a - b)
+  const months = [...new Set(filtered.map((i) => (i.month === WHOLE_YEAR ? ANNUAL_FILTER : i.month)))].sort((a, b) => a - b)
   return months
 })
 
 const filteredItems = computed(() => {
   let list = items.value
   if (filterYear.value) list = list.filter((i) => i.year === filterYear.value)
-  if (filterMonth.value) list = list.filter((i) => i.month === filterMonth.value)
+  if (filterMonth.value) {
+    const month = filterMonth.value === ANNUAL_FILTER ? WHOLE_YEAR : filterMonth.value
+    list = list.filter((i) => i.month === month)
+  }
   return list
 })
 
@@ -87,7 +92,7 @@ const yearSelectOptions = computed(() => [
 ])
 const monthSelectOptions = computed(() => [
   { value: 0, label: tr('Todos os meses') },
-  ...availableMonths.value.map((m) => ({ value: m, label: monthLabel(m) })),
+  ...availableMonths.value.map((m) => ({ value: m, label: m === ANNUAL_FILTER ? tr('Anual') : monthLabel(m) })),
 ])
 
 function clearFilters() {
@@ -119,7 +124,8 @@ function clearSelection() {
 }
 
 function reportFileName(row: MonthlyReportListItem): string {
-  return 'finora-relatorio-' + row.year + '-' + String(row.month).padStart(2, '0') + '.pdf'
+  const month = row.month === WHOLE_YEAR ? '' : '-' + String(row.month).padStart(2, '0')
+  return 'finora-relatorio-' + row.year + month + '.pdf'
 }
 
 function saveBlob(blob: Blob, fileName: string) {
@@ -250,6 +256,7 @@ async function refreshReportPdf(row: MonthlyReportListItem) {
 }
 
 function formatMonthYear(row: MonthlyReportListItem): string {
+  if (row.month === WHOLE_YEAR) return tr('Ano de {0}', [row.year])
   const d = new Date(row.year, row.month - 1, 1)
   const str = d.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })
   return str.charAt(0).toUpperCase() + str.slice(1)
@@ -347,8 +354,8 @@ onUnmounted(() => {
         <section v-else class="reports-card">
           <header class="reports-card-head">
             <div class="reports-card-text">
-              <h2 class="card-title">{{ tr('Relatórios mensais') }}</h2>
-              <p class="card-subtitle">{{ tr('Alterou movimentos de um mês já fechado? Atualize o PDF para refletir as mudanças.') }}</p>
+              <h2 class="card-title">{{ tr('Os seus relatórios') }}</h2>
+              <p class="card-subtitle">{{ tr('Um por mês e, em janeiro, o do ano inteiro. Alterou movimentos antigos? Atualize o PDF para refletir as mudanças.') }}</p>
             </div>
             <div class="reports-filters">
               <BaseSelect v-model="yearSelect" :options="yearSelectOptions" class="filter-select" />
@@ -393,7 +400,7 @@ onUnmounted(() => {
                       @change="toggleAll"
                     />
                   </th>
-                  <th>{{ tr('Mês') }}</th>
+                  <th>{{ tr('Período') }}</th>
                   <th class="col-status">{{ tr('Estado') }}</th>
                   <th class="num"><span class="sr-only">{{ tr('Ações') }}</span></th>
                 </tr>
@@ -415,7 +422,7 @@ onUnmounted(() => {
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
                       </span>
                       <div class="report-text">
-                        <span class="report-name">{{ formatMonthYear(row) }}</span>
+                        <span class="report-name">{{ formatMonthYear(row) }}<span v-if="row.month === WHOLE_YEAR" class="ui-badge ui-badge--brand">{{ tr('Anual') }}</span></span>
                         <span class="report-meta">
                           {{ tr('Gerado a {0}', [formatGenerated(row.generatedAt)]) }}<template v-if="row.fileSizeBytes"> {{ tr('· PDF, {0}', [formatFileSize(row.fileSizeBytes)]) }}</template>
                         </span>
@@ -604,6 +611,9 @@ onUnmounted(() => {
   min-width: 0;
 }
 .report-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   color: var(--color-text-strong);
