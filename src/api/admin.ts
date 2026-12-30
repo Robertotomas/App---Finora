@@ -73,6 +73,8 @@ export const adminApi = {
   /** Vazio (204) se o Stripe não estiver configurado. */
   getRevenue: () => call<AdminRevenue | ''>({ url: 'revenue' }),
 
+  /** Pedidos novos, para o sino (não prolonga a sessão de administração). */
+  getInbox: () => call<{ count: number; items: AdminFeedbackTicket[] }>({ url: 'inbox' }),
   listFeedback: (params: { status?: FeedbackStatus; type?: FeedbackType; page: number }) =>
     call<{ items: AdminFeedbackTicket[]; total: number; countsByStatus: Record<string, number> }>({ url: 'feedback', params }),
   getFeedback: (id: string) => call<AdminFeedbackTicket>({ url: `feedback/${id}` }),

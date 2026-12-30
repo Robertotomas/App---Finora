@@ -1532,9 +1532,7 @@ const en: Record<string, string> = {
   'Browser': 'Browser',
   'Resposta enviada em {0}': 'Reply sent on {0}',
   'Resposta': 'Reply',
-  'A resposta segue por email e para as notificações, e não pode ser alterada. O pedido fica fechado.': 'The reply is sent by email and as a notification, and can\'t be changed. The request is then closed.',
   'Escreva no idioma do utilizador.': 'Write in the user\'s language.',
-  'Voltar a editar': 'Back to editing',
   'Enviar resposta': 'Send reply',
   'Reabrir': 'Reopen',
   'Fechar sem responder': 'Close without replying',
@@ -1631,6 +1629,10 @@ const en: Record<string, string> = {
   'Ficheiros': 'Files',
   'Ligações abertas': 'Open connections',
   'Maiores tabelas': 'Largest tables',
+  'Feedback por tratar': 'Feedback to handle',
+  'Feedback por tratar ({0})': 'Feedback to handle ({0})',
+  'Enviar esta resposta?': 'Send this reply?',
+  '{0} recebe-a por email e nas notificações. Depois de enviada não pode ser alterada e o pedido fica fechado.': '{0} will receive it by email and as a notification. Once sent it can\'t be changed and the request is closed.',
 }
 
 export default en

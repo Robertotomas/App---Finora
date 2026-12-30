@@ -11,6 +11,7 @@ import FilterChips from '@/components/ui/FilterChips.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import { adminApi, adminUnlocked, apiErrorMessage } from '@/api/admin'
+import { inboxCount, refreshInbox } from '@/api/adminInbox'
 import { useToast } from '@/composables/useToast'
 import {
   FEEDBACK_TYPE_OPTIONS, FeedbackStatus, feedbackStatusBadge, feedbackTypeLabel, formatDayTime,
@@ -116,6 +117,7 @@ async function run(action: () => Promise<void>, done: string) {
     busy.value = false
     close()
     load()
+    refreshInbox()
   } catch (e) {
     error.value = apiErrorMessage(e, tr('Não foi possível guardar. Tente novamente.'))
   } finally {
@@ -124,12 +126,15 @@ async function run(action: () => Promise<void>, done: string) {
 }
 
 const setStatus = (s: FeedbackStatus) => run(() => adminApi.setStatus(ticket.value!.id, s), tr('Estado atualizado'))
-const send = () => run(() => adminApi.reply(ticket.value!.id, reply.value.trim()), tr('Resposta enviada'))
+async function send() {
+  await run(() => adminApi.reply(ticket.value!.id, reply.value.trim()), tr('Resposta enviada'))
+  confirming.value = false // se falhou, o erro aparece no pedido, com o texto intacto
+}
 
-onMounted(() => {
-  load()
-  if (typeof route.query.ticket === 'string') open(route.query.ticket) // link do email
-})
+onMounted(load)
+watch(inboxCount, load) // chegou um pedido novo com a página aberta
+// Link do email ou clique no sino
+watch(() => route.query.ticket, (id) => { if (typeof id === 'string') open(id) }, { immediate: true })
 </script>
 
 <template>
@@ -197,24 +202,25 @@ onMounted(() => {
       </section>
       <div v-else class="form-group">
         <label for="admin-reply">{{ tr('Resposta') }}</label>
-        <textarea id="admin-reply" v-model="reply" class="input" rows="6" maxlength="4000" :disabled="confirming" />
-        <p v-if="confirming" class="modal-note modal-note--warning">{{ tr('A resposta segue por email e para as notificações, e não pode ser alterada. O pedido fica fechado.') }}</p>
-        <span v-else class="hint">{{ tr('Escreva no idioma do utilizador.') }}</span>
+        <textarea id="admin-reply" v-model="reply" class="input" rows="6" maxlength="4000" />
+        <span class="hint">{{ tr('Escreva no idioma do utilizador.') }}</span>
       </div>
       <p v-if="error" class="error-text" role="alert">{{ error }}</p>
     </div>
 
     <template v-if="!ticket.reply" #footer>
-      <template v-if="confirming">
-        <UiButton variant="secondary" :disabled="busy" @click="confirming = false">{{ tr('Voltar a editar') }}</UiButton>
-        <UiButton :loading="busy" @click="send">{{ tr('Enviar resposta') }}</UiButton>
-      </template>
-      <template v-else>
         <UiButton v-if="ticket.status === FeedbackStatus.Closed" variant="secondary" :disabled="busy" @click="setStatus(FeedbackStatus.New)">{{ tr('Reabrir') }}</UiButton>
         <UiButton v-else variant="secondary" :disabled="busy" @click="setStatus(FeedbackStatus.Closed)">{{ tr('Fechar sem responder') }}</UiButton>
         <UiButton v-if="ticket.status === FeedbackStatus.New" variant="secondary" :disabled="busy" @click="setStatus(FeedbackStatus.InProgress)">{{ tr('Pôr em análise') }}</UiButton>
         <UiButton :disabled="!reply.trim() || busy" @click="confirming = true">{{ tr('Responder') }}</UiButton>
-      </template>
+    </template>
+  </BaseModal>
+
+  <BaseModal v-if="ticket && confirming" size="sm" :title="tr('Enviar esta resposta?')" @close="busy || (confirming = false)">
+    <p class="confirm-text">{{ tr('{0} recebe-a por email e nas notificações. Depois de enviada não pode ser alterada e o pedido fica fechado.', [ticket.userName]) }}</p>
+    <template #footer>
+      <UiButton variant="secondary" :disabled="busy" @click="confirming = false">{{ tr('Cancelar') }}</UiButton>
+      <UiButton :loading="busy" @click="send">{{ tr('Enviar resposta') }}</UiButton>
     </template>
   </BaseModal>
 </template>
@@ -296,6 +302,11 @@ onMounted(() => {
 }
 .t-meta .wide {
   grid-column: 1 / -1;
+}
+.confirm-text {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.5;
 }
 .t-reply h3 {
   margin: 0 0 var(--space-2);
