@@ -348,6 +348,15 @@ export interface InvestmentDepositItem {
   accountId?: string | null
 }
 
+/** Próxima apresentação de resultados de uma empresa em carteira. */
+export interface EarningsEvent {
+  holdingId: string
+  name: string
+  /** yyyy-MM-dd */
+  date: string
+  estimated: boolean
+}
+
 /** Resumo dos depósitos do agregado (total líquido em EUR + lista). */
 export interface InvestmentDeposits {
   totalEur: number

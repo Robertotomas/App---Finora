@@ -3,6 +3,7 @@ import type { AxiosRequestConfig } from 'axios'
 import api from './client'
 import type { AdminFeedbackTicket, FeedbackStatus, FeedbackType } from '@/types/feedback'
 import type { AdminAnnouncement, SaveAnnouncementRequest } from '@/types/announcement'
+import type { AdminTaxDate, SaveTaxDateRequest } from '@/types/taxDate'
 
 export interface AdminStats {
   users: { total: number; active: number; unconfirmed: number; newThisMonth: number }
@@ -111,6 +112,11 @@ export const adminApi = {
   setStatus: (id: string, status: FeedbackStatus) =>
     call<void>({ url: `feedback/${id}/status`, method: 'put', data: { status } }),
   reply: (id: string, reply: string) => call<void>({ url: `feedback/${id}/reply`, method: 'post', data: { reply } }),
+
+  listTaxDates: () => call<AdminTaxDate[]>({ url: 'tax-dates' }),
+  saveTaxDate: (id: string | null, data: SaveTaxDateRequest) =>
+    call<AdminTaxDate>({ url: id ? `tax-dates/${id}` : 'tax-dates', method: id ? 'put' : 'post', data }),
+  deleteTaxDate: (id: string) => call<void>({ url: `tax-dates/${id}`, method: 'delete' }),
 
   listAnnouncements: () => call<AdminAnnouncement[]>({ url: 'announcements' }),
   saveAnnouncement: (id: string | null, data: SaveAnnouncementRequest) =>

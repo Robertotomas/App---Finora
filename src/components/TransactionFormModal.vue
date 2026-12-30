@@ -28,6 +28,8 @@ const props = defineProps<{
   loading?: boolean
   /** Para nova transação: data inicial (yyyy-MM-dd), p.ex. 1.º dia do mês do filtro na lista */
   defaultDateForNew?: string | null
+  /** Movimento novo aberto a partir de um dia do Calendário: esse dia, em vez de hoje. */
+  initialDate?: string
   /** Se true, o form mostra modo transferência (sem tipo/categoria, com conta destino) */
   isTransfer?: boolean
 }>()
@@ -110,8 +112,8 @@ watch(
         type.value = props.isTransfer ? TransactionType.Transfer : TransactionType.Expense
         category.value = props.isTransfer ? TransactionCategory.Transfer : TransactionCategory.OtherExpense
         amount.value = null
-        // Data por defeito = sempre o dia atual.
-        date.value = todayLocal()
+        // Data por defeito = o dia atual (ou o dia escolhido no Calendário).
+        date.value = props.initialDate || todayLocal()
         description.value = ''
         entityType.value = TransactionEntityType.Entity
         entityName.value = ''

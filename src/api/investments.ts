@@ -12,6 +12,7 @@ import type {
   InvestmentDividends,
   SaveDividendRequest,
   InvestmentSettings,
+  EarningsEvent,
   InstrumentSearchResult,
   AddTransactionRequest,
   UpdateTransactionRequest,
@@ -81,6 +82,8 @@ export const investmentsApi = {
     api.put<InvestmentSettings>('/api/investments/settings', data),
 
   // Dividendos (lista + totais em EUR).
+  earnings: () => api.get<EarningsEvent[]>('/api/investments/earnings'),
+
   dividends: () => api.get<InvestmentDividends>('/api/investments/dividends'),
 
   addDividend: (data: SaveDividendRequest) =>

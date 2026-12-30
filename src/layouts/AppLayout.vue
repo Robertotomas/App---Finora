@@ -197,6 +197,7 @@ const quickActions: NavItem[] = [
   { to: '/investments?action=new', label: tr('Investimento'), icon: 'trending' },
   { to: '/goals?tab=active&action=new', label: tr('Objetivo'), icon: 'target' },
   { to: '/monthly-plan', label: tr('Plano Mensal'), icon: 'calendar-check' },
+  { to: '/calendar?action=new', label: tr('Lembrete'), icon: 'bell' },
 ]
 
 const themeOptions: { mode: 'light' | 'dark' | 'system'; label: string; icon: ShellIconName }[] = [
@@ -454,6 +455,15 @@ function isActive(path: string) {
           >
             <ShellIcon name="home" class="sidebar-icon" />
             <span class="sidebar-label">{{ tr('Início') }}</span>
+          </RouterLink>
+          <RouterLink
+            to="/calendar"
+            class="sidebar-link"
+            :class="{ active: isActive('/calendar') }"
+            :title="collapsed ? tr('Calendário') : undefined"
+          >
+            <ShellIcon name="calendar" class="sidebar-icon" />
+            <span class="sidebar-label">{{ tr('Calendário') }}</span>
           </RouterLink>
 
           <div v-for="section in navSections" :key="section.title" class="sidebar-section">

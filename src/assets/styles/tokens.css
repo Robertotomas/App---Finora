@@ -75,6 +75,20 @@
   --color-expense: #c62121;
   --color-transfer: #2563eb;
 
+  /* Calendário: cores que cada pessoa pode dar a cada tipo de evento */
+  --cal-red: #c62121;
+  --cal-orange: #c2410c;
+  --cal-amber: #a16207;
+  --cal-lime: #4d7c0f;
+  --cal-green: #137636;
+  --cal-teal: #0f766e;
+  --cal-cyan: #0e7490;
+  --cal-blue: #2563eb;
+  --cal-indigo: #4f46e5;
+  --cal-violet: #7c3aed;
+  --cal-pink: #be185d;
+  --cal-slate: #64748b;
+
   /* ── Tipografia ────────────────────────────────────────── */
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   /* Notas de dados/fonte (ex.: atualização das cotações) — letra monoespaçada do sistema */
@@ -238,6 +252,19 @@ html.dark {
   --color-income: #4ade80;
   --color-expense: #f87171;
   --color-transfer: #60a5fa;
+
+  --cal-red: #f87171;
+  --cal-orange: #fb923c;
+  --cal-amber: #fbbf24;
+  --cal-lime: #a3e635;
+  --cal-green: #4ade80;
+  --cal-teal: #2dd4bf;
+  --cal-cyan: #22d3ee;
+  --cal-blue: #60a5fa;
+  --cal-indigo: #818cf8;
+  --cal-violet: #a78bfa;
+  --cal-pink: #f472b6;
+  --cal-slate: #94a3b8;
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.2);

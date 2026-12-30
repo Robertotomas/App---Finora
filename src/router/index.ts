@@ -46,6 +46,12 @@ const router = createRouter({
           meta: { requiresAuth: true },
         },
         {
+          path: 'calendar',
+          name: 'calendario',
+          component: () => import('@/views/CalendarView.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
           path: 'monthly-plan',
           name: 'plano-mensal',
           component: () => import('@/views/MonthlyFinanceView.vue'),
@@ -137,6 +143,11 @@ const router = createRouter({
           component: () => import('@/views/admin/AdminAnnouncementsView.vue'),
         },
         {
+          path: 'tax-dates',
+          name: 'admin-datas-fiscais',
+          component: () => import('@/views/admin/AdminTaxDatesView.vue'),
+        },
+        {
           path: 'account',
           name: 'admin-conta',
           component: () => import('@/views/admin/AdminAccountView.vue'),
@@ -190,6 +201,7 @@ const ROUTE_TITLES: Record<string, string> = {
   'confirmar-email': tr('Confirmar email'),
   subscricao: tr('Subscrição'),
   inicio: tr('Visão Geral'),
+  calendario: tr('Calendário'),
   'plano-mensal': tr('Plano Mensal'),
   agregado: tr('Agregado'),
   contas: tr('Contas'),
@@ -204,6 +216,7 @@ const ROUTE_TITLES: Record<string, string> = {
   'admin-dashboard': tr('Dashboard'),
   'admin-feedback': tr('Feedback'),
   'admin-novidades': tr('Novidades'),
+  'admin-datas-fiscais': tr('Datas fiscais'),
   'admin-conta': tr('Conta'),
 }
 

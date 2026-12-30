@@ -68,6 +68,20 @@ export function recurringAmountForMonth(
   return diff === 0 ? r.amount : 0
 }
 
+/**
+ * Está ativa em (ano, mês 1-12)? O fim é EXCLUSIVO: deixa de contar no próprio mês de fim.
+ * ⚠️ Espelho de `RecurringTransaction.IsActiveInMonth` no backend — manter em sincronia.
+ */
+export function recurringActiveInMonth(
+  r: Pick<RecurringTransaction, 'startYear' | 'startMonth' | 'endYear' | 'endMonth'>,
+  year: number,
+  month: number
+): boolean {
+  const started = r.startYear < year || (r.startYear === year && r.startMonth <= month)
+  const notEnded = r.endYear == null || r.endYear > year || (r.endYear === year && (r.endMonth ?? 13) > month)
+  return started && notEnded
+}
+
 /** Descrição curta da frequência para listas (ex.: "Trimestral · Mar" ou "Anual"). */
 export function recurringFrequencyDescription(
   r: { frequency: RecurringFrequency; annualMonth?: number | null; dayOfMonth?: number | null }
