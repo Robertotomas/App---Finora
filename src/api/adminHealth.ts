@@ -78,7 +78,7 @@ export function healthRows({ emails, quotes, reports }: AdminHealth): HealthRow[
     },
     {
       key: 'reports',
-      title: tr('Relatórios mensais'),
+      title: tr('Relatórios'),
       level: reports.level,
       summary: reports.missing ? tr('Relatórios em atraso: {0}', [int(reports.missing)]) : tr('Nenhum em atraso.'),
       detail: reports.lastGeneratedAt ? tr('último gerado: {0}', [formatDayTime(reports.lastGeneratedAt)]) : '',
