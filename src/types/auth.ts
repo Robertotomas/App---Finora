@@ -19,6 +19,8 @@ export interface User {
   coupleJoinDataMigrated?: boolean | null
   /** Email confirmado (false até clicar no link enviado no registo). */
   emailConfirmed?: boolean
+  /** Conta do backoffice: só escolhe a interface; o acesso aos dados é sempre validado no servidor. */
+  isAdmin?: boolean
 }
 
 export interface AuthResponse {
@@ -91,6 +93,7 @@ export function userFromProfileResponse(data: unknown): User {
         : migrated === true
           ? true
           : false,
-    emailConfirmed: confirmed === true
+    emailConfirmed: confirmed === true,
+    isAdmin: pick('isAdmin') === true,
   }
 }
