@@ -2,6 +2,8 @@
 import { LOCALE, tr } from '@/i18n'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import FunnelCard from '@/components/admin/FunnelCard.vue'
+import HealthCard from '@/components/admin/HealthCard.vue'
 import MonthlyChart from '@/components/admin/MonthlyChart.vue'
 import UsageBar from '@/components/admin/UsageBar.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
@@ -13,6 +15,7 @@ import UiCard from '@/components/ui/UiCard.vue'
 import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 import { MONTH_LABELS, formatCompactCurrency, formatCurrency, formatPct } from '@/components/charts/chartTheme'
 import { adminApi, adminUnlocked, apiErrorMessage, type AdminRevenue, type AdminStats } from '@/api/admin'
+import { refreshHealth } from '@/api/adminHealth'
 
 const stats = ref<AdminStats | null>(null)
 const error = ref('')
@@ -38,6 +41,7 @@ async function loadRevenue() {
 }
 function load() {
   loadStats()
+  refreshHealth()
   loadRevenue() // à parte: o Stripe pode demorar ou falhar sem estragar o resto
 }
 onMounted(load)
@@ -110,6 +114,12 @@ const net = computed(() => revenue.value?.months.map((m) => m.grossCents - m.ref
         <span class="kpi-value">{{ int(stats.openFeedback) }}</span>
         <span class="kpi-note">{{ tr('Ver pedidos') }}</span>
       </RouterLink>
+    </div>
+
+    <div class="ui-grid-2">
+      <HealthCard />
+      <!-- Durante uma publicação, a API antiga ainda não envia o percurso -->
+      <FunnelCard v-if="stats.funnel" :funnel="stats.funnel" />
     </div>
 
     <div class="ui-grid-2">

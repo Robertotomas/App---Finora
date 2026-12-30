@@ -8,6 +8,7 @@ export interface AdminStats {
   users: { total: number; active: number; unconfirmed: number; newThisMonth: number }
   months: { month: string; newUsers: number; totalUsers: number; activeUsers: number }[]
   plans: { free: number; pro: number; couple: number }
+  funnel: AdminFunnel[]
   openFeedback: number
   database: {
     sizeBytes: number
@@ -18,6 +19,32 @@ export interface AdminStats {
     maxConnections: number
     tables: { name: string; bytes: number }[]
   }
+}
+
+/** Dos registados nos últimos `days` dias (0 = desde sempre), quantos chegaram a cada etapa. */
+export interface AdminFunnel {
+  days: number
+  registered: number
+  confirmed: number
+  withAccount: number
+  withTransaction: number
+  paid: number
+}
+
+export type HealthLevel = 'ok' | 'warning' | 'error'
+
+export interface AdminHealth {
+  emails: {
+    level: HealthLevel
+    sent: number
+    failed: number
+    lastSentAt: string | null
+    lastFailedAt: string | null
+    lastFailedKind: string | null
+    lastError: string | null
+  }
+  quotes: { level: HealthLevel; lastUpdateAt: string | null; updated: number; total: number }
+  reports: { level: HealthLevel; missing: number; lastGeneratedAt: string | null }
 }
 
 export interface AdminRevenue {
@@ -70,9 +97,13 @@ export const adminApi = {
   },
 
   getStats: () => call<AdminStats>({ url: 'stats' }),
+  /** Não prolonga a sessão de administração (o sino pede-a de minuto a minuto). */
+  getHealth: () => call<AdminHealth>({ url: 'health' }),
   /** Vazio (204) se o Stripe não estiver configurado. */
   getRevenue: () => call<AdminRevenue | ''>({ url: 'revenue' }),
 
+  /** Pedidos novos, para o sino (não prolonga a sessão de administração). */
+  getInbox: () => call<{ count: number; items: AdminFeedbackTicket[] }>({ url: 'inbox' }),
   listFeedback: (params: { status?: FeedbackStatus; type?: FeedbackType; page: number }) =>
     call<{ items: AdminFeedbackTicket[]; total: number; countsByStatus: Record<string, number> }>({ url: 'feedback', params }),
   getFeedback: (id: string) => call<AdminFeedbackTicket>({ url: `feedback/${id}` }),

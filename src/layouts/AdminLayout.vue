@@ -3,6 +3,7 @@ import { tr } from '@/i18n'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import AppLogo from '@/components/AppLogo.vue'
+import AdminBell from '@/components/admin/AdminBell.vue'
 import AdminGate from '@/components/admin/AdminGate.vue'
 import ShellIcon, { type ShellIconName } from '@/components/shell/ShellIcon.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -116,6 +117,7 @@ onUnmounted(() => {
       </RouterLink>
 
       <div class="header-actions">
+        <AdminBell />
         <div class="user-menu">
           <button type="button" class="user-trigger" :class="{ 'is-open': menuOpen }" :aria-expanded="menuOpen" aria-haspopup="menu" @click="menuOpen = !menuOpen">
             <UserAvatar :first-name="authStore.user?.firstName" :last-name="authStore.user?.lastName" :size="32" />
