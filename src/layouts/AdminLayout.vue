@@ -26,6 +26,7 @@ const navItems: { name: string; label: string; icon: ShellIconName }[] = [
   { name: 'admin-dashboard', label: tr('Dashboard'), icon: 'grid' },
   { name: 'admin-feedback', label: tr('Feedback'), icon: 'message' },
   { name: 'admin-novidades', label: tr('Novidades'), icon: 'megaphone' },
+  { name: 'admin-datas-fiscais', label: tr('Datas fiscais'), icon: 'calendar' },
 ]
 const themeOptions: { mode: 'light' | 'dark' | 'system'; label: string; icon: ShellIconName }[] = [
   { mode: 'light', label: tr('Claro'), icon: 'sun' },

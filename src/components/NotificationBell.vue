@@ -16,8 +16,10 @@ const selectionCount = computed(() => selectedIds.value.size)
 
 function toggle() {
   open.value = !open.value
-  if (open.value && store.notifications.length === 0) {
+  // Sempre: a lista de uma abertura anterior não tem os avisos que chegaram entretanto.
+  if (open.value) {
     store.fetchNotifications()
+    store.fetchUnreadCount()
   }
   if (!open.value) {
     selectedIds.value = new Set()
