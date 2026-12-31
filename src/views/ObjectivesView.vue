@@ -14,6 +14,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import FilterChips from '@/components/ui/FilterChips.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ActionMenu, { type ActionMenuItem } from '@/components/ui/ActionMenu.vue'
+import ObjectiveFormModal from '@/components/goals/ObjectiveFormModal.vue'
 import ObjectiveKpi from '@/components/goals/ObjectiveKpi.vue'
 import ProgressMeter from '@/components/planning/ProgressMeter.vue'
 import { useToast } from '@/composables/useToast'
@@ -22,7 +23,6 @@ import type {
   SavingsObjectiveActive,
   SavingsObjectiveHistory,
   SavingsObjectivesOverview,
-  UpdateSavingsObjectiveRequest,
 } from '@/types/objective'
 
 const route = useRoute()
@@ -85,10 +85,7 @@ const statTooltips = computed(() =>
 )
 
 const formOpen = ref(false)
-const editingId = ref<string | null>(null)
-const formName = ref('')
-const formTarget = ref<number | null>(null)
-const formTargetDate = ref('')
+const editing = ref<SavingsObjectiveActive | null>(null)
 
 const objectiveToDelete = ref<{ id: string; name: string } | null>(null)
 
@@ -97,38 +94,15 @@ const historyObjectives = computed<SavingsObjectiveHistory[]>(() => overview.val
 
 const objectivesLocked = computed(() => !subscriptionStore.canAccessObjectives)
 
-function resetForm() {
+function closeForm() {
   formOpen.value = false
-  editingId.value = null
-  formName.value = ''
-  formTarget.value = null
-  formTargetDate.value = ''
+  editing.value = null
 }
 
-function openCreateForm() {
+function openForm(goal: SavingsObjectiveActive | null = null) {
   if (objectivesLocked.value) return
-  resetForm()
-  // Garante que a secção Ativos (que contém o formulário) está visível.
-  if (sectionFilter.value === 'history') sectionFilter.value = 'all'
+  editing.value = goal
   formOpen.value = true
-}
-
-function openEditForm(item: SavingsObjectiveActive) {
-  if (objectivesLocked.value) return
-  editingId.value = item.id
-  formName.value = item.name
-  formTarget.value = item.targetAmount
-  formTargetDate.value = toDateInputValue(item.targetDate)
-  formOpen.value = true
-}
-
-function toDateInputValue(iso: string | null | undefined): string {
-  if (iso == null || iso === '') return ''
-  const s = String(iso).slice(0, 10)
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  return d.toISOString().slice(0, 10)
 }
 
 function parseTargetDateField(raw: unknown): string | null {
@@ -177,6 +151,7 @@ function normalizeOverview(payload: unknown): SavingsObjectivesOverview {
         allocatedAmount: Number(item.allocatedAmount ?? item.AllocatedAmount) || 0,
         progressPercent: Number(item.progressPercent ?? item.ProgressPercent) || 0,
         canFinalize: Boolean(item.canFinalize ?? item.CanFinalize),
+        notifyAtPercent: Number(item.notifyAtPercent ?? item.NotifyAtPercent) || null,
       }
     }),
     historyObjectives: list('historyObjectives').map((x) => {
@@ -237,47 +212,27 @@ watch(
     if (!enabled) {
       error.value = null
       sectionFilter.value = 'all'
-      resetForm()
+      closeForm()
     }
   }
 )
 
-async function submitForm() {
+async function submitForm(payload: CreateSavingsObjectiveRequest) {
   if (objectivesLocked.value) return
-  if (!formName.value.trim() || !formTarget.value || formTarget.value <= 0) {
-    error.value = tr('Indique um nome e um valor alvo superior a zero.')
-    return
-  }
-
   saving.value = true
-  error.value = null
   try {
-    const targetDateRaw = formTargetDate.value.trim()
-    const targetDate = targetDateRaw === '' ? null : targetDateRaw
-
-    if (editingId.value) {
-      const payload: UpdateSavingsObjectiveRequest = {
-        name: formName.value.trim(),
-        targetAmount: Number(formTarget.value),
-        targetDate,
-      }
-      const { data } = await objectivesApi.update(editingId.value, payload)
-      overview.value = distributeLocalSavings(normalizeOverview(data))
-      toast.success(tr('Objetivo atualizado'))
-    } else {
-      const payload: CreateSavingsObjectiveRequest = {
-        name: formName.value.trim(),
-        targetAmount: Number(formTarget.value),
-        targetDate,
-      }
-      const { data } = await objectivesApi.create(payload)
-      overview.value = distributeLocalSavings(normalizeOverview(data))
-      toast.success(tr('Objetivo criado'))
-    }
-    resetForm()
+    const goal = editing.value
+    const { data } = goal
+      ? await objectivesApi.update(goal.id, payload)
+      : await objectivesApi.create(payload)
+    overview.value = distributeLocalSavings(normalizeOverview(data))
+    // Um objetivo novo tem de ficar à vista.
+    if (!goal && sectionFilter.value === 'history') sectionFilter.value = 'all'
+    toast.success(goal ? tr('Objetivo atualizado') : tr('Objetivo criado'))
+    closeForm()
   } catch (e: unknown) {
-    const err = e as { response?: { data?: { message?: string } }; message?: string }
-    error.value = err.response?.data?.message || err.message || tr('Não foi possível guardar o objetivo.')
+    const err = e as { response?: { data?: { message?: string } } }
+    toast.error(err.response?.data?.message || tr('Não foi possível guardar o objetivo.'))
   } finally {
     saving.value = false
   }
@@ -317,7 +272,6 @@ async function confirmDeleteObjective() {
   try {
     const { data } = await objectivesApi.delete(id)
     overview.value = distributeLocalSavings(normalizeOverview(data))
-    if (editingId.value === id) resetForm()
     objectiveToDelete.value = null
     toast.success(tr('Objetivo eliminado'))
   } catch (e: unknown) {
@@ -344,7 +298,7 @@ const filterOptions = computed(() => [
 
 function activeActions(goal: SavingsObjectiveActive): ActionMenuItem[] {
   return [
-    { label: tr('Editar'), disabled: saving.value, onSelect: () => openEditForm(goal) },
+    { label: tr('Editar'), disabled: saving.value, onSelect: () => openForm(goal) },
     {
       label: tr('Marcar como concluído'),
       disabled: saving.value || !goal.canFinalize,
@@ -381,7 +335,7 @@ onMounted(async () => {
     await loadOverview() // só depois se mostra a página: antes os totais apareciam a 0,00 €
     pageReady.value = true
     if (route.query.action === 'new') {
-      openCreateForm()
+      openForm()
       router.replace({ query: { ...route.query, action: undefined } })
     }
   } else {
@@ -392,7 +346,7 @@ onMounted(async () => {
 
 watch(() => route.query.action, (action) => {
   if (action === 'new' && !objectivesLocked.value) {
-    openCreateForm()
+    openForm()
     router.replace({ query: { ...route.query, action: undefined } })
   }
 })
@@ -418,7 +372,7 @@ watch(() => route.query.action, (action) => {
     <template v-else>
       <PageHeader :title="tr('Objetivos')">
         <template v-if="!objectivesLocked" #actions>
-          <UiButton variant="primary" @click="openCreateForm">
+          <UiButton variant="primary" @click="openForm()">
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
             </template>
@@ -475,34 +429,6 @@ watch(() => route.query.action, (action) => {
 
         <div v-if="error" class="inline-error" role="alert">{{ error }}</div>
 
-        <!-- Formulário criar/editar -->
-        <section v-if="formOpen && showActive" class="form-card">
-          <h2 class="card-title">{{ editingId ? tr('Editar objetivo') : tr('Novo objetivo') }}</h2>
-          <div class="form-grid">
-            <label class="field">
-              <span class="field-label">{{ tr('Nome do objetivo') }}</span>
-              <input v-model="formName" class="field-input" type="text" maxlength="200" :placeholder="tr('Ex.: Viagem, fundo de emergência…')" />
-            </label>
-            <label class="field">
-              <span class="field-label">{{ tr('Valor alvo') }}</span>
-              <span class="input-wrap">
-                <input v-model.number="formTarget" class="field-input field-input--suffixed" type="number" min="0.01" step="0.01" :placeholder="tr('0,00')" />
-                <span class="input-suffix">€</span>
-              </span>
-            </label>
-            <label class="field">
-              <span class="field-label">{{ tr('Atingir até') }} <span class="field-optional">{{ tr('(opcional)') }}</span></span>
-              <input v-model="formTargetDate" class="field-input" type="date" />
-            </label>
-          </div>
-          <div class="form-actions">
-            <UiButton variant="secondary" :disabled="saving" @click="resetForm">{{ tr('Cancelar') }}</UiButton>
-            <UiButton variant="primary" :loading="saving" @click="submitForm">
-              {{ editingId ? tr('Guardar alterações') : tr('Criar objetivo') }}
-            </UiButton>
-          </div>
-        </section>
-
         <!-- ═══ ATIVOS ═══ -->
         <section v-if="showActive" id="sec-ativos" class="section">
           <h2 class="section-title">
@@ -513,7 +439,7 @@ watch(() => route.query.action, (action) => {
           <PageSkeleton v-if="loading" variant="cards" :rows="3" />
 
           <EmptyState
-            v-else-if="activeObjectives.length === 0 && !formOpen"
+            v-else-if="activeObjectives.length === 0"
             class="empty-card"
             :title="tr('Ainda não tem objetivos ativos')"
             :description="tr('Crie um objetivo de poupança para começar a acompanhar o progresso.')"
@@ -521,7 +447,7 @@ watch(() => route.query.action, (action) => {
             <template #icon>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
             </template>
-            <UiButton variant="secondary" @click="openCreateForm()">{{ tr('Criar primeiro objetivo') }}</UiButton>
+            <UiButton variant="secondary" @click="openForm()">{{ tr('Criar primeiro objetivo') }}</UiButton>
           </EmptyState>
 
           <div v-else-if="activeObjectives.length > 0" class="goals-grid">
@@ -532,7 +458,7 @@ watch(() => route.query.action, (action) => {
                 </span>
                 <div class="goal-title">
                   <h3 class="goal-name" :title="goal.name">{{ goal.name }}</h3>
-                  <p class="goal-sub">{{ tr('Prioridade {0}', [goal.sortOrder]) }}</p>
+                  <p class="goal-sub">{{ tr('Prioridade {0}', [goal.sortOrder]) }}<template v-if="goal.notifyAtPercent"> · {{ tr('Aviso aos {0}%', [goal.notifyAtPercent]) }}</template></p>
                 </div>
                 <span v-if="goal.canFinalize" class="ui-badge ui-badge--success">{{ tr('Atingido') }}</span>
                 <ActionMenu :items="activeActions(goal)" :aria-label="tr('Ações de {0}', [goal.name])" />
@@ -628,6 +554,15 @@ watch(() => route.query.action, (action) => {
       </div>
     </template>
 
+    <ObjectiveFormModal
+      :open="formOpen"
+      :objective="editing"
+      :available="overview.availableForActiveObjectives"
+      :loading="saving"
+      @close="closeForm"
+      @submit="submitForm"
+    />
+
     <ConfirmDeleteModal
       :open="!!objectiveToDelete"
       :title="tr('Eliminar objetivo')"
@@ -667,80 +602,6 @@ watch(() => route.query.action, (action) => {
   border: 1px solid var(--color-danger-border);
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
-}
-
-/* ── Formulário ── */
-.form-card {
-  padding: var(--space-5);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-}
-.card-title {
-  margin: 0 0 var(--space-4);
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-  color: var(--color-text-strong);
-}
-.form-grid {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  gap: var(--space-4);
-}
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.field-label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--color-text-secondary);
-}
-.field-optional {
-  color: var(--color-text-subtle);
-  font-weight: var(--weight-regular);
-}
-.field-input {
-  width: 100%;
-  height: 40px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-control-border);
-  border-radius: var(--radius-sm);
-  font-family: inherit;
-  font-size: var(--text-base);
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-sizing: border-box;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-.field-input::placeholder { color: var(--color-text-subtle); }
-.field-input:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: var(--focus-ring-input);
-}
-.field-input--suffixed { padding-right: 2.25rem; }
-.field-input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
-.field-input[type='number']::-webkit-outer-spin-button,
-.field-input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.input-wrap { position: relative; display: block; }
-.input-suffix {
-  position: absolute;
-  right: var(--space-3);
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-  color: var(--color-text-muted);
-  pointer-events: none;
-}
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-5);
 }
 
 /* ── Secções ── */
@@ -899,7 +760,6 @@ watch(() => route.query.action, (action) => {
 }
 @media (max-width: 720px) {
   .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .form-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 480px) {
   .kpi-row,

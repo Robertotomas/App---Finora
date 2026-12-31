@@ -16,6 +16,8 @@ const props = defineProps<{
    * datas escritas depois do máximo são recusadas.
    */
   max?: string
+  /** Anos à frente na lista, sem `max` (5 por defeito); mais nos prazos longos, como os objetivos. */
+  yearsAhead?: number
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
@@ -50,7 +52,7 @@ const monthOptions = computed(() =>
   ),
 )
 const yearOptions = computed(() => {
-  const top = maxYear.value ?? today.getFullYear() + 5
+  const top = maxYear.value ?? Math.max(today.getFullYear() + (props.yearsAhead ?? 5), viewYear.value)
   const arr: { value: number; label: string }[] = []
   for (let y = top; y >= 1950; y--) arr.push({ value: y, label: String(y) })
   return arr
