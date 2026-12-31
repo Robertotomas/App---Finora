@@ -18,4 +18,5 @@ export enum NotificationType {
   YearClose = 7,
   CalendarReminder = 8,
   RecurringPaused = 9,
+  ObjectiveProgress = 10,
 }

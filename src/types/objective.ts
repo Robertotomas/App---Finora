@@ -8,6 +8,8 @@ export interface SavingsObjectiveActive {
   allocatedAmount: number
   progressPercent: number
   canFinalize: boolean
+  /** Percentagem em que se avisa no sino; null = sem aviso. */
+  notifyAtPercent: number | null
 }
 
 export interface SavingsObjectiveHistory {
@@ -35,10 +37,12 @@ export interface CreateSavingsObjectiveRequest {
   name: string
   targetAmount: number
   targetDate?: string | null
+  notifyAtPercent: number | null
 }
 
 export interface UpdateSavingsObjectiveRequest {
   name: string
   targetAmount: number
   targetDate?: string | null
+  notifyAtPercent: number | null
 }
